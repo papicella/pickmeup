@@ -25,6 +25,7 @@
       ul.appendChild(li);
     });
     c.appendChild(ul);
+    if (o.comments) { var nt = h('div', 'order-note'); nt.appendChild(h('strong', null, 'Your note: ')); nt.appendChild(document.createTextNode(o.comments)); c.appendChild(nt); }
     c.appendChild(h('div', 'order-state', o.done
       ? 'Your order is ready – completed at ' + o.completed_at + '.'
       : 'We’ve got your order and are making it now.'));

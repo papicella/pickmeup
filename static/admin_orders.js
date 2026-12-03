@@ -44,6 +44,7 @@
       ul.appendChild(li);
     });
     card.appendChild(ul);
+    if (o.comments) { var nt = h('div', 'order-note'); nt.appendChild(h('strong', null, 'Note: ')); nt.appendChild(document.createTextNode(o.comments)); card.appendChild(nt); }
 
     var sw = h('label', 'done-switch');
     var cb = h('input'); cb.type = 'checkbox'; cb.className = 'sw-input'; cb.checked = done;

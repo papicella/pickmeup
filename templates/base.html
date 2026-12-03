@@ -136,7 +136,7 @@
     var p=document.getElementById('orderPopup');
     document.getElementById('opTitle').textContent= orders.length>1 ? orders.length+' new orders!' : 'New order!';
     document.getElementById('opText').textContent= orders.map(function(o){
-      return '#'+o.id+' – '+o.name+' ('+o.mobile+') at '+o.placed_at+(o.items?': '+o.items:''); }).join('\n');
+      return '#'+o.id+' – '+o.name+' ('+o.mobile+') at '+o.placed_at+(o.items?': '+o.items:'')+(o.comments?'\nNote: '+o.comments:''); }).join('\n\n');
     p.hidden=false;
     if(isNew){ chime(); document.dispatchEvent(new CustomEvent('prego:new-orders')); }
     if(!repeat) repeat=setInterval(chime,5000);

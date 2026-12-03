@@ -143,6 +143,16 @@
     count.textContent = n + (n === 1 ? ' item' : ' items') + ' in your order';
     document.body.classList.toggle('has-cart', n > 0);
   }
+  var NOTE_KEY = 'pregoNote', NOTE_MAX = 300;
+  var note = h('textarea', { id: 'orderNote', rows: '3', maxlength: String(NOTE_MAX),
+    placeholder: 'e.g. extra napkins, name for the cup, allergies\u2026', 'aria-label': 'Additional comments' });
+  var noteCount = h('div', { class: 'note-count muted', text: '0/' + NOTE_MAX });
+  try { note.value = sessionStorage.getItem(NOTE_KEY) || ''; } catch (e) {}
+  function syncNote() { noteCount.textContent = note.value.length + '/' + NOTE_MAX; try { sessionStorage.setItem(NOTE_KEY, note.value); } catch (e) {} }
+  note.addEventListener('input', syncNote);
+  function noteBox() {
+    return h('div', { class: 'note-box' }, [h('label', { for: 'orderNote', class: 'lbl', text: 'Additional comments (optional)' }), note, noteCount]);
+  }
   function renderSheet() {
     sBody.textContent = '';
     cart.forEach(function (l, i) {
@@ -152,6 +162,7 @@
         h('button', { type: 'button', class: 'btn btn-small btn-ghost', text: 'Remove',
           onclick: function () { cart.splice(i, 1); save(); renderCart(); if (!cart.length) closeSheet(); else renderSheet(); } })]));
     });
+    sBody.appendChild(noteBox()); syncNote();
   }
   function openSheet() {
     sTitle.textContent = 'Your order'; sSubmit.hidden = false; sSubmit.disabled = false;
@@ -166,18 +177,19 @@
     sSubmit.disabled = true; sSubmit.textContent = 'Sending…';
     fetch('/api/orders', {
       method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ items: cart.map(function (l) { return {
+      body: JSON.stringify({ comments: note.value, items: cart.map(function (l) { return {
         product_id: l.productId, size_id: l.sizeId, milk_type_id: l.milkId,
         milk_amount_id: l.amountId, extra_ids: l.extras.map(function (e) { return e.id; }), quantity: l.qty }; }) })
     }).then(function (r) { return r.json().then(function (d) { return { ok: r.ok, d: d }; }); })
       .then(function (res) {
         sSubmit.textContent = 'Submit order';
         if (!res.ok) { sSubmit.disabled = false; flash(res.d.error || 'Could not send order'); return; }
-        cart = []; save(); renderCart();
+        cart = []; save(); renderCart(); note.value = ''; syncNote();
         sTitle.textContent = 'Order sent!';
         sBody.textContent = '';
         sBody.appendChild(h('p', { text: 'Thanks! Order #' + res.d.order_id + ' has been sent to the cafe.' }));
         sBody.appendChild(h('p', { class: 'muted', text: res.d.summary }));
+        if (res.d.comments) sBody.appendChild(h('p', { class: 'muted', text: 'Your note: ' + res.d.comments }));
         sSubmit.hidden = true; sClose.textContent = 'Done';
       })
       .catch(function () { sSubmit.disabled = false; sSubmit.textContent = 'Submit order'; flash('Network error – please try again'); });

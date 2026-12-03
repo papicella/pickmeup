@@ -87,6 +87,8 @@ def init_db():
         ucols = {r[1] for r in db.execute("PRAGMA table_info(users)")}
         if "alerts_enabled" not in ucols:   # order alerts default ON for every account
             db.execute("ALTER TABLE users ADD COLUMN alerts_enabled INTEGER NOT NULL DEFAULT 1")
+        if "comments" not in cols:   # free-text note the customer adds when ordering
+            db.execute("ALTER TABLE orders ADD COLUMN comments TEXT NOT NULL DEFAULT ''")
         if "completed_by" not in cols:
             db.execute("ALTER TABLE orders ADD COLUMN completed_by INTEGER REFERENCES users(id)")
 
@@ -296,11 +298,14 @@ def describe_line(l):
     return f"{l['qty']} x {l['p']['name']} ({', '.join(opts)})"
 
 
-def save_order(db, user_id, lines):
+COMMENT_MAX = 300
+
+
+def save_order(db, user_id, lines, comments=""):
     """Insert an order and its lines; returns (order_id, summary)."""
     summary = "; ".join(describe_line(l) for l in lines)
-    order_id = db.execute("INSERT INTO orders (user_id, items) VALUES (?, ?)",
-                          (user_id, summary)).lastrowid
+    order_id = db.execute("INSERT INTO orders (user_id, items, comments) VALUES (?, ?, ?)",
+                          (user_id, summary, comments)).lastrowid
     for l in lines:
         item_id = db.execute(
             "INSERT INTO order_items (order_id, product_id, product_name, size_id, size_name,"
@@ -325,8 +330,11 @@ def api_place_order():
     lines, err = build_order_lines(db, data.get("items"))
     if err:
         return {"error": err}, 400
-    order_id, summary = save_order(db, g.user["id"], lines)
-    return {"order_id": order_id, "summary": summary}, 201
+    comments = " ".join(str(data.get("comments") or "").split())   # trim, collapse whitespace/newlines
+    if len(comments) > COMMENT_MAX:
+        return {"error": f"Comments are too long (maximum {COMMENT_MAX} characters)."}, 400
+    order_id, summary = save_order(db, g.user["id"], lines, comments)
+    return {"order_id": order_id, "summary": summary, "comments": comments}, 201
 
 
 @app.route("/api/orders/<int:order_id>/reorder", methods=["POST"])
@@ -381,7 +389,7 @@ def api_pending_alerts():
     """All pending orders. Each admin browser alerts on any it hasn't acknowledged yet."""
     db = get_db()
     rows = db.execute(
-        "SELECT o.id, o.items, o.created_at, u.name, u.mobile FROM orders o "
+        "SELECT o.id, o.items, o.comments, o.created_at, u.name, u.mobile FROM orders o "
         "JOIN users u ON u.id = o.user_id WHERE o.status='new' ORDER BY o.id LIMIT 50").fetchall()
     orders = []
     for r in rows:
@@ -445,6 +453,7 @@ def api_admin_orders():
         "placed_utc": r["created_at"].replace(" ", "T") + "Z",
         "completed_at": fmt_local(r["completed_at"], with_date=False) if r["completed_at"] else None,
         "completed_by": r["completed_by_name"],
+        "comments": r["comments"],
         "items": order_item_rows(db, r),
     } for r in rows]
     counts = {k: db.execute("SELECT COUNT(*) FROM orders WHERE status=?", (k,)).fetchone()[0]
@@ -469,6 +478,7 @@ def api_my_orders():
         "placed_at": fmt_local(r["created_at"]),
         "placed_utc": r["created_at"].replace(" ", "T") + "Z",
         "completed_at": fmt_local(r["completed_at"], with_date=False) if r["completed_at"] else None,
+        "comments": r["comments"],
         "items": order_item_rows(db, r),
     } for r in rows]
     return {"orders": orders,

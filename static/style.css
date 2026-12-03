@@ -233,3 +233,11 @@ body.has-cart .content{padding-bottom:90px}
 .order-popup.preview{position:static!important;width:auto!important;box-shadow:0 2px 8px rgba(0,0,0,.2)}
 .order-popup.preview .btn{pointer-events:none}
 .tab-chip{display:inline-block;background:#fff;border:1px solid var(--mocha);border-bottom:0;border-radius:10px 10px 0 0;padding:8px 16px;font-size:13px;font-weight:700;color:#b3392b;box-shadow:0 -2px 6px rgba(0,0,0,.08)}
+
+/* ---- Order comments ---- */
+.note-box{margin-top:14px}
+.note-box .lbl{display:block;font-size:14px;font-weight:700;margin-bottom:6px}
+.note-box textarea{display:block;width:100%;padding:12px;font:inherit;font-size:16px;border:1px solid var(--mocha);border-radius:10px;background:var(--white);color:var(--text);resize:vertical;min-height:76px}
+.note-box textarea:focus{outline:2px solid var(--coffee)}
+.note-count{text-align:right;font-size:12px;margin-top:2px}
+.order-note{margin:-2px 0 12px;padding:9px 12px;border-radius:10px;background:#fff6d6;border:1px solid #e8c766;color:#5a4410;font-size:15px;white-space:pre-wrap;word-break:break-word}
