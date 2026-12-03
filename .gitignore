@@ -11,3 +11,6 @@ data/
 
 # Local helper scripts (not published)
 scripts/
+
+# Local admin credentials / notes
+admin.txt

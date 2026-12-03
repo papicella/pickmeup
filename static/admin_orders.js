@@ -32,8 +32,8 @@
     top.appendChild(h('div', 'order-no', '#' + o.id));
     card.appendChild(top);
     var meta = h('div', 'order-meta');
-    var tel = h('a', null, o.mobile); tel.href = 'tel:' + o.mobile.replace(/[^+\d]/g, '');
-    meta.appendChild(tel);
+    if (/\d/.test(o.mobile)) { var tel = h('a', null, o.mobile); tel.href = 'tel:' + o.mobile.replace(/[^+\d]/g, ''); meta.appendChild(tel); }
+    else { meta.appendChild(h('strong', null, o.mobile)); }
     meta.appendChild(h('span', null, ' · Placed ' + o.placed_at + (done ? '' : ' (' + ago(o.placed_utc) + ')')));
     card.appendChild(meta);
     var ul = h('ul', 'order-items');

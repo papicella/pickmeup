@@ -301,6 +301,11 @@ def describe_line(l):
 COMMENT_MAX = 300
 
 
+def show_mobile(m):
+    """Admin accounts have no mobile number; show "admin" instead of a blank."""
+    return m if m and m.strip() else "admin"
+
+
 def save_order(db, user_id, lines, comments=""):
     """Insert an order and its lines; returns (order_id, summary)."""
     summary = "; ".join(describe_line(l) for l in lines)
@@ -395,6 +400,7 @@ def api_pending_alerts():
     for r in rows:
         o = dict(r)
         o["placed_at"] = fmt_local(o.pop("created_at"), with_date=False)
+        o["mobile"] = show_mobile(o["mobile"])
         orders.append(o)
     return {"orders": orders, "enabled": bool(g.user["alerts_enabled"])}
 
@@ -448,7 +454,7 @@ def api_admin_orders():
         "LEFT JOIN users c ON c.id=o.completed_by "
         f"WHERE o.status=? ORDER BY {order_by}", (status,)).fetchall()
     orders = [{
-        "id": r["id"], "customer": r["customer"], "mobile": r["mobile"],
+        "id": r["id"], "customer": r["customer"], "mobile": show_mobile(r["mobile"]),
         "placed_at": fmt_local(r["created_at"], with_date=False),
         "placed_utc": r["created_at"].replace(" ", "T") + "Z",
         "completed_at": fmt_local(r["completed_at"], with_date=False) if r["completed_at"] else None,
