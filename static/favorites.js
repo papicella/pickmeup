@@ -46,6 +46,7 @@
           api('POST', '/api/favorites/' + f.id + '/order').then(function (res) {
             go.disabled = false; go.textContent = 'Order now';
             flash(res.ok ? 'Order #' + res.d.order_id + ' sent! See it in View Orders.' : (res.d.error || 'Could not place order'));
+            if (res.ok) document.dispatchEvent(new CustomEvent('prego:order-placed'));
           }).catch(function () { go.disabled = false; go.textContent = 'Order now'; flash('Network error – please try again'); });
         });
         row.appendChild(go);

@@ -6,6 +6,16 @@
   <span class="muted" id="updated">Loading&hellip;</span>
   <button class="btn btn-small btn-ghost" id="refreshNow" type="button">Refresh</button>
 </div>
+<nav class="pager" aria-label="Order pages" hidden>
+  <button class="btn btn-ghost pg-prev" type="button">&lsaquo; Previous</button>
+  <div class="pager-info"></div>
+  <button class="btn btn-ghost pg-next" type="button">Next &rsaquo;</button>
+</nav>
 <div id="orders" class="order-list"></div>
+<nav class="pager" aria-label="Order pages" hidden>
+  <button class="btn btn-ghost pg-prev" type="button">&lsaquo; Previous</button>
+  <div class="pager-info"></div>
+  <button class="btn btn-ghost pg-next" type="button">Next &rsaquo;</button>
+</nav>
 <script src="{{ url_for('static', filename='my_orders.js') }}"></script>
 {% endblock %}

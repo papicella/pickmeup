@@ -75,6 +75,7 @@
         sSubmit.textContent = 'Submit order';
         if (!res.ok) { sSubmit.disabled = false; flash(res.d.error || 'Could not send order'); return; }
         cart = []; save(); renderCart(); note.value = ''; syncNote();
+        document.dispatchEvent(new CustomEvent('prego:order-placed'));
         sTitle.textContent = 'Order sent!';
         sBody.textContent = '';
         sBody.appendChild(h('p', { text: 'Thanks! Order #' + res.d.order_id + ' has been sent to the cafe.' }));

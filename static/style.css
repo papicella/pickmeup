@@ -360,3 +360,17 @@ input.invalid{border-color:#b3392b;background:#fdf1ef}
 .welcome-actions .btn{flex:1 1 170px;max-width:260px;text-align:center;border:2px solid transparent;box-sizing:border-box}
 .welcome .btn.btn-alt{background:transparent;color:#fff;border:2px solid #f2b84b}
 .welcome .btn.btn-alt:active{background:rgba(242,184,75,.18)}
+
+/* ---- "Your order is ready" notice (customers) ---- */
+.ready-popup{position:fixed;left:12px;right:12px;top:calc(var(--hdr,76px) + 10px);z-index:56;display:flex;gap:10px;align-items:center;background:#2f8a49;color:#fff;padding:14px;border-radius:14px;box-shadow:0 8px 24px rgba(0,0,0,.3)}
+.ready-popup[hidden]{display:none}
+.ready-popup .rp-tick{flex:none;width:36px;height:36px;border-radius:50%;background:rgba(255,255,255,.2);display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:800}
+.ready-popup .rp-body{flex:1;min-width:0}
+.ready-popup .rp-title{display:block;font-size:1.05rem}
+.ready-popup .rp-text{white-space:pre-line;font-size:14px;opacity:.95;margin-top:2px;word-break:break-word}
+.ready-popup .btn-small{width:auto;flex:none;text-decoration:none;display:inline-block}
+.ready-popup .rp-view{background:#fff;color:#1f5f32}
+.ready-popup .rp-view[hidden]{display:none}
+.ready-popup .rp-ok{background:transparent;color:#fff;border:1px solid rgba(255,255,255,.7)}
+@media(max-width:480px){.ready-popup{flex-wrap:wrap}.ready-popup .rp-body{flex:1 1 60%}.ready-popup .btn-small{flex:1 1 40%;text-align:center}}
+@media(min-width:768px){.ready-popup{left:auto;width:460px;right:20px}}

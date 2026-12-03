@@ -79,6 +79,7 @@
   if(b){const t=()=>{const o=n.classList.toggle('open');s.classList.toggle('show',o);b.setAttribute('aria-expanded',o)};
     b.onclick=t; s.onclick=t;}
 </script>
+{% if g.user %}<script src="{{ url_for('static', filename='ready_alerts.js') }}"></script>{% endif %}
 {% if g.user and g.user['is_admin'] %}
 <div id="orderPopup" class="order-popup" role="alert" hidden>
   <div class="op-body"><strong id="opTitle">New order!</strong><div id="opText"></div></div>

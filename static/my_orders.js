@@ -1,6 +1,8 @@
 (function () {
   var REFRESH_MS = 20000;
   var list = document.getElementById('orders'), updated = document.getElementById('updated');
+  var pagers = [].slice.call(document.querySelectorAll('.pager'));   // one above the list, one below - always the same
+  var page = 1;   // 1 = newest twenty
   function h(tag, cls, text) { var n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; }
   function ago(iso) {
     var m = Math.max(0, Math.round((Date.now() - new Date(iso).getTime()) / 60000));
@@ -39,7 +41,8 @@
           .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, d: d }; }); })
           .then(function (res) {
             if (!res.ok) { rb.disabled = false; rb.textContent = 'Re-order'; flash(res.d.error || 'Could not re-order'); return; }
-            flash('Order #' + res.d.order_id + ' sent!'); load();
+            flash('Order #' + res.d.order_id + ' sent!'); page = 1; load();
+            document.dispatchEvent(new CustomEvent('prego:order-placed'));
           })
           .catch(function () { rb.disabled = false; rb.textContent = 'Re-order'; flash('Network error \u2013 please try again'); });
       });
@@ -47,12 +50,30 @@
     }
     return c;
   }
+  function renderPagers(d) {
+    var first = (d.page - 1) * d.per_page + 1, last = Math.min(d.page * d.per_page, d.total);
+    pagers.forEach(function (p) {
+      p.hidden = d.pages <= 1;
+      if (p.hidden) return;
+      var info = p.querySelector('.pager-info'); info.textContent = '';
+      info.appendChild(h('strong', null, 'Page ' + d.page + ' of ' + d.pages));
+      info.appendChild(h('div', 'muted', 'Orders ' + first + '\u2013' + last + ' of ' + d.total));
+      p.querySelector('.pg-prev').disabled = d.page <= 1; p.querySelector('.pg-next').disabled = d.page >= d.pages;
+    });
+  }
+  function go(p) { page = p; load(); window.scrollTo({ top: 0, behavior: 'smooth' }); }
+  pagers.forEach(function (p) {
+    p.querySelector('.pg-prev').addEventListener('click', function () { go(page - 1); });
+    p.querySelector('.pg-next').addEventListener('click', function () { go(page + 1); });
+  });
   function load() {
-    fetch('/api/my-orders', { credentials: 'same-origin', cache: 'no-store' })
+    fetch('/api/my-orders?page=' + page, { credentials: 'same-origin', cache: 'no-store' })
       .then(function (r) { if (!r.ok) throw new Error(); return r.json(); })
       .then(function (d) {
+        page = d.page;      // the server keeps this inside the real range
         updated.textContent = 'Updated ' + d.now + ' · refreshes automatically';
         list.textContent = '';
+        renderPagers(d);
         if (!d.orders.length) { list.appendChild(h('div', 'card empty-msg', 'You haven’t placed any orders yet.')); return; }
         var group = null;
         d.orders.forEach(function (o) {
@@ -64,6 +85,7 @@
       .catch(function () { updated.textContent = 'Could not refresh – will retry'; });
   }
   document.getElementById('refreshNow').addEventListener('click', load);
+  document.addEventListener('prego:order-ready', load);     // an order just turned Complete: update the list right away
   document.addEventListener('visibilitychange', function () { if (!document.hidden) load(); });
   setInterval(load, REFRESH_MS);
   load();

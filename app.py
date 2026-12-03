@@ -118,6 +118,9 @@ def init_db():
             db.execute("ALTER TABLE orders ADD COLUMN comments TEXT NOT NULL DEFAULT ''")
         if "completed_by" not in cols:
             db.execute("ALTER TABLE orders ADD COLUMN completed_by INTEGER REFERENCES users(id)")
+        if "customer_seen" not in cols:   # has the customer been told their order is ready?
+            db.execute("ALTER TABLE orders ADD COLUMN customer_seen INTEGER NOT NULL DEFAULT 0")
+            db.execute("UPDATE orders SET customer_seen = 1 WHERE status = 'done'")   # old orders: nothing to announce
         # Indexes last: they use columns that the steps above may have just added
         db.executescript("""
             CREATE INDEX IF NOT EXISTS idx_orders_status_completed ON orders (status, completed_at);
@@ -807,17 +810,22 @@ def api_admin_orders():
             "now": fmt_local(datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S"), with_date=False)}
 
 
-MY_ORDERS_MAX = 20     # View Orders shows each customer's latest 20 (older ones stay in the database)
+MY_ORDERS_PER_PAGE = 20    # View Orders shows this many per page (Previous / Next for the rest)
+READY_NOTICE_HOURS = 3     # a "your order is ready" notice is only given for orders completed this recently
 
 
 @app.route("/api/my-orders")
 @login_required
 def api_my_orders():
-    """The signed-in customer's own orders, latest 20, newest first; today's are flagged for grouping."""
+    """The signed-in customer's own orders, newest first, one page (20) at a time.
+    Today's are flagged for grouping. ?page=N (1 = newest); an out-of-range page is clamped."""
     db = get_db()
+    total = db.execute("SELECT COUNT(*) FROM orders WHERE user_id=?", (g.user["id"],)).fetchone()[0]
+    pages = max(1, -(-total // MY_ORDERS_PER_PAGE))
+    page = min(max(request.args.get("page", 1, type=int) or 1, 1), pages)
     rows = db.execute(
-        "SELECT * FROM orders WHERE user_id=? "
-        "ORDER BY created_at DESC, id DESC LIMIT ?", (g.user["id"], MY_ORDERS_MAX)).fetchall()
+        "SELECT * FROM orders WHERE user_id=? ORDER BY created_at DESC, id DESC LIMIT ? OFFSET ?",
+        (g.user["id"], MY_ORDERS_PER_PAGE, (page - 1) * MY_ORDERS_PER_PAGE)).fetchall()
     today = datetime.now(LOCAL_TZ).date()
     orders = [{
         "id": r["id"],
@@ -829,8 +837,40 @@ def api_my_orders():
         "comments": r["comments"],
         "items": order_item_rows(db, r),
     } for r in rows]
-    return {"orders": orders,
+    return {"orders": orders, "page": page, "pages": pages, "total": total, "per_page": MY_ORDERS_PER_PAGE,
             "now": fmt_local(datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S"), with_date=False)}
+
+
+@app.route("/api/my-updates")
+@login_required
+def api_my_updates():
+    """For the in-app "your order is ready" notice: this customer's recently completed orders they have
+    not been told about yet, plus how many are still pending (the page only keeps checking while > 0)."""
+    db = get_db()
+    me = g.user["id"]
+    cutoff = (datetime.now(timezone.utc) - timedelta(hours=READY_NOTICE_HOURS)).strftime("%Y-%m-%d %H:%M:%S")
+    rows = db.execute(
+        "SELECT * FROM orders WHERE user_id=? AND status='done' AND customer_seen=0 AND completed_at >= ? "
+        "AND (completed_by IS NULL OR completed_by != ?) ORDER BY completed_at DESC LIMIT 5",
+        (me, cutoff, me)).fetchall()      # not for orders the customer completed themselves (admins ordering for themselves)
+    pending = db.execute("SELECT COUNT(*) FROM orders WHERE user_id=? AND status='new'", (me,)).fetchone()[0]
+    return {"pending": pending, "ready": [{
+        "id": r["id"], "completed_at": fmt_local(r["completed_at"], with_date=False),
+        "items": order_item_rows(db, r)} for r in rows]}
+
+
+@app.route("/api/my-updates/seen", methods=["POST"])
+@login_required
+def api_my_updates_seen():
+    """The customer tapped "Got it": don't tell them about these orders again."""
+    ids = (request.get_json(silent=True) or {}).get("ids")
+    if not isinstance(ids, list) or len(ids) > 20 or not all(type(i) is int for i in ids):
+        return {"error": "Invalid request."}, 400
+    db = get_db()
+    for i in ids:    # own orders only
+        db.execute("UPDATE orders SET customer_seen=1 WHERE id=? AND user_id=?", (i, g.user["id"]))
+    db.commit()
+    return {"ok": True}
 
 
 @app.route("/admin/api/orders/<int:order_id>/status", methods=["POST"])
@@ -841,10 +881,10 @@ def api_set_order_status(order_id):
         return {"error": "Invalid status."}, 400
     db = get_db()
     if status == "done":
-        n = db.execute("UPDATE orders SET status='done', completed_at=CURRENT_TIMESTAMP, completed_by=? "
-                       "WHERE id=?", (g.user["id"], order_id)).rowcount
+        n = db.execute("UPDATE orders SET status='done', completed_at=CURRENT_TIMESTAMP, completed_by=?, "
+                       "customer_seen=0 WHERE id=?", (g.user["id"], order_id)).rowcount
     else:
-        n = db.execute("UPDATE orders SET status='new', completed_at=NULL, completed_by=NULL "
+        n = db.execute("UPDATE orders SET status='new', completed_at=NULL, completed_by=NULL, customer_seen=0 "
                        "WHERE id=?", (order_id,)).rowcount
     db.commit()
     return ({"ok": True}, 200) if n else ({"error": "Order not found."}, 404)
