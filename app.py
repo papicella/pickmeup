@@ -3,7 +3,7 @@ import calendar
 import os
 import secrets
 import sqlite3
-from datetime import datetime, timedelta, timezone
+from datetime import date, datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
 from functools import wraps
 
@@ -512,8 +512,13 @@ def api_analytics():
     counts = {k: 0 for k in keys}
     for d, _ in mine:
         counts[bucket(d)] += 1
-    series = [{"label": labels[i], "tip": tips[i], "count": counts[k], "current": k == cur}
-              for i, k in enumerate(keys)]
+    def is_future(k):
+        if month == 0:
+            return year > now.year or (year == now.year and k > now.month)
+        ym = (year, month)
+        return ym > (now.year, now.month) or (ym == (now.year, now.month) and k > now.day)
+    series = [{"label": labels[i], "tip": tips[i], "count": counts[k], "current": k == cur,
+               "future": is_future(k)} for i, k in enumerate(keys)]
 
     # days in the period that have happened so far (for the daily average)
     if month == 0:
@@ -523,6 +528,18 @@ def api_analytics():
     today = datetime(now.year, now.month, now.day)
     elapsed = 0 if today < start else ((min(end, today) - start).days + 1)
     total = len(mine)
+    # Like-for-like comparison with the previous year / month (same number of days).
+    if month == 0:
+        pstart = date(year - 1, 1, 1)
+        plen = 366 if calendar.isleap(year - 1) else 365
+        prev_label = "same days last year"
+    else:
+        py, pm = (year, month - 1) if month > 1 else (year - 1, 12)
+        pstart, plen = date(py, pm, 1), calendar.monthrange(py, pm)[1]
+        prev_label = "same days last month"
+    pdays = min(elapsed, plen)
+    pend = pstart + timedelta(days=max(pdays, 1) - 1)
+    prev = sum(1 for d, _ in placed if pstart <= d.date() <= pend) if pdays else 0
     top = max(series, key=lambda x: x["count"])
     by_year = [{"label": str(y), "tip": str(y), "count": sum(1 for d, _ in placed if d.year == y),
                 "current": y == now.year} for y in sorted(years)]
@@ -536,6 +553,7 @@ def api_analytics():
             "orders": total, "drinks": sum(n for _, n in mine),
             "avg_per_day": round(total / elapsed, 2) if elapsed else 0,
             "busiest": top["tip"] if top["count"] else None, "busiest_count": top["count"],
+            "prev": prev, "prev_label": prev_label,
         },
         "updated": fmt_local(datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S"), with_date=False),
     }

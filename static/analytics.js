@@ -1,7 +1,7 @@
 (function () {
   var NS = 'http://www.w3.org/2000/svg';
   var yearSel = document.getElementById('year'), monthSel = document.getElementById('month');
-  var last = null;
+  var last = null, uid = 0;
 
   function el(tag, attrs, text) {
     var n = document.createElementNS(NS, tag);
@@ -9,52 +9,138 @@
     if (text != null) n.textContent = text;
     return n;
   }
+  function html(tag, cls, text) { var n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; }
   function niceMax(v) { if (v <= 4) return 4; var p = Math.pow(10, Math.floor(Math.log10(v))); var m = [1, 2, 5, 10]; for (var i = 0; i < m.length; i++) if (v <= m[i] * p) return m[i] * p; return 10 * p; }
+  function plural(n) { return n + (n === 1 ? ' order' : ' orders'); }
 
-  function bars(host, series, tipEl) {
+  /* opts: { unit: 'month'|'day', trend: bool, tipEl, legendEl } */
+  function bars(host, series, opts) {
+    opts = opts || {};
     host.textContent = '';
-    var w = Math.max(280, host.clientWidth), h = host.classList.contains('short') ? 180 : 260;
-    var m = { l: 34, r: 8, t: 18, b: 28 }, iw = w - m.l - m.r, ih = h - m.t - m.b;
+    host.style.position = 'relative';
+    var id = 'c' + (++uid);
+    var w = Math.max(280, host.clientWidth), h = host.classList.contains('short') ? 190 : 270;
+    var m = { l: 34, r: 10, t: 22, b: 28 }, iw = w - m.l - m.r, ih = h - m.t - m.b;
+    var real = series.filter(function (s) { return !s.future; });
+    var total = real.reduce(function (a, s) { return a + s.count; }, 0);
     var max = niceMax(Math.max.apply(null, series.map(function (s) { return s.count; }).concat([0])));
-    var svg = el('svg', { viewBox: '0 0 ' + w + ' ' + h, width: w, height: h, role: 'img', 'aria-label': 'Bar chart of orders' });
-    for (var t = 0; t <= 4; t++) {
-      var v = max * t / 4, y = m.t + ih - ih * t / 4;
-      svg.appendChild(el('line', { x1: m.l, x2: w - m.r, y1: y, y2: y, class: 'grid' }));
-      svg.appendChild(el('text', { x: m.l - 6, y: y + 4, class: 'axis', 'text-anchor': 'end' }, String(Math.round(v * 10) / 10)));
-    }
-    var n = series.length, slot = iw / n, bw = Math.max(3, Math.min(48, slot * 0.7));
+    var n = series.length, slot = iw / n, bw = Math.max(4, Math.min(46, slot * 0.68));
     var every = slot >= 26 ? 1 : slot >= 14 ? 2 : slot >= 9 ? 3 : 5;
+    function cx(i) { return m.l + slot * i + slot / 2; }
+    function yv(v) { return m.t + ih - ih * v / max; }
+
+    var svg = el('svg', { viewBox: '0 0 ' + w + ' ' + h, width: w, height: h, role: 'img', 'aria-label': 'Bar chart of orders' });
+    var defs = el('defs');
+    [['b', '#a67a56', '#7b4f31'], ['n', '#f4c75f', '#dc9a2c'], ['h', '#5a3d2b', '#3b2a20']].forEach(function (g) {
+      var lg = el('linearGradient', { id: id + g[0], x1: 0, y1: 0, x2: 0, y2: 1 });
+      lg.appendChild(el('stop', { offset: '0%', 'stop-color': g[1] })); lg.appendChild(el('stop', { offset: '100%', 'stop-color': g[2] }));
+      defs.appendChild(lg);
+    });
+    var clip = el('clipPath', { id: id + 'clip' });
+    clip.appendChild(el('rect', { x: 0, y: 0, width: w, height: m.t + ih }));
+    defs.appendChild(clip); svg.appendChild(defs);
+
+    for (var t = 0; t <= 4; t++) {
+      var y = m.t + ih - ih * t / 4;
+      svg.appendChild(el('line', { x1: m.l, x2: w - m.r, y1: y, y2: y, class: t === 0 ? 'grid base' : 'grid' }));
+      svg.appendChild(el('text', { x: m.l - 7, y: y + 4, class: 'axis', 'text-anchor': 'end' }, String(Math.round(max * t / 4 * 10) / 10)));
+    }
+
+    var bubble = html('div', 'bubble'); bubble.hidden = true; host.appendChild(bubble);
+    function showBubble(s, i, topY) {
+      bubble.textContent = '';
+      bubble.appendChild(html('div', 'b-date', s.tip));
+      bubble.appendChild(html('div', 'b-num', s.future ? 'Not yet' : plural(s.count)));
+      bubble.hidden = false;
+      var bx = Math.max(bubble.offsetWidth / 2 + 2, Math.min(w - bubble.offsetWidth / 2 - 2, cx(i)));
+      bubble.style.left = bx + 'px';
+      bubble.style.top = Math.max(0, topY - bubble.offsetHeight - 8) + 'px';
+    }
+
+    var barsG = el('g', { 'clip-path': 'url(#' + id + 'clip)' });
     series.forEach(function (s, i) {
-      var x = m.l + slot * i + (slot - bw) / 2, bh = s.count ? Math.max(3, ih * s.count / max) : 0, y = m.t + ih - bh;
-      var g = el('g', { class: 'bar' + (s.current ? ' now' : ''), tabindex: 0 });
+      var g = el('g', { class: 'bar' + (s.current ? ' now' : '') + (s.future ? ' future' : ''), tabindex: 0 });
       g.appendChild(el('rect', { x: m.l + slot * i, y: m.t, width: slot, height: ih, class: 'hit' }));
-      if (bh) g.appendChild(el('rect', { x: x, y: y, width: bw, height: bh, rx: 3, class: 'fill' }));
-      g.appendChild(el('title', {}, s.tip + ': ' + s.count + (s.count === 1 ? ' order' : ' orders')));
-      if (s.count && bw >= 16) svg.appendChild(el('text', { x: x + bw / 2, y: y - 4, class: 'val', 'text-anchor': 'middle' }, String(s.count)));
+      var topY = yv(s.count);
+      if (s.future) {
+        g.appendChild(el('rect', { x: cx(i) - bw / 2, y: m.t + ih - 3, width: bw, height: 3, rx: 1.5, class: 'ghost' }));
+      } else if (s.count) {
+        var bh = Math.max(4, ih * s.count / max), by = m.t + ih - bh;
+        topY = by;
+        var r = el('rect', { x: cx(i) - bw / 2, y: by, width: bw, height: bh + 6, rx: Math.min(6, bw / 2), fill: 'url(#' + id + (s.current ? 'n' : 'b') + ')', class: 'fill' });
+        r.style.animationDelay = Math.min(i * 18, 400) + 'ms';
+        r.dataset.hover = 'url(#' + id + 'h)'; r.dataset.base = 'url(#' + id + (s.current ? 'n' : 'b') + ')';
+        g.appendChild(r);
+      } else {
+        g.appendChild(el('rect', { x: cx(i) - bw / 2, y: m.t + ih - 3, width: bw, height: 3, rx: 1.5, class: 'zero' }));
+      }
       var show = function () {
         svg.querySelectorAll('.bar.sel').forEach(function (b) { b.classList.remove('sel'); });
-        g.classList.add('sel');
-        if (tipEl) tipEl.textContent = s.tip + ': ' + s.count + (s.count === 1 ? ' order' : ' orders');
+        g.classList.add('sel'); showBubble(s, i, topY);
+        if (opts.tipEl) opts.tipEl.textContent = s.tip + ': ' + (s.future ? 'not yet' : plural(s.count));
       };
-      g.addEventListener('click', show); g.addEventListener('mouseenter', show); g.addEventListener('focus', show);
-      svg.appendChild(g);
-      if (i % every === 0) svg.appendChild(el('text', { x: x + bw / 2, y: h - 8, class: 'axis', 'text-anchor': 'middle' }, s.label));
+      g.addEventListener('mouseenter', show); g.addEventListener('click', show); g.addEventListener('focus', show);
+      barsG.appendChild(g);
     });
+    svg.appendChild(barsG);
+
+    // value labels on bars wide enough to hold them
+    series.forEach(function (s, i) {
+      if (!s.future && s.count && bw >= 17) svg.appendChild(el('text', { x: cx(i), y: yv(s.count) - 5, class: 'val', 'text-anchor': 'middle' }, String(s.count)));
+      if (i % every === 0) svg.appendChild(el('text', { x: cx(i), y: h - 8, class: 'axis' + (s.future ? ' dim' : ''), 'text-anchor': 'middle' }, s.label));
+    });
+
+    // average line
+    if (!opts.noAvg && total > 0 && real.length > 1) {
+      var avg = total / real.length, ay = yv(avg);
+      svg.appendChild(el('line', { x1: m.l, x2: w - m.r, y1: ay, y2: ay, class: 'avgline' }));
+      var tag = 'avg ' + (Math.round(avg * 10) / 10);
+      svg.appendChild(el('text', { x: w - m.r - 2, y: ay - 4, class: 'avgtxt', 'text-anchor': 'end' }, tag));
+    }
+
+    // 7-day moving average trend (daily chart only)
+    if (opts.trend && real.length >= 7) {
+      var pts = real.map(function (s, i) {
+        var a = Math.max(0, i - 6), sum = 0; for (var k = a; k <= i; k++) sum += real[k].count;
+        return [cx(i), yv(sum / (i - a + 1))];
+      });
+      var d = pts.map(function (p, i) { return (i ? 'L' : 'M') + p[0].toFixed(1) + ' ' + p[1].toFixed(1); }).join(' ');
+      svg.appendChild(el('path', { d: d, class: 'trend' }));
+    }
+
+    if (total === 0) {
+      svg.appendChild(el('text', { x: w / 2, y: m.t + ih / 2, class: 'empty', 'text-anchor': 'middle' }, 'No completed orders in this period yet'));
+    }
     host.appendChild(svg);
+    svg.addEventListener('mouseleave', function () { bubble.hidden = true; svg.querySelectorAll('.bar.sel').forEach(function (b) { b.classList.remove('sel'); }); });
+    document.addEventListener('click', function (e) { if (!host.contains(e.target)) bubble.hidden = true; });
+
+    if (opts.legendEl) {
+      var lg = opts.legendEl; lg.textContent = '';
+      function item(cls, text) { var s = html('span', 'lg'); s.appendChild(html('i', cls)); s.appendChild(document.createTextNode(text)); lg.appendChild(s); }
+      item('sw bar', 'Orders');
+      item('sw now', opts.unit === 'day' ? 'Today' : 'This month');
+      item('sw avg', 'Average');
+      if (opts.trend) item('sw trend', '7-day trend');
+    }
   }
 
-  function tile(label, value, sub) {
-    var d = document.createElement('div'); d.className = 'tile';
-    var a = document.createElement('div'); a.className = 'tile-num'; a.textContent = value;
-    var b = document.createElement('div'); b.className = 'tile-lbl'; b.textContent = label;
-    d.appendChild(a); d.appendChild(b);
-    if (sub) { var c = document.createElement('div'); c.className = 'tile-sub'; c.textContent = sub; d.appendChild(c); }
+  function tile(label, value, sub, subCls) {
+    var d = html('div', 'tile');
+    d.appendChild(html('div', 'tile-num', value)); d.appendChild(html('div', 'tile-lbl', label));
+    if (sub) d.appendChild(html('div', 'tile-sub' + (subCls ? ' ' + subCls : ''), sub));
     return d;
+  }
+  function delta(t) {
+    if (!t.prev && !t.orders) return [null, ''];
+    if (!t.prev) return ['New – none ' + t.prev_label, 'up'];
+    var pct = Math.round((t.orders - t.prev) / t.prev * 100);
+    if (pct === 0) return ['▬ No change vs ' + t.prev_label + ' (' + t.prev + ')', 'flat'];
+    return [(pct > 0 ? '▲ ' : '▼ ') + Math.abs(pct) + '% vs ' + t.prev_label + ' (' + t.prev + ')', pct > 0 ? 'up' : 'down'];
   }
 
   function render(d) {
     last = d;
-    // dropdowns (rebuilt each time so a new year appears automatically)
     yearSel.textContent = '';
     d.years.forEach(function (y) { var o = new Option(y, y); o.selected = y === d.year; yearSel.appendChild(o); });
     monthSel.textContent = '';
@@ -63,15 +149,18 @@
 
     var t = d.totals, tiles = document.getElementById('tiles'); tiles.textContent = '';
     var scope = d.month === 0 ? String(d.year) : d.month_names[d.month - 1] + ' ' + d.year;
+    var dl = delta(t);
     tiles.appendChild(tile('Orders', t.orders, scope));
     tiles.appendChild(tile('Drinks', t.drinks, scope));
     tiles.appendChild(tile('Average per day', t.avg_per_day, 'orders'));
     tiles.appendChild(tile('Busiest ' + (d.month === 0 ? 'month' : 'day'), t.busiest ? t.busiest_count : '–', t.busiest ? t.busiest.replace(' ' + d.year, '') : 'no orders yet'));
+    if (dl[0]) { var tr = html('div', 'trend-row ' + dl[1], dl[0]); tiles.appendChild(tr); }
 
     document.getElementById('chartTitle').textContent = d.title;
-    document.getElementById('tip').textContent = 'Tap a bar to see the exact number.';
-    bars(document.getElementById('chart'), d.series, document.getElementById('tip'));
-    bars(document.getElementById('yearChart'), d.by_year, null);
+    document.getElementById('tip').textContent = 'Tap or hover a bar for the exact number.';
+    var daily = d.month !== 0;
+    bars(document.getElementById('chart'), d.series, { unit: daily ? 'day' : 'month', trend: daily, tipEl: document.getElementById('tip'), legendEl: document.getElementById('legend') });
+    bars(document.getElementById('yearChart'), d.by_year, { unit: 'year', noAvg: true });
     document.getElementById('updated').textContent = 'Updated ' + d.updated + ' · completed orders only · times are Melbourne time';
   }
 
