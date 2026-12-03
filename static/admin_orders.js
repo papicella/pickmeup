@@ -1,6 +1,6 @@
 (function () {
   var REFRESH_MS = 60000;
-  var tab = 'new', busy = 0, page = 1;   // page only matters on the Completed tab (1 = newest)
+  var tab = 'new', busy = 0, page = 1, q = '';   // page only matters on the Completed tab (1 = newest)
   var list = document.getElementById('orders'), updated = document.getElementById('updated');
   var pagers = [].slice.call(document.querySelectorAll('.pager'));   // one above the list, one below - always the same
   var toast = document.createElement('div'); toast.className = 'toast'; toast.hidden = true; document.body.appendChild(toast);
@@ -31,7 +31,16 @@
     p.querySelector('.pg-next').addEventListener('click', function () { go(page + 1); });
   });
 
+  var searchRow = document.getElementById('searchRow'), searchIn = document.getElementById('doneSearch'), searchInfo = document.getElementById('searchInfo');
+  var searchTimer = null;
+  searchIn.addEventListener('input', function () {      // wait for a pause in typing, then search from page 1
+    clearTimeout(searchTimer);
+    searchTimer = setTimeout(function () { q = searchIn.value.replace(/\s+/g, ' ').trim(); page = 1; load(); }, 400);
+  });
+
   function render(data) {
+    searchRow.hidden = tab !== 'done';
+    searchInfo.textContent = (tab === 'done' && data.q && data.total) ? data.total + (data.total === 1 ? ' order' : ' orders') + ' for \u201c' + data.q + '\u201d, newest first' : '';
     document.getElementById('cntNew').textContent = data.counts.pending;
     document.getElementById('cntDone').textContent = data.counts.done_today;
     page = data.page;      // the server keeps this inside the real range
@@ -39,7 +48,7 @@
     updated.textContent = 'Updated ' + data.now + ' · refreshes every minute';
     list.textContent = '';
     if (!data.orders.length) {
-      list.appendChild(h('div', 'card empty-msg', tab === 'new' ? 'All caught up – no pending orders.' : 'No completed orders yet.'));
+      list.appendChild(h('div', 'card empty-msg', tab === 'new' ? 'All caught up – no pending orders.' : (data.q ? 'No completed orders match \u201c' + data.q + '\u201d.' : 'No completed orders yet.')));
       return;
     }
     data.orders.forEach(function (o) { list.appendChild(orderCard(o)); });
@@ -90,7 +99,7 @@
 
   function load() {
     if (busy) return;
-    fetch('/admin/api/orders?status=' + tab + (tab === 'done' ? '&page=' + page : ''), { credentials: 'same-origin', cache: 'no-store' })
+    fetch('/admin/api/orders?status=' + tab + (tab === 'done' ? '&page=' + page + '&q=' + encodeURIComponent(q) : ''), { credentials: 'same-origin', cache: 'no-store' })
       .then(function (r) { if (!r.ok) throw new Error(); return r.json(); })
       .then(render)
       .catch(function () { updated.textContent = 'Could not refresh – will retry'; });
@@ -98,7 +107,7 @@
 
   document.getElementById('tabs').addEventListener('click', function (e) {
     var b = e.target.closest('.crumb'); if (!b) return;
-    tab = b.getAttribute('data-tab'); page = 1;
+    tab = b.getAttribute('data-tab'); page = 1; q = ''; searchIn.value = ''; searchRow.hidden = tab !== 'done';
     document.querySelectorAll('.crumb').forEach(function (x) { x.classList.toggle('current', x === b); });
     load();
   });

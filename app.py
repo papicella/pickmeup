@@ -106,6 +106,7 @@ def init_db():
         menu.seed_menu(db)
         menu.add_iced_drinks(db)
         menu.add_extra_shot(db)
+        menu.add_weak(db)
         menu.set_default_size_small(db)
         cols = {r[1] for r in db.execute("PRAGMA table_info(orders)")}
         if "completed_at" not in cols:
@@ -120,6 +121,7 @@ def init_db():
         # Indexes last: they use columns that the steps above may have just added
         db.executescript("""
             CREATE INDEX IF NOT EXISTS idx_orders_status_completed ON orders (status, completed_at);
+            CREATE INDEX IF NOT EXISTS idx_orders_user_status ON orders (user_id, status);   -- makes search counts instant
             CREATE INDEX IF NOT EXISTS idx_items_order ON order_items (order_id);
             CREATE INDEX IF NOT EXISTS idx_extras_item ON order_item_extras (order_item_id);
         """)
@@ -746,20 +748,44 @@ def api_admin_orders():
     db = get_db()
     status = "done" if request.args.get("status") == "done" else "new"
     done_total = db.execute("SELECT COUNT(*) FROM orders WHERE status='done'").fetchone()[0]
-    pages = max(1, -(-done_total // ADMIN_DONE_PER_PAGE))
+    # Completed-tab search: a customer's name (any part, any capitals) or an order number such as #254
+    q = " ".join((request.args.get("q") or "").split())[:60] if status == "done" else ""
+    where, wparams = "o.status = ?", [status]
+    no_match = False
+    if q:
+        term = q.casefold()
+        # Work out the matching customers first (a few hundred people at most), so the database can
+        # then fetch just their orders through the index instead of testing every order ever placed.
+        user_ids = [r["id"] for r in db.execute("SELECT id, name FROM users") if term in (r["name"] or "").casefold()]
+        clauses, cparams = [], []
+        if user_ids:
+            clauses.append("o.user_id IN (%s)" % ",".join("?" * len(user_ids))); cparams += user_ids
+        m = re.fullmatch(r"#?\s*(\d{1,9})", q)
+        if m:
+            clauses.append("o.id = ?"); cparams.append(int(m.group(1)))
+        if len(term) >= 3 and term in "deleted user":      # orders whose customer has since been deleted
+            clauses.append("NOT EXISTS (SELECT 1 FROM users u2 WHERE u2.id = o.user_id)")
+        if clauses:
+            where += " AND (" + " OR ".join(clauses) + ")"; wparams += cparams
+        else:
+            no_match = True                                  # nobody matches: no need to ask the database
+    matches = done_total
+    if status == "done" and q:
+        matches = 0 if no_match else db.execute("SELECT COUNT(*) FROM orders o WHERE " + where, wparams).fetchone()[0]
+    pages = max(1, -(-matches // ADMIN_DONE_PER_PAGE))
     page = 1
     if status == "done":   # Completed tab: newest first, one page at a time
         page = min(max(request.args.get("page", 1, type=int) or 1, 1), pages)
         tail, params = "ORDER BY o.completed_at DESC, o.id DESC LIMIT ? OFFSET ?", \
-                       (status, ADMIN_DONE_PER_PAGE, (page - 1) * ADMIN_DONE_PER_PAGE)
+                       wparams + [ADMIN_DONE_PER_PAGE, (page - 1) * ADMIN_DONE_PER_PAGE]
     else:                  # Pending tab: everything still to make, oldest first
-        tail, params = "ORDER BY o.id ASC", (status,)
-    rows = db.execute(
+        tail, params = "ORDER BY o.id ASC", wparams
+    rows = [] if no_match else db.execute(
         "SELECT o.*, COALESCE(u.name, 'Deleted user') AS customer, "
         "COALESCE(u.mobile, 'no longer registered') AS mobile, c.name AS completed_by_name "
         "FROM orders o LEFT JOIN users u ON u.id=o.user_id "
         "LEFT JOIN users c ON c.id=o.completed_by "
-        "WHERE o.status=? " + tail, params).fetchall()
+        "WHERE " + where + " " + tail, params).fetchall()
     orders = [{
         "id": r["id"], "customer": r["customer"], "mobile": show_mobile(r["mobile"]),
         "placed_at": fmt_local(r["created_at"], with_date=False),
@@ -776,7 +802,7 @@ def api_admin_orders():
                             (utc(start), utc(start + timedelta(days=1)))).fetchone()[0]
     pending = db.execute("SELECT COUNT(*) FROM orders WHERE status='new'").fetchone()[0]
     return {"orders": orders, "page": page, "pages": pages if status == "done" else 1,
-            "total": done_total if status == "done" else pending, "per_page": ADMIN_DONE_PER_PAGE,
+            "total": matches if status == "done" else pending, "per_page": ADMIN_DONE_PER_PAGE, "q": q,
             "counts": {"pending": pending, "done_today": done_today, "done_total": done_total},
             "now": fmt_local(datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S"), with_date=False)}
 

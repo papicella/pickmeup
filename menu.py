@@ -264,6 +264,26 @@ def add_extra_shot(db):
     db.execute("INSERT INTO menu_migrations (name) VALUES ('extra-shot-v1')")
 
 
+# "Weak" toggle (off by default), shown under Extra hot and Extra shot, on the coffee drinks.
+WEAK_DRINKS = EXTRA_SHOT_DRINKS
+
+
+def add_weak(db):
+    """Add the Weak extra once. Applies itself to any database (local, or the live one restored
+    from the bucket) the first time the new version starts, and is recorded in menu_migrations so
+    it is never repeated and a later removal from a drink is not undone."""
+    if db.execute("SELECT 1 FROM menu_migrations WHERE name='weak-v1'").fetchone():
+        return
+    order = db.execute("SELECT COALESCE(MAX(sort_order), 0) FROM extras").fetchone()[0]
+    db.execute("INSERT OR IGNORE INTO extras (name, sort_order) VALUES ('Weak', ?)", (order + 1,))
+    extra = db.execute("SELECT id FROM extras WHERE name='Weak'").fetchone()[0]
+    for name in WEAK_DRINKS:
+        row = db.execute("SELECT id FROM products WHERE name=? COLLATE NOCASE", (name,)).fetchone()
+        if row:
+            db.execute("INSERT OR IGNORE INTO product_extras (product_id, extra_id) VALUES (?,?)", (row[0], extra))
+    db.execute("INSERT INTO menu_migrations (name) VALUES ('weak-v1')")
+
+
 def set_default_size_small(db):
     """Small is the preselected size on every S/M/L drink (it used to be Medium).
     Applied once, so a different default chosen later is not overwritten."""

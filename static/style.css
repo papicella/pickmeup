@@ -348,3 +348,9 @@ input.invalid{border-color:#b3392b;background:#fdf1ef}
 .crumb .count-note{font-size:12px;font-weight:600;opacity:.85}
 
 .refresh-row + .pager{margin:0 0 14px}
+
+/* ---- Completed-tab search ---- */
+.search-row{margin:0 0 12px}
+.search-row[hidden]{display:none}
+.search-row .search-box{margin-bottom:4px}
+.search-info{font-size:13px;min-height:16px}
