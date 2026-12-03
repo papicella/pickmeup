@@ -495,30 +495,43 @@ def api_analytics():
         month = 0
 
     mine = [(d, n) for d, n in placed if d.year == year and (month == 0 or d.month == month)]
-    if month == 0:
-        keys = list(range(1, 13))
-        labels = [calendar.month_abbr[m] for m in keys]
-        tips = [f"{calendar.month_name[m]} {year}" for m in keys]
-        bucket = lambda d: d.month
-        cur = now.month if year == now.year else None
+    def make_series(y, m):
+        """Bars for year y: 12 months when m == 0, otherwise the days of month m."""
+        if m == 0:
+            keys = list(range(1, 13))
+            labels = [calendar.month_abbr[k] for k in keys]
+            tips = [f"{calendar.month_name[k]} {y}" for k in keys]
+            bucket = lambda d: d.month
+            cur = now.month if y == now.year else None
+            future = lambda k: y > now.year or (y == now.year and k > now.month)
+        else:
+            keys = list(range(1, calendar.monthrange(y, m)[1] + 1))
+            labels = [str(k) for k in keys]
+            tips = [f"{calendar.day_name[calendar.weekday(y, m, k)]} {k} {calendar.month_name[m]} {y}"
+                    for k in keys]
+            bucket = lambda d: d.day
+            cur = now.day if (y == now.year and m == now.month) else None
+            future = lambda k: ((y, m) > (now.year, now.month)
+                                or ((y, m) == (now.year, now.month) and k > now.day))
+        counts = {k: 0 for k in keys}
+        for d, _ in placed:
+            if d.year == y and (m == 0 or d.month == m):
+                counts[bucket(d)] += 1
+        return [{"label": labels[i], "tip": tips[i], "count": counts[k], "current": k == cur,
+                 "future": future(k)} for i, k in enumerate(keys)]
+
+    monthly = make_series(year, 0)
+    # Daily chart: the chosen month; with "All months" use the current month (or the
+    # latest month with orders, for a past year).
+    if month:
+        daily_month = month
+    elif year == now.year:
+        daily_month = now.month
     else:
-        days = calendar.monthrange(year, month)[1]
-        keys = list(range(1, days + 1))
-        labels = [str(x) for x in keys]
-        tips = [f"{calendar.day_name[calendar.weekday(year, month, x)]} {x} {calendar.month_name[month]} {year}"
-                for x in keys]
-        bucket = lambda d: d.day
-        cur = now.day if (year == now.year and month == now.month) else None
-    counts = {k: 0 for k in keys}
-    for d, _ in mine:
-        counts[bucket(d)] += 1
-    def is_future(k):
-        if month == 0:
-            return year > now.year or (year == now.year and k > now.month)
-        ym = (year, month)
-        return ym > (now.year, now.month) or (ym == (now.year, now.month) and k > now.day)
-    series = [{"label": labels[i], "tip": tips[i], "count": counts[k], "current": k == cur,
-               "future": is_future(k)} for i, k in enumerate(keys)]
+        with_orders = [d.month for d, _ in placed if d.year == year]
+        daily_month = max(with_orders) if with_orders else 12
+    daily = make_series(year, daily_month)
+    series = monthly if month == 0 else daily   # the period the tiles describe
 
     # days in the period that have happened so far (for the daily average)
     if month == 0:
@@ -541,14 +554,28 @@ def api_analytics():
     pend = pstart + timedelta(days=max(pdays, 1) - 1)
     prev = sum(1 for d, _ in placed if pstart <= d.date() <= pend) if pdays else 0
     top = max(series, key=lambda x: x["count"])
+    # Most popular drinks in the selected period (completed orders, cups counted by quantity).
+    drink_rows = get_db().execute(
+        "SELECT o.created_at, oi.product_name, oi.quantity FROM order_items oi "
+        "JOIN orders o ON o.id = oi.order_id WHERE o.status = 'done'").fetchall()
+    tally = {}
+    for r in drink_rows:
+        d = to_local(r["created_at"])
+        if d.year == year and (month == 0 or d.month == month):
+            tally[r["product_name"]] = tally.get(r["product_name"], 0) + r["quantity"]
+    drinks_total = sum(tally.values())
+    popular = [{"name": n, "count": c, "pct": round(c * 100 / drinks_total)}
+               for n, c in sorted(tally.items(), key=lambda x: (-x[1], x[0]))[:10]]
     by_year = [{"label": str(y), "tip": str(y), "count": sum(1 for d, _ in placed if d.year == y),
                 "current": y == now.year} for y in sorted(years)]
     return {
         "years": years, "year": year, "month": month,
         "month_names": list(calendar.month_name)[1:],
-        "title": (f"Orders per month in {year}" if month == 0
-                  else f"Orders per day in {calendar.month_name[month]} {year}"),
-        "series": series, "by_year": by_year,
+        "monthly": {"title": f"Orders per month in {year}", "series": monthly},
+        "daily": {"title": f"Orders per day in {calendar.month_name[daily_month]} {year}",
+                  "month": daily_month, "series": daily},
+        "by_year": by_year,
+        "popular": popular, "popular_total": drinks_total, "popular_kinds": len(tally),
         "totals": {
             "orders": total, "drinks": sum(n for _, n in mine),
             "avg_per_day": round(total / elapsed, 2) if elapsed else 0,

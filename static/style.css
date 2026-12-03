@@ -196,3 +196,19 @@ body.has-cart .content{padding-bottom:90px}
 .trend-row.up{color:#2b6f3e}.trend-row.down{color:#b3392b}.trend-row.flat{color:#6a5646}
 .chart-tip{min-height:20px;margin-top:6px;font-weight:600}
 @media(min-width:768px){.tiles{grid-template-columns:repeat(4,1fr)}}
+
+/* ---- Most popular drinks ---- */
+.popular{display:flex;flex-direction:column;gap:12px}
+.pop-row{display:flex;gap:12px;align-items:center}
+.pop-rank{flex:none;width:28px;height:28px;border-radius:50%;background:var(--latte);color:var(--espresso);font-weight:800;font-size:13px;display:flex;align-items:center;justify-content:center}
+.pop-row.first .pop-rank{background:#f2b84b}
+.pop-mid{flex:1;min-width:0}
+.pop-head{display:flex;justify-content:space-between;gap:8px;align-items:baseline;margin-bottom:5px}
+.pop-name{font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pop-count{font-size:13px;color:#6a5646;white-space:nowrap}
+.pop-track{height:12px;border-radius:6px;background:#eadfcf;overflow:hidden}
+.pop-fill{height:100%;border-radius:6px;background:linear-gradient(90deg,#a67a56,#7b4f31);transform-origin:left;animation:popgrow .6s cubic-bezier(.2,.8,.2,1) both}
+.pop-row.first .pop-fill{background:linear-gradient(90deg,#f4c75f,#dc9a2c)}
+.pop-foot{margin-top:2px}
+@keyframes popgrow{from{transform:scaleX(0)}}
+@media(prefers-reduced-motion:reduce){.pop-fill{animation:none}}
