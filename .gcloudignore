@@ -12,3 +12,4 @@ admin.txt
 /prego-cafe-header.png
 deploy/deploy.sh
 deploy/undeploy.sh
+notes.txt
