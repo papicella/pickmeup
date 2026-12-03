@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% block title %}QR Poster - Prego Cafe{% endblock %}
+{% block mainclass %} poster-page{% endblock %}
+{% block body %}
+<div class="no-print">
+  <h1>QR Poster</h1>
+  <p class="muted fav-intro">Print this and put it on the counter. Customers scan it with their phone camera to register.</p>
+  {% if local_only %}
+  <div class="flash error">You are looking at this on your own computer, so the QR code points to <strong>{{ shown_url }}</strong>, which only works here. Open this page from your live site to get the right code.</div>
+  {% endif %}
+  {% if notice %}<div class="flash error">{{ notice }}</div>{% endif %}
+  <div class="card poster-controls">
+    <form method="get" class="poster-form">
+      <label class="lbl-block" for="posterUrl">Address the QR code opens
+        <input id="posterUrl" name="url" value="{{ qr_url }}" autocomplete="off" autocapitalize="none" spellcheck="false">
+      </label>
+      <div class="poster-form-btns">
+        <button class="btn btn-small" type="submit">Update QR code</button>
+        <a class="btn btn-small btn-ghost" href="{{ url_for('poster') }}">Reset</a>
+      </div>
+      <p class="muted">This is the register page of the site you are on. Change it only if you move to a custom domain.</p>
+    </form>
+    <label class="lbl-block" for="paperSize">Paper size
+      <select id="paperSize">
+        <option value="A5" selected>A5 (half a sheet) &ndash; counter sign</option>
+        <option value="A6">A6 (small card)</option>
+        <option value="A4">A4 (full sheet)</option>
+      </select>
+    </label>
+    <button class="btn" id="printPoster" type="button">Print poster</button>
+    <p class="muted">Tip: in the print window choose &ldquo;Save as PDF&rdquo; to keep a copy, and set Margins to <strong>None</strong> and turn <strong>Background graphics</strong> on.</p>
+  </div>
+</div>
+
+<div class="poster" id="poster">
+  <div class="poster-head"><img src="{{ url_for('static', filename='prego-cafe-header.png') }}" alt="Prego Espresso Bar"></div>
+  <div class="poster-body">
+    <h2>Scan to register</h2>
+    <p class="poster-sub">and order your coffee from your phone</p>
+    <div class="poster-qr" aria-label="QR code to register">{{ qr_svg|safe }}</div>
+    <ol class="poster-steps">
+      <li><strong>Scan</strong> the code with your phone camera and register.</li>
+      <li><strong>Sign in</strong> and start your order.</li>
+      <li><strong>Save it to your phone:</strong> iPhone &ndash; Share, then Add to Home Screen. Android &ndash; menu, then Add to Home screen.</li>
+    </ol>
+  </div>
+  <div class="poster-foot">
+    <div class="poster-url">{{ shown_url }}</div>
+    <div>25&ndash;31 Plenty Road, Bundoora VIC 3083 &nbsp;&middot;&nbsp; +61 456 444 211</div>
+  </div>
+</div>
+<style id="printPageStyle">@page{size:148mm 210mm;margin:0}@media print{.poster{width:148mm!important;height:210mm!important}}</style>
+<script src="{{ url_for('static', filename='poster.js') }}"></script>
+{% endblock %}

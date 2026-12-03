@@ -303,3 +303,30 @@ body.has-cart .content{padding-bottom:90px}
 .a2hs-sub{margin:0 0 4px;color:#6a5646;font-size:14px}
 .a2hs ol{margin:4px 0 12px;padding-left:22px;display:flex;flex-direction:column;gap:6px;font-size:15px}
 .a2hs .btn{margin-top:6px}
+
+/* ---- QR poster ---- */
+.poster-controls{display:flex;flex-direction:column;gap:12px;margin-bottom:16px}
+.poster-controls input{margin-top:6px;font-size:14px}
+.poster-form-btns{display:flex;gap:10px;margin-top:6px}
+.poster-form-btns .btn{width:auto}
+.poster-controls p.muted{margin:0;font-size:13px}
+.poster{container-type:inline-size;width:min(100%,148mm);aspect-ratio:148/210;margin:0 auto 18px;background:#faf5ee;color:#2b1d15;display:flex;flex-direction:column;box-shadow:0 6px 24px rgba(59,42,32,.25);overflow:hidden;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;print-color-adjust:exact;-webkit-print-color-adjust:exact}
+.poster-head{background:#3b2a20;padding:3.6cqw 5cqw;display:flex;justify-content:center}
+.poster-head img{height:11cqw;width:auto}
+.poster-body{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:3cqw 7cqw 1cqw;text-align:center}
+.poster-body h2{margin:0;font-size:9.5cqw;line-height:1.05;font-weight:800;color:#3b2a20}
+.poster-sub{margin:1.2cqw 0 3.2cqw;font-size:4.3cqw;color:#8b5e3c;font-weight:600}
+.poster-qr{width:54cqw;background:#fff;padding:2.4cqw;border-radius:3cqw;border:.6cqw solid #3b2a20;box-shadow:0 1cqw 3cqw rgba(0,0,0,.12)}
+.poster-qr svg{display:block;width:100%;height:auto}
+.poster-steps{margin:3.6cqw 0 0;padding:0;list-style:none;counter-reset:s;text-align:left;font-size:3.35cqw;line-height:1.3;width:100%}
+.poster-steps li{counter-increment:s;position:relative;padding-left:7.2cqw;margin-bottom:1.8cqw}
+.poster-steps li::before{content:counter(s);position:absolute;left:0;top:-.1cqw;width:5.2cqw;height:5.2cqw;border-radius:50%;background:#3b2a20;color:#f2b84b;font-weight:800;font-size:3.1cqw;display:flex;align-items:center;justify-content:center}
+.poster-foot{background:#3b2a20;color:#e9ddcc;text-align:center;padding:2.4cqw 4cqw;font-size:2.7cqw;line-height:1.5}
+.poster-url{color:#f2b84b;font-weight:700;font-size:2.9cqw;word-break:break-all}
+@media print{
+  .topbar,.sidenav,.scrim,#soundBar,#orderPopup,.toast,.no-print,.site-footer{display:none!important}
+  html,body{background:#fff!important}
+  .layout{display:block!important;padding:0!important;min-height:0!important}
+  .content{padding:0!important;max-width:none!important;margin:0!important}
+  .poster{margin:0!important;box-shadow:none!important;width:100%;break-inside:avoid;page-break-inside:avoid}
+}

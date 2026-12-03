@@ -2,6 +2,7 @@
 import calendar
 import json
 import os
+import re
 import secrets
 import sqlite3
 from datetime import date, datetime, timedelta, timezone
@@ -11,6 +12,8 @@ from functools import wraps
 from flask import (Flask, abort, flash, g, redirect, render_template,
                    request, session, url_for)
 import menu
+import segno
+from werkzeug.middleware.proxy_fix import ProxyFix
 from werkzeug.security import check_password_hash, generate_password_hash
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
@@ -34,6 +37,8 @@ def load_secret_key():
 
 
 app = Flask(__name__)
+# Behind Cloud Run's proxy: use the real https address and host when building links (e.g. the QR code)
+app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1, x_host=1)
 app.secret_key = load_secret_key()
 app.permanent_session_lifetime = timedelta(hours=2)
 app.config.update(SESSION_COOKIE_HTTPONLY=True, SESSION_COOKIE_SAMESITE="Lax",
@@ -589,6 +594,26 @@ def web_manifest():
         "icons": [icon("icon-192.png", 192, "any"), icon("icon-512.png", 512, "any"),
                   icon("icon-192.png", 192, "maskable"), icon("icon-512.png", 512, "maskable")],
     }), mimetype="application/manifest+json")
+
+
+@app.route("/poster")
+@admin_required
+def poster():
+    """Printable counter poster with a QR code that opens the register page."""
+    default = request.url_root.rstrip("/") + url_for("register")
+    url, notice = default, None
+    wanted = (request.args.get("url") or "").strip()
+    if wanted:
+        if re.fullmatch(r"https?://[^\s<>\"']{3,250}", wanted):
+            url = wanted
+        else:
+            notice = "That address was not valid, so the standard one is shown. It must start with http:// or https://"
+    qr = segno.make(url, error="q")        # "Q" = still scans if the print is scuffed or marked
+    svg = qr.svg_inline(scale=1, border=4, dark="#2b1d15", light="#ffffff", omitsize=True)
+    host = (request.host or "").split(":")[0]
+    return render_template("poster.html", active="poster", qr_svg=svg, qr_url=url, default_url=default,
+                           notice=notice, local_only=host in ("localhost", "127.0.0.1") and url == default,
+                           shown_url=re.sub(r"^https?://", "", url))
 
 
 @app.route("/customers")
