@@ -3,5 +3,21 @@
 {% block body %}
 <h1>Place Order</h1>
 <ul class="crumbs"><li class="current">Espresso &amp; Coffee</li></ul>
-<div class="card empty"></div>
+<div id="menu" class="menu-list"><p class="muted">Loading menu&hellip;</p></div>
+
+<div id="cartBar" class="cart-bar" hidden>
+  <span id="cartCount"></span>
+  <button class="btn btn-small cart-go" id="cartOpen" type="button">Review order</button>
+</div>
+<div id="cartSheet" class="sheet" hidden>
+  <div class="sheet-card">
+    <h2 id="sheetTitle">Your order</h2>
+    <div id="sheetBody"></div>
+    <div class="sheet-btns">
+      <button class="btn btn-ghost" id="sheetClose" type="button">Keep ordering</button>
+      <button class="btn" id="sheetSubmit" type="button">Submit order</button>
+    </div>
+  </div>
+</div>
+<script src="{{ url_for('static', filename='place_order.js') }}"></script>
 {% endblock %}

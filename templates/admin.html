@@ -1,7 +1,17 @@
 {% extends "base.html" %}
 {% block title %}Admin - Prego Cafe{% endblock %}
 {% block body %}
-<h1>Admin &ndash; Incoming Orders</h1>
+<h1>Orders</h1>
+<ul class="crumbs" id="tabs">
+  <li><button type="button" class="crumb current" data-tab="new">Pending <span class="count" id="cntNew">0</span></button></li>
+  <li><button type="button" class="crumb" data-tab="done">Completed <span class="count" id="cntDone">0</span></button></li>
+</ul>
+<div class="refresh-row">
+  <span class="muted" id="updated">Loading&hellip;</span>
+  <button class="btn btn-small btn-ghost" id="refreshNow" type="button">Refresh</button>
+</div>
+<div id="orders" class="order-list"></div>
+
 <div class="card alerts">
   <div>
     <strong>Order alerts</strong>
@@ -12,5 +22,5 @@
     <button class="btn btn-small btn-ghost" id="testAlert" type="button">Test alert</button>
   </div>
 </div>
-<div class="card empty" id="orders"></div>
+<script src="{{ url_for('static', filename='admin_orders.js') }}"></script>
 {% endblock %}

@@ -1,6 +1,11 @@
 {% extends "base.html" %}
 {% block title %}View Orders - Prego Cafe{% endblock %}
 {% block body %}
-<h1>View Orders</h1>
-<div class="card empty"></div>
+<h1>My Orders</h1>
+<div class="refresh-row">
+  <span class="muted" id="updated">Loading&hellip;</span>
+  <button class="btn btn-small btn-ghost" id="refreshNow" type="button">Refresh</button>
+</div>
+<div id="orders" class="order-list"></div>
+<script src="{{ url_for('static', filename='my_orders.js') }}"></script>
 {% endblock %}

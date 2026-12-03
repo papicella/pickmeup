@@ -2,11 +2,13 @@
 import os
 import secrets
 import sqlite3
-from datetime import date, timedelta
+from datetime import datetime, timedelta, timezone
+from zoneinfo import ZoneInfo
 from functools import wraps
 
 from flask import (Flask, abort, flash, g, redirect, render_template,
                    request, session, url_for)
+import menu
 from werkzeug.security import check_password_hash, generate_password_hash
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
@@ -76,6 +78,13 @@ def close_db(_exc):
 def init_db():
     with sqlite3.connect(DB_PATH) as db:
         db.executescript(SCHEMA)
+        db.executescript(menu.MENU_SCHEMA)
+        menu.seed_menu(db)
+        cols = {r[1] for r in db.execute("PRAGMA table_info(orders)")}
+        if "completed_at" not in cols:
+            db.execute("ALTER TABLE orders ADD COLUMN completed_at TEXT")
+        if "completed_by" not in cols:
+            db.execute("ALTER TABLE orders ADD COLUMN completed_by INTEGER REFERENCES users(id)")
 
 
 def login_required(view):
@@ -108,22 +117,33 @@ def load_user():
             session.clear()
 
 
+# Database timestamps are stored in UTC; everything shown to people is Melbourne time.
+LOCAL_TZ = ZoneInfo("Australia/Melbourne")
+
+
+def to_local(ts):
+    """Convert a stored UTC 'YYYY-MM-DD HH:MM:SS' string to a Melbourne datetime."""
+    return datetime.strptime(ts, "%Y-%m-%d %H:%M:%S").replace(
+        tzinfo=timezone.utc).astimezone(LOCAL_TZ)
+
+
+def fmt_local(ts, with_date=True):
+    d = to_local(ts)
+    clock = f"{d.hour % 12 or 12}:{d:%M} {'am' if d.hour < 12 else 'pm'}"
+    return f"{d:%A} {ordinal(d.day)} of {d:%B %Y}, {clock}" if with_date else clock
+
+
+app.jinja_env.filters["localdt"] = fmt_local
+
+
 def ordinal(n):
     return "%d%s" % (n, "th" if 11 <= n % 100 <= 13 else {1: "st", 2: "nd", 3: "rd"}.get(n % 10, "th"))
 
 
 @app.context_processor
 def inject_today():
-    d = date.today()
+    d = datetime.now(LOCAL_TZ)
     return {"today": f"{d:%A} {ordinal(d.day)} of {d:%B %Y}"}
-
-
-@app.context_processor
-def inject_alert_state():
-    if g.get("user") and g.user["is_admin"]:
-        row = get_db().execute("SELECT COALESCE(MAX(id), 0) FROM orders").fetchone()
-        return {"latest_order_id": row[0]}
-    return {}
 
 
 @app.after_request
@@ -209,6 +229,96 @@ def home():
     return render_template("home.html", active="home")
 
 
+@app.route("/api/menu")
+@login_required
+def api_menu():
+    return menu.get_menu(get_db())
+
+
+def build_order_lines(db, raw_items):
+    """Validate the cart against the menu tables; return (lines, error)."""
+    if not isinstance(raw_items, list) or not raw_items or len(raw_items) > 30:
+        return None, "Your order is empty."
+    lines = []
+    for it in raw_items:
+        try:
+            pid, size_id = int(it["product_id"]), int(it["size_id"])
+            qty = int(it.get("quantity", 1))
+            extra_ids = {int(x) for x in it.get("extra_ids", [])}
+            milk_id = int(it["milk_type_id"]) if it.get("milk_type_id") else None
+            amt_id = int(it["milk_amount_id"]) if it.get("milk_amount_id") else None
+        except (KeyError, TypeError, ValueError):
+            return None, "Invalid item in order."
+        if not 1 <= qty <= 20:
+            return None, "Quantity must be between 1 and 20."
+        p = db.execute("SELECT * FROM products WHERE id=? AND active=1", (pid,)).fetchone()
+        size = db.execute(
+            "SELECT s.* FROM product_sizes ps JOIN sizes s ON s.id=ps.size_id "
+            "WHERE ps.product_id=? AND s.id=?", (pid, size_id)).fetchone()
+        if not p or not size:
+            return None, "That item is no longer available."
+        milk = amt = None
+        if p["milk_mode"] == "none":
+            milk_id = amt_id = None
+        else:
+            if milk_id:
+                milk = db.execute("SELECT * FROM milk_types WHERE id=? AND active=1", (milk_id,)).fetchone()
+                if not milk:
+                    return None, "Invalid milk choice."
+            elif p["milk_mode"] == "required":
+                return None, f"Please choose a milk for {p['name']}."
+            if milk and p["allow_milk_amount"] and amt_id:
+                amt = db.execute("SELECT * FROM milk_amounts WHERE id=? AND active=1", (amt_id,)).fetchone()
+                if not amt:
+                    return None, "Invalid milk amount."
+        extras = db.execute(
+            "SELECT e.* FROM product_extras pe JOIN extras e ON e.id=pe.extra_id "
+            "WHERE pe.product_id=? AND e.active=1", (pid,)).fetchall()
+        allowed = {e["id"]: e for e in extras}
+        if not extra_ids <= set(allowed):
+            return None, "Invalid extra selected."
+        lines.append({"p": p, "size": size, "milk": milk, "amt": amt, "qty": qty,
+                      "extras": [allowed[i] for i in sorted(extra_ids)]})
+    return lines, None
+
+
+def describe_line(l):
+    opts = [l["size"]["name"]]
+    if l["milk"]:
+        opts.append(l["milk"]["name"])
+    if l["amt"] and not l["amt"]["name"] == "Standard":
+        opts.append(l["amt"]["name"])
+    opts += [e["name"] for e in l["extras"]]
+    return f"{l['qty']} x {l['p']['name']} ({', '.join(opts)})"
+
+
+@app.route("/api/orders", methods=["POST"])
+@login_required
+def api_place_order():
+    data = request.get_json(silent=True) or {}
+    db = get_db()
+    lines, err = build_order_lines(db, data.get("items"))
+    if err:
+        return {"error": err}, 400
+    summary = "; ".join(describe_line(l) for l in lines)
+    order_id = db.execute("INSERT INTO orders (user_id, items) VALUES (?, ?)",
+                          (g.user["id"], summary)).lastrowid
+    for l in lines:
+        item_id = db.execute(
+            "INSERT INTO order_items (order_id, product_id, product_name, size_id, size_name,"
+            " milk_type_id, milk_type_name, milk_amount_id, milk_amount_name, quantity)"
+            " VALUES (?,?,?,?,?,?,?,?,?,?)",
+            (order_id, l["p"]["id"], l["p"]["name"], l["size"]["id"], l["size"]["name"],
+             l["milk"]["id"] if l["milk"] else None, l["milk"]["name"] if l["milk"] else None,
+             l["amt"]["id"] if l["amt"] else None, l["amt"]["name"] if l["amt"] else None,
+             l["qty"])).lastrowid
+        for e in l["extras"]:
+            db.execute("INSERT INTO order_item_extras (order_item_id, extra_id, extra_name) VALUES (?,?,?)",
+                       (item_id, e["id"], e["name"]))
+    db.commit()
+    return {"order_id": order_id, "summary": summary}, 201
+
+
 @app.route("/place-order")
 @login_required
 def place_order():
@@ -227,18 +337,102 @@ def admin():
     return render_template("admin.html", active="admin")
 
 
-@app.route("/admin/api/new-orders")
+@app.route("/admin/api/pending-alerts")
 @admin_required
-def api_new_orders():
-    """Polled by admin browsers every 15s for orders newer than ?since=<id>."""
-    since = request.args.get("since", 0, type=int)
-    rows = get_db().execute(
+def api_pending_alerts():
+    """All pending orders. Each admin browser alerts on any it hasn't acknowledged yet."""
+    db = get_db()
+    rows = db.execute(
         "SELECT o.id, o.items, o.created_at, u.name, u.mobile FROM orders o "
-        "JOIN users u ON u.id = o.user_id WHERE o.id > ? ORDER BY o.id",
-        (since,)).fetchall()
-    orders = [dict(r) for r in rows]
-    latest = orders[-1]["id"] if orders else since
-    return {"orders": orders, "latest": latest}
+        "JOIN users u ON u.id = o.user_id WHERE o.status='new' ORDER BY o.id LIMIT 50").fetchall()
+    orders = []
+    for r in rows:
+        o = dict(r)
+        o["placed_at"] = fmt_local(o.pop("created_at"), with_date=False)
+        orders.append(o)
+    return {"orders": orders}
+
+
+def order_item_rows(db, order):
+    """Structured lines for one order (falls back to the summary text for old orders)."""
+    lines = []
+    for it in db.execute("SELECT * FROM order_items WHERE order_id=? ORDER BY id", (order["id"],)):
+        opts = [it["size_name"]] if it["size_name"] else []
+        if it["milk_type_name"]:
+            opts.append(it["milk_type_name"])
+        if it["milk_amount_name"] and it["milk_amount_name"] != "Standard":
+            opts.append(it["milk_amount_name"])
+        opts += [e["extra_name"] for e in db.execute(
+            "SELECT extra_name FROM order_item_extras WHERE order_item_id=?", (it["id"],))]
+        lines.append({"qty": it["quantity"], "name": it["product_name"], "options": opts})
+    if not lines and order["items"]:
+        lines.append({"qty": 1, "name": order["items"], "options": []})
+    return lines
+
+
+@app.route("/admin/api/orders")
+@admin_required
+def api_admin_orders():
+    """Pending ('new') or completed ('done') orders for the Admin page."""
+    db = get_db()
+    status = "done" if request.args.get("status") == "done" else "new"
+    order_by = "o.completed_at DESC LIMIT 50" if status == "done" else "o.id ASC"
+    rows = db.execute(
+        "SELECT o.*, u.name AS customer, u.mobile, c.name AS completed_by_name "
+        "FROM orders o JOIN users u ON u.id=o.user_id "
+        "LEFT JOIN users c ON c.id=o.completed_by "
+        f"WHERE o.status=? ORDER BY {order_by}", (status,)).fetchall()
+    orders = [{
+        "id": r["id"], "customer": r["customer"], "mobile": r["mobile"],
+        "placed_at": fmt_local(r["created_at"], with_date=False),
+        "placed_utc": r["created_at"].replace(" ", "T") + "Z",
+        "completed_at": fmt_local(r["completed_at"], with_date=False) if r["completed_at"] else None,
+        "completed_by": r["completed_by_name"],
+        "items": order_item_rows(db, r),
+    } for r in rows]
+    counts = {k: db.execute("SELECT COUNT(*) FROM orders WHERE status=?", (k,)).fetchone()[0]
+              for k in ("new", "done")}
+    return {"orders": orders, "counts": {"pending": counts["new"], "done": counts["done"]},
+            "now": fmt_local(datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S"), with_date=False)}
+
+
+@app.route("/api/my-orders")
+@login_required
+def api_my_orders():
+    """The signed-in customer's own orders, newest first; today's are flagged for grouping."""
+    db = get_db()
+    rows = db.execute(
+        "SELECT * FROM orders WHERE user_id=? "
+        "ORDER BY created_at DESC, id DESC LIMIT 50", (g.user["id"],)).fetchall()
+    today = datetime.now(LOCAL_TZ).date()
+    orders = [{
+        "id": r["id"],
+        "today": to_local(r["created_at"]).date() == today,
+        "done": r["status"] == "done",
+        "placed_at": fmt_local(r["created_at"]),
+        "placed_utc": r["created_at"].replace(" ", "T") + "Z",
+        "completed_at": fmt_local(r["completed_at"], with_date=False) if r["completed_at"] else None,
+        "items": order_item_rows(db, r),
+    } for r in rows]
+    return {"orders": orders,
+            "now": fmt_local(datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S"), with_date=False)}
+
+
+@app.route("/admin/api/orders/<int:order_id>/status", methods=["POST"])
+@admin_required
+def api_set_order_status(order_id):
+    status = (request.get_json(silent=True) or {}).get("status")
+    if status not in ("new", "done"):
+        return {"error": "Invalid status."}, 400
+    db = get_db()
+    if status == "done":
+        n = db.execute("UPDATE orders SET status='done', completed_at=CURRENT_TIMESTAMP, completed_by=? "
+                       "WHERE id=?", (g.user["id"], order_id)).rowcount
+    else:
+        n = db.execute("UPDATE orders SET status='new', completed_at=NULL, completed_by=NULL "
+                       "WHERE id=?", (order_id,)).rowcount
+    db.commit()
+    return ({"ok": True}, 200) if n else ({"error": "Order not found."}, 404)
 
 
 @app.route("/analytics")

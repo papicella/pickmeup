@@ -60,43 +60,70 @@
     b.onclick=t; s.onclick=t;}
 </script>
 {% if g.user and g.user['is_admin'] %}
+<div id="soundBar" class="sound-bar" hidden>Order alert sound is off &ndash; tap anywhere to turn it on</div>
 <div id="orderPopup" class="order-popup" role="alert" hidden>
-  <div class="op-body"><strong>New order!</strong><div id="opText"></div></div>
+  <div class="op-body"><strong id="opTitle">New order!</strong><div id="opText"></div></div>
   <a class="btn btn-small" href="{{ url_for('admin') }}">View</a>
   <button class="btn btn-small btn-ghost" id="opDismiss" type="button">Got it</button>
 </div>
 <script>
 (function(){
-  var KEY='pregoAlertsOn', POLL_MS=15000, last={{ latest_order_id|default(0) }};
-  var ctx=null, repeat=null, queue=[];
-  function on(){ try{return localStorage.getItem(KEY)==='1'}catch(e){return false} }
-  function setOn(v){ try{localStorage.setItem(KEY,v?'1':'0')}catch(e){} }
+  /* Alerts fire for EVERY pending order this device has not acknowledged ("Got it").
+     No baseline/timing, so nothing can be missed by page changes, refreshes or sleep. */
+  var ON='pregoAlertsOn', ACK='pregoAcked', POLL_MS=15000, TITLE=document.title;
+  var ctx=null, repeat=null, flashT=null, shown=[], wl=null;
+  var acked=[]; try{ acked=JSON.parse(localStorage.getItem(ACK)||'[]'); }catch(e){}
+  function saveAcked(){ try{ localStorage.setItem(ACK,JSON.stringify(acked.slice(-300))); }catch(e){} }
+  function setOn(){ try{ localStorage.setItem(ON,'1'); }catch(e){} }
   function audio(){ if(!ctx){ var C=window.AudioContext||window.webkitAudioContext; if(C) ctx=new C(); } return ctx; }
-  function unlocked(){ return ctx && ctx.state==='running'; }
+  function unlocked(){ return !!ctx && ctx.state==='running'; }
   function beep(t,f,d){ var o=ctx.createOscillator(), g=ctx.createGain(); o.type='sine'; o.frequency.value=f;
-    g.gain.setValueAtTime(0,t); g.gain.linearRampToValueAtTime(.4,t+.02); g.gain.exponentialRampToValueAtTime(.001,t+d);
+    g.gain.setValueAtTime(0,t); g.gain.linearRampToValueAtTime(.5,t+.02); g.gain.exponentialRampToValueAtTime(.001,t+d);
     o.connect(g); g.connect(ctx.destination); o.start(t); o.stop(t+d+.05); }
-  function chime(){ if(!unlocked()) return; var t=ctx.currentTime; beep(t,880,.35); beep(t+.25,1175,.35); beep(t+.5,880,.5); }
-  function status(){ var el=document.getElementById('alertStatus'), b=document.getElementById('enableAlerts'); if(!el) return;
-    var ok=on()&&unlocked(); el.textContent= ok ? 'On \u2013 sound will play and a pop-up will show when an order arrives (checked every 15 seconds). Keep this page open.'
-      : 'Off \u2013 tap \u201cEnable order alerts\u201d so this device can play the sound.';
+  function chime(){ try{ if(navigator.vibrate) navigator.vibrate([300,150,300]); }catch(e){}
+    if(!unlocked()) return; var t=ctx.currentTime; beep(t,880,.35); beep(t+.25,1175,.35); beep(t+.5,880,.5); }
+  function ui(){ var ok=unlocked(), el=document.getElementById('alertStatus'), b=document.getElementById('enableAlerts'), bar=document.getElementById('soundBar');
+    if(bar) bar.hidden=ok;
+    if(el) el.textContent= ok ? 'On \u2013 every new order shows a pop-up and plays a chime until you tap \u201cGot it\u201d (checked every 15 seconds). Keep this page open.'
+      : 'Sound is off \u2013 tap \u201cEnable order alerts\u201d (or anywhere on the page) to turn it on.';
     if(b) b.textContent= ok ? 'Alerts enabled' : 'Enable order alerts'; }
-  function enable(){ var c=audio(); if(c&&c.resume) c.resume().then(function(){ setOn(true); chime(); status(); }); }
-  function show(o){ var p=document.getElementById('orderPopup'); if(!p) return;
-    document.getElementById('opText').textContent=o.text; p.hidden=false;
-    chime(); clearInterval(repeat); repeat=setInterval(chime,5000); }
-  function dismiss(){ document.getElementById('orderPopup').hidden=true; clearInterval(repeat); }
-  function notify(orders){ orders.forEach(function(o){ show({text:'#'+o.id+' \u2013 '+o.name+' ('+o.mobile+')'+(o.items?': '+o.items:'')}); }); }
-  function poll(){ fetch('{{ url_for("api_new_orders") }}?since='+last,{credentials:'same-origin',cache:'no-store'})
-    .then(function(r){return r.ok?r.json():null}).then(function(d){ if(!d) return; last=d.latest; if(d.orders.length) notify(d.orders); }).catch(function(){}); }
-  // Any tap on the page lets the browser allow sound if the admin opted in before.
-  function resumeOnTap(){ if(on()){ var c=audio(); if(c&&c.state!=='running') c.resume().then(status); } }
-  document.addEventListener('click',resumeOnTap); document.addEventListener('touchend',resumeOnTap);
+  function keepAwake(){ try{ if(!navigator.wakeLock||document.hidden||wl) return;
+    navigator.wakeLock.request('screen').then(function(l){ wl=l; l.addEventListener('release',function(){ wl=null; }); }).catch(function(){}); }catch(e){} }
+  function unlock(cb){ var c=audio(); if(!c) return; (c.state==='running'?Promise.resolve():c.resume()).then(function(){ setOn(); ui(); keepAwake(); if(cb) cb(); }).catch(function(){}); }
+
+  function showPopup(orders, isNew){
+    var p=document.getElementById('orderPopup');
+    document.getElementById('opTitle').textContent= orders.length>1 ? orders.length+' new orders!' : 'New order!';
+    document.getElementById('opText').textContent= orders.map(function(o){
+      return '#'+o.id+' \u2013 '+o.name+' ('+o.mobile+') at '+o.placed_at+(o.items?': '+o.items:''); }).join('\n');
+    p.hidden=false;
+    if(isNew){ chime(); document.dispatchEvent(new CustomEvent('prego:new-orders')); }
+    if(!repeat) repeat=setInterval(chime,5000);
+    if(!flashT){ var on=false; flashT=setInterval(function(){ on=!on; document.title= on ? '** NEW ORDER **' : TITLE; },900); }
+  }
+  function hidePopup(){ document.getElementById('orderPopup').hidden=true; clearInterval(repeat); repeat=null;
+    clearInterval(flashT); flashT=null; document.title=TITLE; shown=[]; }
+  function dismiss(){ shown.forEach(function(id){ if(acked.indexOf(id)<0) acked.push(id); }); saveAcked(); hidePopup(); }
+
+  function poll(){ fetch('{{ url_for("api_pending_alerts") }}',{credentials:'same-origin',cache:'no-store'})
+    .then(function(r){return r.ok?r.json():null}).then(function(d){ if(!d) return;
+      var fresh=d.orders.filter(function(o){ return acked.indexOf(o.id)<0; });
+      if(!fresh.length){ if(shown.length) hidePopup(); return; }
+      var ids=fresh.map(function(o){return o.id;});
+      var isNew=ids.some(function(id){ return shown.indexOf(id)<0; });
+      shown=ids; showPopup(fresh,isNew); }).catch(function(){}); }
+
+  // Any tap anywhere lets the browser play sound (browsers require a tap on each page load).
+  function onTap(){ if(!unlocked()) unlock(function(){ if(shown.length) chime(); }); }
+  document.addEventListener('click',onTap); document.addEventListener('touchend',onTap);
   var en=document.getElementById('enableAlerts'), te=document.getElementById('testAlert');
-  if(en) en.addEventListener('click',enable);
-  if(te) te.addEventListener('click',function(){ enable(); show({text:'Test order \u2013 alerts are working'}); });
+  if(en) en.addEventListener('click',function(){ unlock(chime); });
+  if(te) te.addEventListener('click',function(){ unlock(function(){ chime(); });
+    document.getElementById('opTitle').textContent='Test order'; document.getElementById('opText').textContent='Alerts are working. (This test goes away by itself.)';
+    document.getElementById('orderPopup').hidden=false; setTimeout(function(){ if(!shown.length) document.getElementById('orderPopup').hidden=true; },5000); });
   document.getElementById('opDismiss').addEventListener('click',dismiss);
-  status(); setInterval(poll,POLL_MS);
+  document.addEventListener('visibilitychange',function(){ if(!document.hidden){ keepAwake(); poll(); } });
+  ui(); setInterval(poll,POLL_MS); poll();
 })();
 </script>
 {% endif %}
