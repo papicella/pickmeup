@@ -897,19 +897,24 @@ def api_set_order_status(order_id):
 
 
 @app.route("/analytics")
-@admin_required
+@login_required
 def analytics():
     return render_template("analytics.html", active="analytics")
 
 
-@app.route("/admin/api/analytics")
-@admin_required
+@app.route("/api/analytics")
+@login_required
 def api_analytics():
-    """Completed-order counts per month (whole year) or per day (one month), in Melbourne time."""
+    """Completed-order counts per month (whole year) or per day (one month), in Melbourne time.
+    Admins see everyone's orders; any other customer sees ONLY their own. The scope comes from who is
+    signed in - nothing in the request can widen it."""
     now = datetime.now(LOCAL_TZ)
+    own_only = not g.user["is_admin"]      # customers see only their own orders (a distinct name: `mine` is used again below)
+    only_me, me = (" AND o.user_id = ?", (g.user["id"],)) if own_only else ("", ())
     rows = get_db().execute(
         "SELECT o.created_at, COALESCE(SUM(oi.quantity), 0) AS drinks FROM orders o "
-        "LEFT JOIN order_items oi ON oi.order_id = o.id WHERE o.status = 'done' GROUP BY o.id").fetchall()
+        "LEFT JOIN order_items oi ON oi.order_id = o.id WHERE o.status = 'done'" + only_me + " GROUP BY o.id",
+        me).fetchall()
     placed = [(to_local(r["created_at"]), r["drinks"]) for r in rows]
 
     # Years with data, plus this year and the next two so future years can be browsed.
@@ -986,7 +991,7 @@ def api_analytics():
     # Most popular drinks in the selected period (completed orders, cups counted by quantity).
     drink_rows = get_db().execute(
         "SELECT o.created_at, oi.product_name, oi.quantity FROM order_items oi "
-        "JOIN orders o ON o.id = oi.order_id WHERE o.status = 'done'").fetchall()
+        "JOIN orders o ON o.id = oi.order_id WHERE o.status = 'done'" + only_me, me).fetchall()
     tally = {}
     for r in drink_rows:
         d = to_local(r["created_at"])
@@ -1000,8 +1005,9 @@ def api_analytics():
     return {
         "years": years, "year": year, "month": month,
         "month_names": list(calendar.month_name)[1:],
-        "monthly": {"title": f"Orders per month in {year}", "series": monthly},
-        "daily": {"title": f"Orders per day in {calendar.month_name[daily_month]} {year}",
+        "monthly": {"title": f"{'Your orders' if own_only else 'Orders'} per month in {year}", "series": monthly},
+        "mine": own_only,
+        "daily": {"title": f"{'Your orders' if own_only else 'Orders'} per day in {calendar.month_name[daily_month]} {year}",
                   "month": daily_month, "series": daily},
         "by_year": by_year,
         "popular": popular, "popular_total": drinks_total, "popular_kinds": len(tally),

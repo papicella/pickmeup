@@ -127,7 +127,7 @@
 
   function popular(d, scope) {
     var host = document.getElementById('popular'); host.textContent = '';
-    document.getElementById('popTitle').textContent = 'Most popular drinks \u2013 ' + scope;
+    document.getElementById('popTitle').textContent = (d.mine ? 'Your most popular drinks' : 'Most popular drinks') + ' \u2013 ' + scope;
     if (!d.popular.length) { host.appendChild(html('div', 'muted', 'No completed orders in this period yet.')); return; }
     var top = d.popular[0].count;
     d.popular.forEach(function (p, i) {
@@ -172,12 +172,14 @@
     var t = d.totals, tiles = document.getElementById('tiles'); tiles.textContent = '';
     var scope = d.month === 0 ? String(d.year) : d.month_names[d.month - 1] + ' ' + d.year;
     var dl = delta(t);
-    tiles.appendChild(tile('Orders', t.orders, scope));
-    tiles.appendChild(tile('Drinks', t.drinks, scope));
+    tiles.appendChild(tile(d.mine ? 'Your orders' : 'Orders', t.orders, scope));
+    tiles.appendChild(tile(d.mine ? 'Your drinks' : 'Drinks', t.drinks, scope));
     tiles.appendChild(tile('Average per day', t.avg_per_day, 'orders'));
     tiles.appendChild(tile('Busiest ' + (d.month === 0 ? 'month' : 'day'), t.busiest ? t.busiest_count : '–', t.busiest ? t.busiest.replace(' ' + d.year, '') : 'no orders yet'));
     if (dl[0]) { var tr = html('div', 'trend-row ' + dl[1], dl[0]); tiles.appendChild(tr); }
 
+    document.getElementById('scopeNote').textContent = d.mine ? 'Showing your own completed orders.' : 'Showing every customer\u2019s completed orders.';
+    document.getElementById('yearTitle').textContent = d.mine ? 'Your orders per year' : 'Orders per year';
     document.getElementById('dailyTitle').textContent = d.daily.title;
     document.getElementById('monthlyTitle').textContent = d.monthly.title;
     bars(document.getElementById('dailyChart'), d.daily.series, { unit: 'day', trend: true, tipEl: document.getElementById('dailyTip'), legendEl: document.getElementById('dailyLegend') });
@@ -188,7 +190,7 @@
   }
 
   function load() {
-    fetch('/admin/api/analytics?year=' + (yearSel.value || '') + '&month=' + (monthSel.value || 0), { credentials: 'same-origin', cache: 'no-store' })
+    fetch('/api/analytics?year=' + (yearSel.value || '') + '&month=' + (monthSel.value || 0), { credentials: 'same-origin', cache: 'no-store' })
       .then(function (r) { if (!r.ok) throw new Error(); return r.json(); }).then(render)
       .catch(function () { document.getElementById('updated').textContent = 'Could not load analytics – will retry'; });
   }
