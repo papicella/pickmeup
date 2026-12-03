@@ -577,10 +577,30 @@ def order_item_rows(db, order):
     return lines
 
 
-@app.route("/users")
+@app.route("/manifest.webmanifest")
+def web_manifest():
+    """Tells phones how to show the app when it is saved to the Home Screen."""
+    icon = lambda f, size, purpose: {"src": url_for("static", filename="icons/" + f), "sizes": f"{size}x{size}",
+                                     "type": "image/png", "purpose": purpose}
+    return app.response_class(json.dumps({
+        "name": "Prego Cafe", "short_name": "Prego", "description": "Order your coffee from Prego Espresso Bar",
+        "start_url": "/", "scope": "/", "display": "standalone", "orientation": "portrait",
+        "background_color": "#3b2a20", "theme_color": "#3b2a20",
+        "icons": [icon("icon-192.png", 192, "any"), icon("icon-512.png", 512, "any"),
+                  icon("icon-192.png", 192, "maskable"), icon("icon-512.png", 512, "maskable")],
+    }), mimetype="application/manifest+json")
+
+
+@app.route("/customers")
 @admin_required
 def users_page():
-    return render_template("users.html", active="users")
+    return render_template("users.html", active="customers")
+
+
+@app.route("/users")
+@admin_required
+def users_old_address():
+    return redirect(url_for("users_page"))   # the page used to be called Users
 
 
 def delete_block_reason(user_id, username, pending):
@@ -619,7 +639,7 @@ def api_delete_user(user_id):
     db = get_db()
     u = db.execute("SELECT id, username FROM users WHERE id=?", (user_id,)).fetchone()
     if not u:
-        return {"error": "User not found."}, 404
+        return {"error": "Customer not found."}, 404
     pending = db.execute("SELECT COUNT(*) FROM orders WHERE user_id=? AND status='new'", (user_id,)).fetchone()[0]
     reason = delete_block_reason(u["id"], u["username"], pending)
     if reason:

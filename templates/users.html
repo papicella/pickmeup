@@ -1,12 +1,12 @@
 {% extends "base.html" %}
-{% block title %}Users - Prego Cafe{% endblock %}
+{% block title %}Customers - Prego Cafe{% endblock %}
 {% block body %}
-<h1>Users</h1>
+<h1>Customers</h1>
 <div class="refresh-row">
   <span class="muted" id="userCount">Loading&hellip;</span>
   <button class="btn btn-small btn-ghost" id="refreshUsers" type="button">Refresh</button>
 </div>
-<input id="userSearch" class="user-search" type="search" placeholder="Search name, username or mobile" autocomplete="off" aria-label="Search users">
+<input id="userSearch" class="user-search" type="search" placeholder="Search name, username or mobile" autocomplete="off" aria-label="Search customers">
 <div id="users" class="user-list"></div>
 <script src="{{ url_for('static', filename='users.js') }}"></script>
 {% endblock %}

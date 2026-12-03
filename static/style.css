@@ -294,3 +294,12 @@ body.has-cart .content{padding-bottom:90px}
 .del-switch .sw-track{background:#d9c7b3}
 .del-switch .sw-input:checked+.sw-track{background:#d9534f}
 .del-blocked{font-size:13px;color:#7a6552}
+
+/* ---- "Save to your phone" tip (welcome page) ---- */
+.a2hs{margin-top:16px;background:var(--card);border:1px solid var(--latte);border-left:8px solid #f2b84b;border-radius:14px;padding:16px;box-shadow:0 2px 8px rgba(59,42,32,.06)}
+.a2hs[hidden],.a2hs [hidden]{display:none}
+.a2hs h2{margin:0 0 2px;font-size:1.15rem}
+.a2hs h3{margin:12px 0 4px;font-size:1rem;color:var(--coffee)}
+.a2hs-sub{margin:0 0 4px;color:#6a5646;font-size:14px}
+.a2hs ol{margin:4px 0 12px;padding-left:22px;display:flex;flex-direction:column;gap:6px;font-size:15px}
+.a2hs .btn{margin-top:6px}

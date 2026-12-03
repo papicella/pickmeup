@@ -16,6 +16,12 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#3b2a20">
+  <link rel="manifest" href="{{ url_for('web_manifest') }}">
+  <link rel="icon" type="image/png" href="{{ url_for('static', filename='icons/icon-192.png') }}">
+  <link rel="apple-touch-icon" href="{{ url_for('static', filename='icons/apple-touch-icon.png') }}">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Prego Cafe">
   <title>{% block title %}Prego Cafe{% endblock %}</title>
   <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 </head>
@@ -49,7 +55,7 @@
     <a href="{{ url_for('admin') }}" class="{{ 'active' if active=='admin' }}">{{ icon('shield') }}<span>Admin</span></a>
     <a href="{{ url_for('analytics') }}" class="{{ 'active' if active=='analytics' }}">{{ icon('chart') }}<span>Analytics</span></a>
     <a href="{{ url_for('alerts') }}" class="{{ 'active' if active=='alerts' }}">{{ icon('bell') }}<span>Alerts</span></a>
-    <a href="{{ url_for('users_page') }}" class="{{ 'active' if active=='users' }}">{{ icon('users') }}<span>Users</span></a>
+    <a href="{{ url_for('users_page') }}" class="{{ 'active' if active=='customers' }}">{{ icon('users') }}<span>Customers</span></a>
     {% endif %}
   </nav>
   <div class="scrim" id="scrim"></div>

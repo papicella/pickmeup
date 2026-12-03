@@ -8,5 +8,30 @@
   <p class="ask">What are we having today?</p>
   <a class="btn" href="{{ url_for('place_order') }}">Start an order</a>
 </section>
+
+<section class="a2hs" id="a2hs" hidden>
+  <h2>Save Prego Cafe to your phone</h2>
+  <p class="a2hs-sub">Do this once and you can order in one tap, like an app.</p>
+
+  <div id="a2hsIos" hidden>
+    <h3>On an iPhone or iPad</h3>
+    <ol>
+      <li>Tap the <strong>Share</strong> button (a square with an arrow pointing up) at the bottom of Safari.</li>
+      <li>Scroll down and tap <strong>Add to Home Screen</strong>.</li>
+      <li>Tap <strong>Add</strong>. Prego Cafe now sits on your Home Screen.</li>
+    </ol>
+  </div>
+  <div id="a2hsAndroid" hidden>
+    <h3>On an Android phone</h3>
+    <ol>
+      <li>Tap the <strong>menu</strong> button (three dots) at the top right of Chrome.</li>
+      <li>Tap <strong>Add to Home screen</strong> (or <strong>Install app</strong>).</li>
+      <li>Tap <strong>Add</strong>. Prego Cafe now sits on your Home screen.</li>
+    </ol>
+    <button class="btn" id="a2hsInstall" type="button" hidden>Add to Home screen</button>
+  </div>
+  <button class="btn btn-ghost" id="a2hsDone" type="button">Got it &ndash; don&rsquo;t show this again</button>
+</section>
+<script src="{{ url_for('static', filename='home.js') }}"></script>
 {% endblock %}
 {% block footer %}{% include '_address.html' %}{% endblock %}

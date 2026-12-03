@@ -13,9 +13,9 @@
       return u.username.toLowerCase().indexOf(q) >= 0 || u.name.toLowerCase().indexOf(q) >= 0 ||
              (digits && u.mobile.replace(/\D/g, '').indexOf(digits) >= 0);
     });
-    countEl.textContent = q ? shown.length + ' of ' + all.length + ' users' : all.length + (all.length === 1 ? ' user' : ' users');
+    countEl.textContent = q ? shown.length + ' of ' + all.length + ' customers' : all.length + (all.length === 1 ? ' customer' : ' customers');
     listEl.textContent = '';
-    if (!shown.length) { listEl.appendChild(h('div', 'card empty-msg', q ? 'No users match your search.' : 'No users yet.')); return; }
+    if (!shown.length) { listEl.appendChild(h('div', 'card empty-msg', q ? 'No customers match your search.' : 'No customers yet.')); return; }
     shown.forEach(function (u) {
       var c = h('article', 'member' + (u.is_admin ? ' is-admin' : ''));
       var top = h('div', 'user-top');
@@ -39,10 +39,10 @@
     if (u.delete_block) { wrap.appendChild(h('span', 'del-blocked', '\u26d4 ' + u.delete_block)); return wrap; }
     var cb = h('input'); cb.type = 'checkbox'; cb.className = 'sw-input'; cb.setAttribute('aria-label', 'Delete ' + u.username);
     var lab = h('label', 'switch del-switch');
-    lab.appendChild(h('span', null, 'Delete user')); lab.appendChild(cb); lab.appendChild(h('span', 'sw-track'));
+    lab.appendChild(h('span', null, 'Delete customer')); lab.appendChild(cb); lab.appendChild(h('span', 'sw-track'));
     cb.addEventListener('change', function () {
       if (!cb.checked) return;
-      var msg = (u.is_admin ? '\u26a0 THIS USER IS AN ADMIN.\n\n' : '') +
+      var msg = (u.is_admin ? '\u26a0 THIS ACCOUNT IS AN ADMIN.\n\n' : '') +
         'Delete ' + u.name + ' (@' + u.username + ')?\n\n' +
         'This permanently removes their account and saved favorites, and they will no longer be able to sign in.\n' +
         (u.orders_total ? 'Their ' + u.orders_total + ' past order' + (u.orders_total === 1 ? ' is' : 's are') + ' kept for your records and analytics.\n' : '') +
@@ -64,7 +64,7 @@
     fetch('/admin/api/users', { credentials: 'same-origin', cache: 'no-store' })
       .then(function (r) { if (!r.ok) throw new Error(); return r.json(); })
       .then(function (d) { all = d.users; render(); })
-      .catch(function () { countEl.textContent = 'Could not load users – will retry'; });
+      .catch(function () { countEl.textContent = 'Could not load customers – will retry'; });
   }
   search.addEventListener('input', render);
   document.getElementById('refreshUsers').addEventListener('click', load);
