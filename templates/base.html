@@ -4,6 +4,7 @@
 {%- elif name=='cup' %}<path d="M4 9h13v5a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5V9z"/><path d="M17 11h1.5a2.5 2.5 0 0 1 0 5H17"/><path d="M8 2v3M12 2v3"/>
 {%- elif name=='list' %}<path d="M6 3h12v18l-3-2-3 2-3-2-3 2V3z"/><path d="M9 8h6M9 12h6"/>
 {%- elif name=='shield' %}<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6l8-3z"/><path d="M9 12l2 2 4-4"/>
+{%- elif name=='bell' %}<path d="M6 17V11a6 6 0 0 1 12 0v6l1.5 2h-15L6 17z"/><path d="M10 21a2 2 0 0 0 4 0"/>
 {%- elif name=='chart' %}<path d="M4 20V4"/><path d="M4 20h16"/><path d="M8 16v-5M12 16V8M16 16v-3"/>
 {%- endif %}</svg>
 {%- endmacro %}
@@ -25,6 +26,7 @@
   <div class="today">{{ today }}</div>
   {% if g.user %}
   <div class="user">
+    {% if g.user['is_admin'] %}<button id="bellBtn" class="bell on" type="button" aria-label="Order alerts on/off" title="Order alerts">{{ icon('bell') }}<span class="dot"></span></button>{% endif %}
     <span class="uname">{{ g.user['username'] }}</span>
     <form method="post" action="{{ url_for('logout') }}"><button class="btn btn-small" type="submit">Logout</button></form>
   </div>
@@ -40,6 +42,7 @@
     {% if g.user['is_admin'] %}
     <a href="{{ url_for('admin') }}" class="{{ 'active' if active=='admin' }}">{{ icon('shield') }}<span>Admin</span></a>
     <a href="{{ url_for('analytics') }}" class="{{ 'active' if active=='analytics' }}">{{ icon('chart') }}<span>Analytics</span></a>
+    <a href="{{ url_for('alerts') }}" class="{{ 'active' if active=='alerts' }}">{{ icon('bell') }}<span>Alerts</span></a>
     {% endif %}
   </nav>
   <div class="scrim" id="scrim"></div>
@@ -106,11 +109,26 @@
                            function(){ a.volume=1; }); }catch(e){} }
   function chime(){ try{ if(navigator.vibrate) navigator.vibrate([300,150,300]); }catch(e){} play(); }
 
-  function ui(){ var el_=document.getElementById('alertStatus'), b=document.getElementById('enableAlerts'), bar=document.getElementById('soundBar');
-    if(bar) bar.hidden=soundOK;
-    if(el_) el_.textContent= soundOK ? 'On – every new order shows a pop-up and plays a chime until you tap “Got it” (checked every 15 seconds). Keep this page open.'
-      : 'Pop-ups are on. Your browser needs one tap before it will play the chime – tap “Turn on sound” (or anywhere on the page).';
-    if(b) b.textContent= soundOK ? 'Sound is on' : 'Turn on sound'; }
+  // Alerts on/off is saved on the admin's account (default ON for every admin), so it
+  // is the same on every device and is picked up from the server on each check.
+  var enabled={{ 'true' if g.user['alerts_enabled'] else 'false' }};
+  function isEnabled(){ return enabled; }
+  function setEnabled(v){ enabled=v;
+    fetch('{{ url_for("api_alerts_setting") }}',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({enabled:v})}).catch(function(){});
+    if(!v){ hidePopup(); } else { probe(); poll(); } ui(); }
+  function ui(){
+    var on=isEnabled(), ok=on&&soundOK;
+    var st=document.getElementById('alertStatus'), b=document.getElementById('enableAlerts'), bar=document.getElementById('soundBar'),
+        tg=document.getElementById('alertsToggle'), tl=document.getElementById('alertToggleLabel'), bell=document.getElementById('bellBtn');
+    if(bar) bar.hidden= !on || soundOK;
+    if(st) st.textContent= !on ? 'Off \u2013 this device will not show pop-ups or play the chime. Pending orders are not lost: turn alerts back on and you will be told about them.'
+      : soundOK ? 'On \u2013 every new order shows a pop-up and plays a chime until you tap \u201cGot it\u201d (checked every 15 seconds). Keep this page open.'
+      : 'Pop-ups are on. Your browser needs one tap before it will play the chime \u2013 tap \u201cTurn on sound\u201d (or anywhere on the page).';
+    if(b){ b.hidden=!on; b.textContent= soundOK ? 'Sound is on' : 'Turn on sound'; }
+    document.querySelectorAll('#alertsToggle').forEach(function(x){ x.checked=on; });
+    document.querySelectorAll('#alertToggleLabel').forEach(function(x){ x.textContent= on ? 'Alerts are ON' : 'Alerts are OFF'; });
+    if(bell){ bell.className='bell '+(!on?'off':(soundOK?'on':'warn'));
+      bell.title= !on ? 'Order alerts are OFF \u2013 tap to turn on' : (soundOK ? 'Order alerts are ON \u2013 tap to turn off' : 'Alerts on, sound needs a tap \u2013 tap to turn off'); } }
   function keepAwake(){ try{ if(!navigator.wakeLock||document.hidden||wl) return;
     navigator.wakeLock.request('screen').then(function(l){ wl=l; l.addEventListener('release',function(){ wl=null; }); }).catch(function(){}); }catch(e){} }
 
@@ -130,6 +148,8 @@
 
   function poll(){ fetch('{{ url_for("api_pending_alerts") }}',{credentials:'same-origin',cache:'no-store'})
     .then(function(r){return r.ok?r.json():null}).then(function(d){ if(!d) return;
+      if(typeof d.enabled==='boolean' && d.enabled!==enabled){ enabled=d.enabled; if(!enabled) hidePopup(); ui(); }
+      if(!enabled) return;
       var fresh=d.orders.filter(function(o){ return acked.indexOf(o.id)<0; });
       if(!fresh.length){ if(shown.length) hidePopup(); return; }
       var ids=fresh.map(function(o){return o.id;});
@@ -146,6 +166,8 @@
     document.getElementById('opText').textContent= ok ? 'Alerts are working – you should have heard the chime. (This goes away by itself.)' : 'No sound played – your browser blocked it. Check volume / silent mode.';
     document.getElementById('orderPopup').hidden=false; setTimeout(function(){ if(!shown.length) document.getElementById('orderPopup').hidden=true; },6000); }); });
   document.getElementById('opDismiss').addEventListener('click',dismiss);
+  var tgl=document.getElementById('alertsToggle'); if(tgl) tgl.addEventListener('change',function(){ setEnabled(tgl.checked); });
+  var bellEl=document.getElementById('bellBtn'); if(bellEl) bellEl.addEventListener('click',function(){ setEnabled(!isEnabled()); });
   document.addEventListener('visibilitychange',function(){ if(!document.hidden){ keepAwake(); poll(); } });
   ui(); probe(); setInterval(poll,POLL_MS); poll();
 })();

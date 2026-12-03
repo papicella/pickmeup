@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% block title %}Alerts - Prego Cafe{% endblock %}
+{% block body %}
+<h1>Alerts</h1>
+<div class="card alerts">
+  <label class="done-switch alert-toggle"><span class="done-label" id="alertToggleLabel">Alerts are ON</span><input type="checkbox" class="sw-input" id="alertsToggle" checked><span class="sw-track"></span></label>
+  <div>
+    <strong>Order alerts</strong> <span class="muted">(on by default)</span>
+    <div id="alertStatus" class="muted">Checking&hellip;</div>
+  </div>
+  <div class="alert-btns">
+    <button class="btn btn-small" id="enableAlerts" type="button">Turn on sound</button>
+    <button class="btn btn-small btn-ghost" id="testAlert" type="button">Test alert</button>
+  </div>
+</div>
+<div class="card help">
+  <h2>How order alerts work</h2>
+  <ul>
+    <li>Every new order shows a pop-up on whichever page you are on, flashes the browser tab, and plays a chime.</li>
+    <li>The chime repeats every few seconds until you tap <strong>Got it</strong> on the pop-up.</li>
+    <li>New orders are checked for every 15 seconds while the site is open.</li>
+    <li>Browsers need one tap on the page before they will play sound. If you see the yellow bar, tap anywhere.</li>
+    <li>Alerts only work while the site is open in a browser. Turn the device volume up and silent mode off.</li>
+  </ul>
+</div>
+<div class="card help">
+  <h2>What you&rsquo;ll see</h2>
+  <p class="muted">Examples of the alerts, so you know what to expect.</p>
+  <div class="example"><div class="ex-label">1. New order pop-up (with the chime)</div>
+    <div class="order-popup preview" aria-hidden="true">
+      <div class="op-body"><strong>New order!</strong><div>#12 &ndash; Sam (0412 345 678) at 5:09 pm: 2 x Latte (Large, Oat milk, Extra hot)</div></div>
+      <span class="btn btn-small">View</span><span class="btn btn-small btn-ghost">Got it</span>
+    </div>
+    <div class="ex-note">Shows on whatever page you are on. The chime repeats until you tap <strong>Got it</strong>.</div></div>
+  <div class="example"><div class="ex-label">2. Yellow sound bar</div>
+    <div class="sound-bar preview" aria-hidden="true">Tap anywhere to turn on the order chime</div>
+    <div class="ex-note">Appears at the top when the browser has not allowed sound yet. One tap anywhere turns the chime on.</div></div>
+  <div class="example"><div class="ex-label">3. Flashing browser tab</div>
+    <div class="tab-chip" aria-hidden="true">** NEW ORDER **</div>
+    <div class="ex-note">The tab title flashes so you notice it even if you are on another tab.</div></div>
+</div>
+{% endblock %}

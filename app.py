@@ -84,6 +84,9 @@ def init_db():
         cols = {r[1] for r in db.execute("PRAGMA table_info(orders)")}
         if "completed_at" not in cols:
             db.execute("ALTER TABLE orders ADD COLUMN completed_at TEXT")
+        ucols = {r[1] for r in db.execute("PRAGMA table_info(users)")}
+        if "alerts_enabled" not in ucols:   # order alerts default ON for every account
+            db.execute("ALTER TABLE users ADD COLUMN alerts_enabled INTEGER NOT NULL DEFAULT 1")
         if "completed_by" not in cols:
             db.execute("ALTER TABLE orders ADD COLUMN completed_by INTEGER REFERENCES users(id)")
 
@@ -385,7 +388,20 @@ def api_pending_alerts():
         o = dict(r)
         o["placed_at"] = fmt_local(o.pop("created_at"), with_date=False)
         orders.append(o)
-    return {"orders": orders}
+    return {"orders": orders, "enabled": bool(g.user["alerts_enabled"])}
+
+
+@app.route("/admin/api/alerts-setting", methods=["POST"])
+@admin_required
+def api_alerts_setting():
+    """Save this admin's alerts on/off choice (applies on every device they sign in on)."""
+    enabled = (request.get_json(silent=True) or {}).get("enabled")
+    if not isinstance(enabled, bool):
+        return {"error": "Invalid value."}, 400
+    db = get_db()
+    db.execute("UPDATE users SET alerts_enabled=? WHERE id=?", (int(enabled), g.user["id"]))
+    db.commit()
+    return {"enabled": enabled}
 
 
 def order_item_rows(db, order):
@@ -403,6 +419,12 @@ def order_item_rows(db, order):
     if not lines and order["items"]:
         lines.append({"qty": 1, "name": order["items"], "options": []})
     return lines
+
+
+@app.route("/alerts")
+@admin_required
+def alerts():
+    return render_template("alerts.html", active="alerts")
 
 
 @app.route("/admin/api/orders")
@@ -486,7 +508,8 @@ def api_analytics():
         "LEFT JOIN order_items oi ON oi.order_id = o.id WHERE o.status = 'done' GROUP BY o.id").fetchall()
     placed = [(to_local(r["created_at"]), r["drinks"]) for r in rows]
 
-    years = sorted({d.year for d, _ in placed} | {now.year}, reverse=True)
+    # Years with data, plus this year and the next two so future years can be browsed.
+    years = sorted({d.year for d, _ in placed} | {now.year + i for i in range(3)})
     year = request.args.get("year", now.year, type=int)
     month = request.args.get("month", 0, type=int)
     if year not in years:
@@ -527,6 +550,8 @@ def api_analytics():
         daily_month = month
     elif year == now.year:
         daily_month = now.month
+    elif year > now.year:
+        daily_month = 1
     else:
         with_orders = [d.month for d, _ in placed if d.year == year]
         daily_month = max(with_orders) if with_orders else 12
@@ -567,7 +592,7 @@ def api_analytics():
     popular = [{"name": n, "count": c, "pct": round(c * 100 / drinks_total)}
                for n, c in sorted(tally.items(), key=lambda x: (-x[1], x[0]))[:10]]
     by_year = [{"label": str(y), "tip": str(y), "count": sum(1 for d, _ in placed if d.year == y),
-                "current": y == now.year} for y in sorted(years)]
+                "current": y == now.year, "future": y > now.year} for y in sorted(years)]
     return {
         "years": years, "year": year, "month": month,
         "month_names": list(calendar.month_name)[1:],
