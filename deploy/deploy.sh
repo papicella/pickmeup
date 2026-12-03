@@ -6,7 +6,9 @@
 #
 # Safe to run again: it updates the existing service and keeps all data.
 # Settings can be overridden, e.g.  REGION=australia-southeast1 deploy/deploy.sh
-set -euo pipefail
+set -Eeuo pipefail
+# If anything fails, say where instead of stopping silently.
+trap 'rc=$?; echo; echo "!! deploy.sh stopped at line $LINENO (exit code $rc). Nothing after that line ran." >&2; echo "   Fix the problem above and run it again - it is safe to re-run." >&2' ERR
 
 PROJECT_ID="${PROJECT_ID:-my-project-for-pas}"
 REGION="${REGION:-australia-southeast2}"            # Melbourne
@@ -19,7 +21,7 @@ ADMIN_SECRET="prego-admin-password"                 # password for the 'admin' a
 
 cd "$(dirname "$0")/.."
 command -v gcloud >/dev/null || { echo "gcloud is not installed. See https://cloud.google.com/sdk/docs/install"; exit 1; }
-ACCOUNT="$(gcloud auth list --filter=status:ACTIVE --format='value(account)' 2>/dev/null | head -1)"
+ACCOUNT="$(gcloud auth list --filter=status:ACTIVE --format='value(account)' 2>/dev/null || true)"
 [ -n "$ACCOUNT" ] || { echo "Not logged in to Google Cloud. Run:  gcloud auth login"; exit 1; }
 
 echo "About to deploy Prego Cafe"
@@ -73,7 +75,15 @@ rm -f "$LIFECYCLE"
 
 echo "==> Secrets"
 random_hex() { od -An -N32 -tx1 /dev/urandom | tr -d ' \n'; }
-random_password() { LC_ALL=C tr -dc 'abcdefghijkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789' </dev/urandom | head -c 8; }
+# 8 readable characters (no 0/O or 1/l/I). Reads a fixed amount of random data, so nothing is
+# cut off mid-stream (cutting a pipe short is what made the first version stop silently).
+random_password() {
+  local pw=""
+  while [ "${#pw}" -lt 8 ]; do
+    pw="$(head -c 512 /dev/urandom | LC_ALL=C tr -dc 'abcdefghijkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789')"
+  done
+  printf %s "${pw:0:8}"
+}
 if ! g secrets describe "$KEY_SECRET" >/dev/null 2>&1; then
   random_hex | g secrets create "$KEY_SECRET" --replication-policy=automatic --data-file=-
 fi
@@ -97,7 +107,7 @@ g run deploy "$SERVICE" --source . --region "$REGION" \
   --service-account "$SA_EMAIL" --allow-unauthenticated \
   --min-instances 0 --max-instances 1 --no-cpu-throttling --cpu-boost \
   --cpu 1 --memory 512Mi --timeout 300 \
-  --set-env-vars "COOKIE_SECURE=1,REPLICA_URL=gs://${BUCKET}/prego" \
+  --set-env-vars "COOKIE_SECURE=1,REPLICA_URL=gcs://${BUCKET}/prego" \
   --set-secrets "SECRET_KEY=${KEY_SECRET}:latest,ADMIN_PASSWORD=${ADMIN_SECRET}:latest" \
   --quiet
 

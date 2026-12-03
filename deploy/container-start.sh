@@ -2,6 +2,8 @@
 # Container entry point (runs inside Cloud Run, not on your Mac).
 set -e
 DB="$PREGO_DATA_DIR/prego.db"
+# Litestream calls Google Cloud Storage "gcs://", not "gs://" - accept either
+case "${REPLICA_URL:-}" in gs://*) REPLICA_URL="gcs://${REPLICA_URL#gs://}" ;; esac
 APP="gunicorn --bind 0.0.0.0:${PORT:-8080} --workers 1 --threads 8 --timeout 0 app:app"
 
 if [ -n "$REPLICA_URL" ]; then
