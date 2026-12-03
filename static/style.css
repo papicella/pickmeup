@@ -354,3 +354,9 @@ input.invalid{border-color:#b3392b;background:#fdf1ef}
 .search-row[hidden]{display:none}
 .search-row .search-box{margin-bottom:4px}
 .search-info{font-size:13px;min-height:16px}
+
+/* ---- welcome page: two buttons ---- */
+.welcome-actions{display:flex;flex-wrap:wrap;gap:12px;justify-content:center}
+.welcome-actions .btn{flex:1 1 170px;max-width:260px;text-align:center;border:2px solid transparent;box-sizing:border-box}
+.welcome .btn.btn-alt{background:transparent;color:#fff;border:2px solid #f2b84b}
+.welcome .btn.btn-alt:active{background:rgba(242,184,75,.18)}
