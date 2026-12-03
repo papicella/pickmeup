@@ -39,8 +39,8 @@
     <a href="{{ url_for('view_orders') }}" class="{{ 'active' if active=='orders' }}">{{ icon('list') }}<span>View Orders</span></a>
     {% if g.user['is_admin'] %}
     <a href="{{ url_for('admin') }}" class="{{ 'active' if active=='admin' }}">{{ icon('shield') }}<span>Admin</span></a>
-    {% endif %}
     <a href="{{ url_for('analytics') }}" class="{{ 'active' if active=='analytics' }}">{{ icon('chart') }}<span>Analytics</span></a>
+    {% endif %}
   </nav>
   <div class="scrim" id="scrim"></div>
   <main class="content">

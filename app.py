@@ -1,4 +1,5 @@
 """Prego Cafe - mobile-first order taking web app."""
+import calendar
 import os
 import secrets
 import sqlite3
@@ -470,9 +471,74 @@ def api_set_order_status(order_id):
 
 
 @app.route("/analytics")
-@login_required
+@admin_required
 def analytics():
     return render_template("analytics.html", active="analytics")
+
+
+@app.route("/admin/api/analytics")
+@admin_required
+def api_analytics():
+    """Completed-order counts per month (whole year) or per day (one month), in Melbourne time."""
+    now = datetime.now(LOCAL_TZ)
+    rows = get_db().execute(
+        "SELECT o.created_at, COALESCE(SUM(oi.quantity), 0) AS drinks FROM orders o "
+        "LEFT JOIN order_items oi ON oi.order_id = o.id WHERE o.status = 'done' GROUP BY o.id").fetchall()
+    placed = [(to_local(r["created_at"]), r["drinks"]) for r in rows]
+
+    years = sorted({d.year for d, _ in placed} | {now.year}, reverse=True)
+    year = request.args.get("year", now.year, type=int)
+    month = request.args.get("month", 0, type=int)
+    if year not in years:
+        year = now.year
+    if not 0 <= month <= 12:
+        month = 0
+
+    mine = [(d, n) for d, n in placed if d.year == year and (month == 0 or d.month == month)]
+    if month == 0:
+        keys = list(range(1, 13))
+        labels = [calendar.month_abbr[m] for m in keys]
+        tips = [f"{calendar.month_name[m]} {year}" for m in keys]
+        bucket = lambda d: d.month
+        cur = now.month if year == now.year else None
+    else:
+        days = calendar.monthrange(year, month)[1]
+        keys = list(range(1, days + 1))
+        labels = [str(x) for x in keys]
+        tips = [f"{calendar.day_name[calendar.weekday(year, month, x)]} {x} {calendar.month_name[month]} {year}"
+                for x in keys]
+        bucket = lambda d: d.day
+        cur = now.day if (year == now.year and month == now.month) else None
+    counts = {k: 0 for k in keys}
+    for d, _ in mine:
+        counts[bucket(d)] += 1
+    series = [{"label": labels[i], "tip": tips[i], "count": counts[k], "current": k == cur}
+              for i, k in enumerate(keys)]
+
+    # days in the period that have happened so far (for the daily average)
+    if month == 0:
+        start, end = datetime(year, 1, 1), datetime(year, 12, 31)
+    else:
+        start, end = datetime(year, month, 1), datetime(year, month, calendar.monthrange(year, month)[1])
+    today = datetime(now.year, now.month, now.day)
+    elapsed = 0 if today < start else ((min(end, today) - start).days + 1)
+    total = len(mine)
+    top = max(series, key=lambda x: x["count"])
+    by_year = [{"label": str(y), "tip": str(y), "count": sum(1 for d, _ in placed if d.year == y),
+                "current": y == now.year} for y in sorted(years)]
+    return {
+        "years": years, "year": year, "month": month,
+        "month_names": list(calendar.month_name)[1:],
+        "title": (f"Orders per month in {year}" if month == 0
+                  else f"Orders per day in {calendar.month_name[month]} {year}"),
+        "series": series, "by_year": by_year,
+        "totals": {
+            "orders": total, "drinks": sum(n for _, n in mine),
+            "avg_per_day": round(total / elapsed, 2) if elapsed else 0,
+            "busiest": top["tip"] if top["count"] else None, "busiest_count": top["count"],
+        },
+        "updated": fmt_local(datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S"), with_date=False),
+    }
 
 
 @app.errorhandler(403)

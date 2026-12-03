@@ -2,5 +2,20 @@
 {% block title %}Analytics - Prego Cafe{% endblock %}
 {% block body %}
 <h1>Analytics</h1>
-<div class="card empty"></div>
+<div class="card filters">
+  <label>Year<select id="year"></select></label>
+  <label>Month<select id="month"></select></label>
+</div>
+<div class="tiles" id="tiles"></div>
+<div class="card chart-card">
+  <h2 id="chartTitle">Orders</h2>
+  <div id="chart" class="chart"></div>
+  <div id="tip" class="muted chart-tip">Tap a bar to see the exact number.</div>
+</div>
+<div class="card chart-card">
+  <h2>Orders per year</h2>
+  <div id="yearChart" class="chart short"></div>
+</div>
+<p class="muted" id="updated"></p>
+<script src="{{ url_for('static', filename='analytics.js') }}"></script>
 {% endblock %}
