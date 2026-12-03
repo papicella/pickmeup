@@ -217,17 +217,25 @@ def username_problem(db, username):
     return None
 
 
+MOBILE_MSG = "Please enter an Australian mobile number, like 0412 345 678."
+
+
 def clean_mobile(raw):
-    """(tidy mobile, None) or (None, message). Accepts digits with spaces, dashes, brackets or a leading +."""
+    """(mobile saved as '04XX XXX XXX', None) or (None, message).
+    Accepts Australian mobiles only: 04.. or +61 4.. (spaces, dashes and brackets are fine)."""
     raw = " ".join((raw or "").split())
     if not raw:
         return None, "Please enter your mobile number."
     if not re.fullmatch(r"\+?[0-9 ()-]+", raw):
-        return None, "Your mobile number can only contain numbers, spaces and a leading +."
-    digits = re.sub(r"\D", "", raw)
-    if not 8 <= len(digits) <= 15:
-        return None, "Please enter a valid mobile number (for example 0412 345 678)."
-    return raw, None
+        return None, MOBILE_MSG
+    digits = re.sub(r"[\s()\-]", "", raw)
+    if digits.startswith("+61"):                       # +61 412 345 678  or  +61 0412 345 678
+        digits = "0" + digits[3:].lstrip("0")
+    elif digits.startswith("61") and len(digits) == 11:  # 61412345678
+        digits = "0" + digits[2:]
+    if not re.fullmatch(r"04\d{8}", digits):
+        return None, MOBILE_MSG
+    return f"{digits[:4]} {digits[4:7]} {digits[7:]}", None
 
 
 @app.route("/api/username-available")
@@ -246,6 +254,7 @@ def register():
     if request.method == "POST":
         form = {k: request.form.get(k, "").strip()
                 for k in ("username", "name", "mobile")}
+        form["name"] = " ".join(form["name"].split())      # tidy stray spaces
         password = request.form.get("password", "")
         errors = []
         db = get_db()

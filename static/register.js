@@ -2,6 +2,7 @@
   var form = document.getElementById('regForm');
   var user = document.getElementById('regUser'), userMsg = document.getElementById('userMsg');
   var mobile = document.getElementById('regMobile'), mobileMsg = document.getElementById('mobileMsg');
+  var nameIn = document.getElementById('regName'), nameMsg = document.getElementById('nameMsg');
   var userOk = null, timer = null, seq = 0;      // userOk: null = unknown, true/false after a check
 
   function show(el, input, text, good) {
@@ -27,22 +28,29 @@
   user.addEventListener('input', function () { checkUser(false); });
   user.addEventListener('blur', function () { checkUser(true); });
 
-  // ---- mobile: same rules as the server
+  // ---- name: required
+  function nameProblem() { return nameIn.value.trim() ? '' : 'Please enter your name.'; }
+  nameIn.addEventListener('blur', function () { show(nameMsg, nameIn, nameProblem(), false); });
+  nameIn.addEventListener('input', function () { if (nameMsg.textContent) show(nameMsg, nameIn, nameProblem(), false); });
+
+  // ---- mobile: Australian mobiles only (04.. or +61 4..), same rules as the server
   function mobileProblem() {
     var v = mobile.value.replace(/\s+/g, ' ').trim();
     if (!v) return 'Please enter your mobile number.';
-    if (!/^\+?[0-9 ()-]+$/.test(v)) return 'Your mobile number can only contain numbers, spaces and a leading +.';
-    var n = v.replace(/\D/g, '').length;
-    if (n < 8 || n > 15) return 'Please enter a valid mobile number (for example 0412 345 678).';
-    return '';
+    if (!/^\+?[0-9 ()-]+$/.test(v)) return 'Please enter an Australian mobile number, like 0412 345 678.';
+    var d = v.replace(/[\s()-]/g, '');
+    if (d.indexOf('+61') === 0) d = '0' + d.slice(3).replace(/^0+/, '');
+    else if (d.indexOf('61') === 0 && d.length === 11) d = '0' + d.slice(2);
+    return /^04\d{8}$/.test(d) ? '' : 'Please enter an Australian mobile number, like 0412 345 678.';
   }
   mobile.addEventListener('blur', function () { show(mobileMsg, mobile, mobileProblem(), false); });
   mobile.addEventListener('input', function () { if (mobileMsg.textContent) show(mobileMsg, mobile, mobileProblem(), false); });
 
   form.addEventListener('submit', function (e) {
-    var mp = mobileProblem();
-    show(mobileMsg, mobile, mp, false);
+    var mp = mobileProblem(), np = nameProblem();
+    show(mobileMsg, mobile, mp, false); show(nameMsg, nameIn, np, false);
     if (userOk === false) { e.preventDefault(); user.focus(); return; }
+    if (np) { e.preventDefault(); nameIn.focus(); return; }
     if (mp) { e.preventDefault(); mobile.focus(); return; }
     if (!form.checkValidity()) { e.preventDefault(); form.reportValidity(); }
   });

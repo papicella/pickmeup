@@ -10,9 +10,13 @@
     </label>
     <label>Password<input name="password" type="password" minlength="6" autocomplete="new-password" required>
       <span class="field-hint">At least 6 characters</span></label>
-    <label>Name<input name="name" value="{{ form.get('name','') }}" autocomplete="name" required></label>
+    <label>Name
+      <input id="regName" name="name" value="{{ form.get('name','') }}" autocomplete="name" maxlength="60" required>
+      <span id="nameMsg" class="field-msg" aria-live="polite"></span>
+    </label>
     <label>Mobile
       <input id="regMobile" name="mobile" type="tel" inputmode="tel" value="{{ form.get('mobile','') }}" autocomplete="tel" placeholder="0412 345 678" maxlength="20" required>
+      <span class="field-hint">Australian mobile number</span>
       <span id="mobileMsg" class="field-msg" aria-live="polite"></span>
     </label>
     <button class="btn" type="submit">Create account</button>
