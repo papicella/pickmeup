@@ -271,3 +271,15 @@ body.has-cart .content{padding-bottom:90px}
 .site-footer a{color:inherit;font-weight:600;text-decoration:none}
 .has-footer > .welcome,.has-footer > .auth{width:100%}
 .has-footer > .auth{margin-left:auto;margin-right:auto}
+
+/* ---- Users ---- */
+.user-search{display:block;width:100%;margin:0 0 12px;padding:13px;font-size:16px;border:1px solid var(--mocha);border-radius:10px;background:var(--white);color:var(--text)}
+.user-list{display:flex;flex-direction:column;gap:10px;margin-bottom:18px}
+.member{background:var(--card);border:1px solid var(--latte);border-left:8px solid var(--mocha);border-radius:14px;padding:12px 16px;box-shadow:0 2px 8px rgba(59,42,32,.06)}
+.member.is-admin{border-left-color:var(--coffee)}
+.user-top{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.user-name{font-size:1.1rem;font-weight:700;word-break:break-word}
+.role-pill{flex:none;background:var(--coffee);color:var(--white);font-size:12px;font-weight:700;padding:3px 10px;border-radius:12px}
+.user-handle{color:#6a5646;font-size:14px;margin:1px 0 6px;word-break:break-all}
+.user-meta{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 14px;font-size:14px}
+.user-mobile{font-weight:700;color:var(--espresso)}

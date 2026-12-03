@@ -5,6 +5,7 @@
 {%- elif name=='list' %}<path d="M6 3h12v18l-3-2-3 2-3-2-3 2V3z"/><path d="M9 8h6M9 12h6"/>
 {%- elif name=='shield' %}<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6l8-3z"/><path d="M9 12l2 2 4-4"/>
 {%- elif name=='heart' %}<path d="M12 20s-7-4.6-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.4-7 10-7 10z"/>
+{%- elif name=='users' %}<circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><circle cx="17.5" cy="9" r="2.4"/><path d="M17 14.2c2.4.3 4 2.2 4 4.8"/>
 {%- elif name=='bell' %}<path d="M6 17V11a6 6 0 0 1 12 0v6l1.5 2h-15L6 17z"/><path d="M10 21a2 2 0 0 0 4 0"/>
 {%- elif name=='chart' %}<path d="M4 20V4"/><path d="M4 20h16"/><path d="M8 16v-5M12 16V8M16 16v-3"/>
 {%- endif %}</svg>
@@ -48,6 +49,7 @@
     <a href="{{ url_for('admin') }}" class="{{ 'active' if active=='admin' }}">{{ icon('shield') }}<span>Admin</span></a>
     <a href="{{ url_for('analytics') }}" class="{{ 'active' if active=='analytics' }}">{{ icon('chart') }}<span>Analytics</span></a>
     <a href="{{ url_for('alerts') }}" class="{{ 'active' if active=='alerts' }}">{{ icon('bell') }}<span>Alerts</span></a>
+    <a href="{{ url_for('users_page') }}" class="{{ 'active' if active=='users' }}">{{ icon('users') }}<span>Users</span></a>
     {% endif %}
   </nav>
   <div class="scrim" id="scrim"></div>

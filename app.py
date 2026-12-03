@@ -576,6 +576,26 @@ def order_item_rows(db, order):
     return lines
 
 
+@app.route("/users")
+@admin_required
+def users_page():
+    return render_template("users.html", active="users")
+
+
+@app.route("/admin/api/users")
+@admin_required
+def api_users():
+    """Everyone who has registered. Explicit columns only - the password hash is never selected."""
+    rows = get_db().execute(
+        "SELECT id, username, name, mobile, is_admin, created_at FROM users "
+        "ORDER BY username COLLATE NOCASE").fetchall()
+    users = [{"id": r["id"], "username": r["username"], "name": r["name"],
+              "mobile": (r["mobile"] or "").strip(), "is_admin": bool(r["is_admin"]),
+              "joined": fmt_local(r["created_at"]).rsplit(",", 1)[0]}   # date only, Melbourne time
+             for r in rows]
+    return {"users": users, "total": len(users), "admins": sum(u["is_admin"] for u in users)}
+
+
 @app.route("/alerts")
 @admin_required
 def alerts():
