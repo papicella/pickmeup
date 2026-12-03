@@ -41,6 +41,13 @@ CREATE TABLE IF NOT EXISTS users (
     is_admin INTEGER NOT NULL DEFAULT 0,
     created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
+CREATE TABLE IF NOT EXISTS orders (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id INTEGER NOT NULL REFERENCES users(id),
+    items TEXT NOT NULL DEFAULT '',
+    status TEXT NOT NULL DEFAULT 'new',
+    created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
 -- Owner mobile numbers that receive an SMS when a new order is submitted.
 CREATE TABLE IF NOT EXISTS owner_numbers (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -109,6 +116,14 @@ def ordinal(n):
 def inject_today():
     d = date.today()
     return {"today": f"{d:%A} {ordinal(d.day)} of {d:%B %Y}"}
+
+
+@app.context_processor
+def inject_alert_state():
+    if g.get("user") and g.user["is_admin"]:
+        row = get_db().execute("SELECT COALESCE(MAX(id), 0) FROM orders").fetchone()
+        return {"latest_order_id": row[0]}
+    return {}
 
 
 @app.after_request
@@ -210,6 +225,20 @@ def view_orders():
 @admin_required
 def admin():
     return render_template("admin.html", active="admin")
+
+
+@app.route("/admin/api/new-orders")
+@admin_required
+def api_new_orders():
+    """Polled by admin browsers every 15s for orders newer than ?since=<id>."""
+    since = request.args.get("since", 0, type=int)
+    rows = get_db().execute(
+        "SELECT o.id, o.items, o.created_at, u.name, u.mobile FROM orders o "
+        "JOIN users u ON u.id = o.user_id WHERE o.id > ? ORDER BY o.id",
+        (since,)).fetchall()
+    orders = [dict(r) for r in rows]
+    latest = orders[-1]["id"] if orders else since
+    return {"orders": orders, "latest": latest}
 
 
 @app.route("/analytics")
