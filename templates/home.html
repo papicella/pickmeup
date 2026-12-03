@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block body %}
+<section class="welcome">
+  <div class="welcome-ico">{{ icon('cup') }}</div>
+  <p class="hi">Hi {{ g.user['name'].split()[0] }}, welcome to</p>
+  <h1>Prego Cafe Order Page</h1>
+  <p class="ask">What are we having today?</p>
+  <a class="btn" href="{{ url_for('place_order') }}">Start an order</a>
+</section>
+{% endblock %}

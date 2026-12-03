@@ -1,0 +1,13 @@
+.venv/
+__pycache__/
+*.pyc
+.DS_Store
+
+# Local data: SQLite DB, session secret key, pid and logs
+data/
+*.db
+*.key
+.env
+
+# Local helper scripts (not published)
+scripts/
