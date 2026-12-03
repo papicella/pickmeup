@@ -44,7 +44,7 @@
       if (!cb.checked) return;
       var msg = (u.is_admin ? '\u26a0 THIS ACCOUNT IS AN ADMIN.\n\n' : '') +
         'Delete ' + u.name + ' (@' + u.username + ')?\n\n' +
-        'This permanently removes their account and saved favorites, and they will no longer be able to sign in.\n' +
+        'This permanently removes their account and saved favourites, and they will no longer be able to sign in.\n' +
         (u.orders_total ? 'Their ' + u.orders_total + ' past order' + (u.orders_total === 1 ? ' is' : 's are') + ' kept for your records and analytics.\n' : '') +
         '\nThis cannot be undone.';
       if (!window.confirm(msg)) { cb.checked = false; return; }

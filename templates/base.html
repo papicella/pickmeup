@@ -50,7 +50,7 @@
   <nav class="sidenav" id="sidenav">
     <a href="{{ url_for('home') }}" class="{{ 'active' if active=='home' }}">{{ icon('home') }}<span>Home</span></a>
     <a href="{{ url_for('place_order') }}" class="{{ 'active' if active=='place_order' }}">{{ icon('cup') }}<span>Place Order</span></a>
-    <a href="{{ url_for('favorites') }}" class="{{ 'active' if active=='favorites' }}">{{ icon('heart') }}<span>Favorites</span></a>
+    <a href="{{ url_for('favorites') }}" class="{{ 'active' if active=='favorites' }}">{{ icon('heart') }}<span>Favourites</span></a>
     <a href="{{ url_for('view_orders') }}" class="{{ 'active' if active=='orders' }}">{{ icon('list') }}<span>View Orders</span></a>
     {% if g.user['is_admin'] %}
     <a href="{{ url_for('admin') }}" class="{{ 'active' if active=='admin' }}">{{ icon('shield') }}<span>Admin</span></a>

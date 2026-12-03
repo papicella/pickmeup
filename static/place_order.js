@@ -45,15 +45,15 @@
           onclick: function () { cart.splice(i, 1); save(); renderCart(); if (!cart.length) closeSheet(); else renderSheet(); } })]));
     });
     sBody.appendChild(noteBox()); syncNote();
-    sBody.appendChild(h('button', { type: 'button', class: 'btn btn-ghost fav-save', text: '\u2605 Save these drinks as a favorite', onclick: saveAsFavorite }));
+    sBody.appendChild(h('button', { type: 'button', class: 'btn btn-ghost fav-save', text: '\u2605 Save these drinks as a favourite', onclick: saveAsFavorite }));
   }
   function saveAsFavorite() {
-    var name = window.prompt('Name this favorite (for example: My usual)');
+    var name = window.prompt('Name this favourite (for example: My usual)');
     if (!name || !name.trim()) return;
     fetch('/api/favorites', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ name: name, items: cart.map(B.toPayload) }) })
       .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, d: d }; }); })
-      .then(function (res) { flash(res.ok ? 'Saved \u201c' + res.d.name + '\u201d to Favorites' : (res.d.error || 'Could not save favorite')); })
+      .then(function (res) { flash(res.ok ? 'Saved \u201c' + res.d.name + '\u201d to Favourites' : (res.d.error || 'Could not save favourite')); })
       .catch(function () { flash('Network error \u2013 please try again'); });
   }
   function openSheet() {

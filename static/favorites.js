@@ -20,7 +20,7 @@
     newBtn.disabled = data.favorites.length >= max;
     listEl.textContent = '';
     if (!data.favorites.length) {
-      listEl.appendChild(h('div', { class: 'card empty-msg', text: 'No favorites yet. Tap “New favorite” to save your usual order.' }));
+      listEl.appendChild(h('div', { class: 'card empty-msg', text: 'No favourites yet. Tap “New favourite” to save your usual order.' }));
       return;
     }
     data.favorites.forEach(function (f) {
@@ -35,7 +35,7 @@
         });
         c.appendChild(ul);
       } else {
-        c.appendChild(h('p', { class: 'fav-warn', text: 'A drink in this favorite is no longer on the menu. Delete it and make a new one.' }));
+        c.appendChild(h('p', { class: 'fav-warn', text: 'A drink in this favourite is no longer on the menu. Delete it and make a new one.' }));
       }
       var row = h('div', { class: 'fav-actions' });
       if (f.available) {
@@ -63,10 +63,10 @@
   }
   function load() {
     return fetch('/api/favorites', { credentials: 'same-origin', cache: 'no-store' }).then(function (r) { return r.json(); }).then(render)
-      .catch(function () { listEl.textContent = 'Could not load favorites. Please refresh.'; });
+      .catch(function () { listEl.textContent = 'Could not load favourites. Please refresh.'; });
   }
 
-  // ---------- new favorite ----------
+  // ---------- new favourite ----------
   function renderDraft() {
     draftEl.textContent = '';
     if (!draft.length) { draftEl.appendChild(h('div', { class: 'muted', text: 'Nothing added yet – pick a drink below.' })); return; }
@@ -95,7 +95,7 @@
   document.getElementById('favCancel').addEventListener('click', closeSheet);
   sheet.addEventListener('click', function (e) { if (e.target === sheet) closeSheet(); });
   saveBtn.addEventListener('click', function () {
-    if (!nameIn.value.trim()) { flash('Please give your favorite a name'); nameIn.focus(); return; }
+    if (!nameIn.value.trim()) { flash('Please give your favourite a name'); nameIn.focus(); return; }
     if (!draft.length) { flash('Add at least one drink'); return; }
     saveBtn.disabled = true;
     api('POST', '/api/favorites', { name: nameIn.value, items: draft.map(B.toPayload) }).then(function (res) {

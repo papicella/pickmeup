@@ -1,5 +1,5 @@
 /* Shared drink builder: one expandable card per product with every option
-   (size, milk, amount, sugar, flavour, extras, quantity). Used by Place Order and Favorites. */
+   (size, milk, amount, sugar, flavour, extras, quantity). Used by Place Order and Favourites. */
 (function () {
   function h(tag, attrs, kids) {
     var n = document.createElement(tag);

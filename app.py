@@ -61,7 +61,7 @@ CREATE TABLE IF NOT EXISTS orders (
     status TEXT NOT NULL DEFAULT 'new',
     created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
--- A customer's saved ("favorite") orders. items_json holds the same item fields an order
+-- A customer's saved ("favourite") orders. items_json holds the same item fields an order
 -- uses (ids only), so names always come from the live menu and are re-checked on use.
 CREATE TABLE IF NOT EXISTS favorites (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -486,7 +486,7 @@ def api_reorder(order_id):
     return {"order_id": new_id, "summary": summary}, 201
 
 
-# ---------- favorites ----------
+# ---------- favourites (internal names keep the American spelling: table, API paths, functions) ----------
 FAV_MAX, FAV_NAME_MAX = 10, 40
 
 
@@ -504,10 +504,16 @@ def get_favorite(db, fid):
     return db.execute("SELECT * FROM favorites WHERE id=? AND user_id=?", (fid, g.user["id"])).fetchone()
 
 
-@app.route("/favorites")
+@app.route("/favourites")
 @login_required
 def favorites():
     return render_template("favorites.html", active="favorites")
+
+
+@app.route("/favorites")
+@login_required
+def favorites_old_address():
+    return redirect(url_for("favorites"))     # the page used to be spelled /favorites
 
 
 @app.route("/api/favorites")
@@ -530,7 +536,7 @@ def api_favorites_create():
     data = request.get_json(silent=True) or {}
     name = " ".join(str(data.get("name") or "").split())
     if not name:
-        return {"error": "Please give your favorite a name."}, 400
+        return {"error": "Please give your favourite a name."}, 400
     if len(name) > FAV_NAME_MAX:
         return {"error": f"The name is too long (maximum {FAV_NAME_MAX} characters)."}, 400
     db = get_db()
@@ -538,12 +544,12 @@ def api_favorites_create():
     if err:
         return {"error": err}, 400
     if db.execute("SELECT COUNT(*) FROM favorites WHERE user_id=?", (g.user["id"],)).fetchone()[0] >= FAV_MAX:
-        return {"error": f"You can save up to {FAV_MAX} favorites. Delete one first."}, 400
+        return {"error": f"You can save up to {FAV_MAX} favourites. Delete one first."}, 400
     try:
         fid = db.execute("INSERT INTO favorites (user_id, name, items_json) VALUES (?,?,?)",
                          (g.user["id"], name, json.dumps([line_payload(l) for l in lines]))).lastrowid
     except sqlite3.IntegrityError:
-        return {"error": "You already have a favorite with that name."}, 400
+        return {"error": "You already have a favourite with that name."}, 400
     db.commit()
     return {"id": fid, "name": name}, 201
 
@@ -554,20 +560,20 @@ def api_favorites_delete(fid):
     db = get_db()
     n = db.execute("DELETE FROM favorites WHERE id=? AND user_id=?", (fid, g.user["id"])).rowcount
     db.commit()
-    return ({"ok": True}, 200) if n else ({"error": "Favorite not found."}, 404)
+    return ({"ok": True}, 200) if n else ({"error": "Favourite not found."}, 404)
 
 
 @app.route("/api/favorites/<int:fid>/order", methods=["POST"])
 @login_required
 def api_favorites_order(fid):
-    """Place a new order straight from a saved favorite."""
+    """Place a new order straight from a saved favourite."""
     db = get_db()
     f = get_favorite(db, fid)
     if not f:
-        return {"error": "Favorite not found."}, 404
+        return {"error": "Favourite not found."}, 404
     lines, err = build_order_lines(db, json.loads(f["items_json"]))
     if err:
-        return {"error": "Some drinks in this favorite are no longer available. Please delete it and make a new one."}, 400
+        return {"error": "Some drinks in this favourite are no longer available. Please delete it and make a new one."}, 400
     order_id, summary = save_order(db, g.user["id"], lines)
     return {"order_id": order_id, "summary": summary, "name": f["name"]}, 201
 
@@ -720,7 +726,7 @@ def api_users():
 @app.route("/admin/api/users/<int:user_id>", methods=["DELETE"])
 @admin_required
 def api_delete_user(user_id):
-    """Delete an account and its favorites. Past orders are kept for records and analytics."""
+    """Delete an account and its favourites. Past orders are kept for records and analytics."""
     db = get_db()
     u = db.execute("SELECT id, username FROM users WHERE id=?", (user_id,)).fetchone()
     if not u:
