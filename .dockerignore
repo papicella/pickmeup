@@ -1,0 +1,14 @@
+.venv/
+data/
+scripts/
+.git/
+__pycache__/
+*.pyc
+*.db
+*.key
+.env
+admin.txt
+.DS_Store
+prego-cafe-header.png
+deploy/deploy.sh
+deploy/undeploy.sh

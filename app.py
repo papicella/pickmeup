@@ -14,14 +14,17 @@ import menu
 from werkzeug.security import check_password_hash, generate_password_hash
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
-DATA_DIR = os.path.join(BASE_DIR, "data")
+DATA_DIR = os.environ.get("PREGO_DATA_DIR") or os.path.join(BASE_DIR, "data")
 DB_PATH = os.path.join(DATA_DIR, "prego.db")
 KEY_PATH = os.path.join(DATA_DIR, "secret.key")
 os.makedirs(DATA_DIR, exist_ok=True)
 
 
 def load_secret_key():
-    """Persist the key so sessions survive restarts."""
+    """Session signing key. In the cloud it comes from the SECRET_KEY environment variable
+    (Secret Manager); locally it is generated once and saved so sessions survive restarts."""
+    if os.environ.get("SECRET_KEY"):
+        return os.environ["SECRET_KEY"]
     if not os.path.exists(KEY_PATH):
         with open(KEY_PATH, "w") as f:
             f.write(secrets.token_hex(32))
@@ -33,7 +36,8 @@ def load_secret_key():
 app = Flask(__name__)
 app.secret_key = load_secret_key()
 app.permanent_session_lifetime = timedelta(hours=2)
-app.config.update(SESSION_COOKIE_HTTPONLY=True, SESSION_COOKIE_SAMESITE="Lax")
+app.config.update(SESSION_COOKIE_HTTPONLY=True, SESSION_COOKIE_SAMESITE="Lax",
+                  SESSION_COOKIE_SECURE=os.environ.get("COOKIE_SECURE") == "1")   # on when served over HTTPS
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS users (
@@ -769,7 +773,21 @@ def forbidden(_e):
     return render_template("error.html", message="Admins only."), 403
 
 
+def bootstrap_admin():
+    """Cloud first start: if ADMIN_PASSWORD is set and there is no 'admin' account yet,
+    create it (same account scripts/create-admin.sh makes locally). Never changes an existing one."""
+    password = os.environ.get("ADMIN_PASSWORD")
+    if not password:
+        return
+    with sqlite3.connect(DB_PATH) as db:
+        if not db.execute("SELECT 1 FROM users WHERE username = 'admin'").fetchone():
+            db.execute("INSERT INTO users (username, password_hash, name, mobile, is_admin, alerts_enabled)"
+                       " VALUES ('admin', ?, 'admin', '', 1, 1)",
+                       (generate_password_hash(password, method="pbkdf2:sha256:600000"),))
+
+
 init_db()
+bootstrap_admin()
 
 if __name__ == "__main__":
     app.run(host="0.0.0.0", port=int(os.environ.get("PORT", 8006)), debug=True)

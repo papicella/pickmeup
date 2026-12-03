@@ -1,0 +1,113 @@
+#!/usr/bin/env bash
+# Deploy Prego Cafe to Google Cloud Run.
+#
+#   deploy/deploy.sh          ask for confirmation, then deploy
+#   deploy/deploy.sh --yes    deploy without asking
+#
+# Safe to run again: it updates the existing service and keeps all data.
+# Settings can be overridden, e.g.  REGION=australia-southeast1 deploy/deploy.sh
+set -euo pipefail
+
+PROJECT_ID="${PROJECT_ID:-my-project-for-pas}"
+REGION="${REGION:-australia-southeast2}"            # Melbourne
+SERVICE="${SERVICE:-prego-cafe}"
+BUCKET="${BUCKET:-${PROJECT_ID}-prego-data}"        # holds the database copy (Litestream)
+SA_NAME="prego-cafe-run"
+SA_EMAIL="${SA_NAME}@${PROJECT_ID}.iam.gserviceaccount.com"
+KEY_SECRET="prego-secret-key"                       # session signing key
+ADMIN_SECRET="prego-admin-password"                 # password for the 'admin' account
+
+cd "$(dirname "$0")/.."
+command -v gcloud >/dev/null || { echo "gcloud is not installed. See https://cloud.google.com/sdk/docs/install"; exit 1; }
+ACCOUNT="$(gcloud auth list --filter=status:ACTIVE --format='value(account)' 2>/dev/null | head -1)"
+[ -n "$ACCOUNT" ] || { echo "Not logged in to Google Cloud. Run:  gcloud auth login"; exit 1; }
+
+echo "About to deploy Prego Cafe"
+echo "  Google project : $PROJECT_ID"
+echo "  Region         : $REGION"
+echo "  Service name   : $SERVICE"
+echo "  Data bucket    : gs://$BUCKET"
+echo "  Signed in as   : $ACCOUNT"
+if [ "${1:-}" != "--yes" ]; then
+  read -r -p "Continue? [y/N] " ans
+  [[ "$ans" =~ ^[Yy]$ ]] || { echo "Cancelled."; exit 0; }
+fi
+
+g() { gcloud "$@" --project "$PROJECT_ID"; }
+
+echo "==> Turning on the Google Cloud services needed"
+g services enable run.googleapis.com cloudbuild.googleapis.com artifactregistry.googleapis.com \
+  secretmanager.googleapis.com storage.googleapis.com iam.googleapis.com
+
+PROJECT_NUMBER="$(g projects describe "$PROJECT_ID" --format='value(projectNumber)')"
+BUILD_SA="${PROJECT_NUMBER}-compute@developer.gserviceaccount.com"
+echo "==> Letting Cloud Build build the app (needed on newer projects)"
+for role in roles/cloudbuild.builds.builder roles/artifactregistry.writer roles/storage.objectViewer; do
+  g projects add-iam-policy-binding "$PROJECT_ID" --member "serviceAccount:$BUILD_SA" --role "$role" \
+    --condition=None --quiet >/dev/null || true
+done
+
+echo "==> Service account for the app"
+if ! g iam service-accounts describe "$SA_EMAIL" >/dev/null 2>&1; then
+  g iam service-accounts create "$SA_NAME" --display-name "Prego Cafe (Cloud Run)"
+  echo "    waiting for the new account to be ready..."; sleep 20
+fi
+
+echo "==> Storage bucket for the database copy"
+if ! g storage buckets describe "gs://$BUCKET" >/dev/null 2>&1; then
+  g storage buckets create "gs://$BUCKET" --location "$REGION" \
+    --uniform-bucket-level-access --public-access-prevention
+fi
+g storage buckets add-iam-policy-binding "gs://$BUCKET" \
+  --member "serviceAccount:$SA_EMAIL" --role roles/storage.objectAdmin >/dev/null
+
+echo "==> Protecting the data (object versioning on, old versions cleared after 14 days)"
+# Versioning keeps earlier copies of every file, so an accidental delete or overwrite can be undone.
+# The rule stops old versions piling up (the database copy is rewritten constantly).
+LIFECYCLE="$(mktemp)"
+cat > "$LIFECYCLE" <<'JSON'
+{"rule": [{"action": {"type": "Delete"}, "condition": {"isLive": false, "daysSinceNoncurrentTime": 14}}]}
+JSON
+g storage buckets update "gs://$BUCKET" --versioning --lifecycle-file="$LIFECYCLE"
+rm -f "$LIFECYCLE"
+
+echo "==> Secrets"
+random_hex() { od -An -N32 -tx1 /dev/urandom | tr -d ' \n'; }
+random_password() { LC_ALL=C tr -dc 'abcdefghijkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789' </dev/urandom | head -c 8; }
+if ! g secrets describe "$KEY_SECRET" >/dev/null 2>&1; then
+  random_hex | g secrets create "$KEY_SECRET" --replication-policy=automatic --data-file=-
+fi
+NEW_ADMIN_PASSWORD=""
+if ! g secrets describe "$ADMIN_SECRET" >/dev/null 2>&1; then
+  NEW_ADMIN_PASSWORD="$(random_password)"
+  printf %s "$NEW_ADMIN_PASSWORD" | g secrets create "$ADMIN_SECRET" --replication-policy=automatic --data-file=-
+fi
+for s in "$KEY_SECRET" "$ADMIN_SECRET"; do
+  g secrets add-iam-policy-binding "$s" --member "serviceAccount:$SA_EMAIL" \
+    --role roles/secretmanager.secretAccessor >/dev/null
+done
+
+echo "==> Building and deploying (this takes a few minutes)"
+# One always-on instance: SQLite has a single writer, and the CPU must stay on so the
+# database copy to Cloud Storage keeps running between requests.
+g run deploy "$SERVICE" --source . --region "$REGION" \
+  --service-account "$SA_EMAIL" --allow-unauthenticated \
+  --min-instances 1 --max-instances 1 --no-cpu-throttling \
+  --cpu 1 --memory 512Mi --timeout 300 \
+  --set-env-vars "COOKIE_SECURE=1,REPLICA_URL=gs://${BUCKET}/prego" \
+  --set-secrets "SECRET_KEY=${KEY_SECRET}:latest,ADMIN_PASSWORD=${ADMIN_SECRET}:latest" \
+  --quiet
+
+URL="$(g run services describe "$SERVICE" --region "$REGION" --format='value(status.url)')"
+echo
+echo "============================================================"
+echo " Prego Cafe is live:  $URL"
+echo "============================================================"
+if [ -n "$NEW_ADMIN_PASSWORD" ]; then
+  echo " Admin sign-in (shown once, also kept in Secret Manager):"
+  echo "   Username: admin"
+  echo "   Password: $NEW_ADMIN_PASSWORD"
+else
+  echo " Admin password: gcloud secrets versions access latest --secret=$ADMIN_SECRET --project $PROJECT_ID"
+fi
+echo " Logs: gcloud run services logs read $SERVICE --region $REGION --project $PROJECT_ID"
