@@ -7,6 +7,8 @@
     if (m < 1) return 'just now'; if (m < 60) return m + ' min ago';
     var hr = Math.floor(m / 60); return hr + (hr === 1 ? ' hr ' : ' hrs ') + (m % 60) + ' min ago';
   }
+  var toast = h('div', 'toast'); toast.hidden = true; document.body.appendChild(toast);
+  var tt; function flash(m) { toast.textContent = m; toast.hidden = false; clearTimeout(tt); tt = setTimeout(function () { toast.hidden = true; }, 2500); }
   function card(o) {
     var c = h('article', 'order ' + (o.done ? 'is-done' : 'is-pending'));
     var top = h('div', 'order-top');
@@ -26,6 +28,22 @@
     c.appendChild(h('div', 'order-state', o.done
       ? 'Your order is ready – completed at ' + o.completed_at + '.'
       : 'We’ve got your order and are making it now.'));
+    if (o.done) {
+      var rb = h('button', 'btn reorder', 'Re-order');
+      rb.type = 'button';
+      rb.addEventListener('click', function () {
+        if (!window.confirm('Send this order again?')) return;
+        rb.disabled = true; rb.textContent = 'Sending\u2026';
+        fetch('/api/orders/' + o.id + '/reorder', { method: 'POST', credentials: 'same-origin' })
+          .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, d: d }; }); })
+          .then(function (res) {
+            if (!res.ok) { rb.disabled = false; rb.textContent = 'Re-order'; flash(res.d.error || 'Could not re-order'); return; }
+            flash('Order #' + res.d.order_id + ' sent!'); load();
+          })
+          .catch(function () { rb.disabled = false; rb.textContent = 'Re-order'; flash('Network error \u2013 please try again'); });
+      });
+      c.appendChild(rb);
+    }
     return c;
   }
   function load() {

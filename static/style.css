@@ -146,3 +146,6 @@ body.has-cart .content{padding-bottom:90px}
 .order.is-pending .order-state{color:#a8322e}
 .order.is-done .order-state{color:#2b6f3e}
 .group-head{margin:6px 2px 0;font-size:1.05rem;color:#6a5646;text-transform:uppercase;letter-spacing:.06em}
+.order .reorder{margin-top:12px;background:#2b6f3e}
+.order .reorder:disabled{opacity:.6}
+.toast{bottom:24px}

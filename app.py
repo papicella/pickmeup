@@ -292,17 +292,11 @@ def describe_line(l):
     return f"{l['qty']} x {l['p']['name']} ({', '.join(opts)})"
 
 
-@app.route("/api/orders", methods=["POST"])
-@login_required
-def api_place_order():
-    data = request.get_json(silent=True) or {}
-    db = get_db()
-    lines, err = build_order_lines(db, data.get("items"))
-    if err:
-        return {"error": err}, 400
+def save_order(db, user_id, lines):
+    """Insert an order and its lines; returns (order_id, summary)."""
     summary = "; ".join(describe_line(l) for l in lines)
     order_id = db.execute("INSERT INTO orders (user_id, items) VALUES (?, ?)",
-                          (g.user["id"], summary)).lastrowid
+                          (user_id, summary)).lastrowid
     for l in lines:
         item_id = db.execute(
             "INSERT INTO order_items (order_id, product_id, product_name, size_id, size_name,"
@@ -316,7 +310,47 @@ def api_place_order():
             db.execute("INSERT INTO order_item_extras (order_item_id, extra_id, extra_name) VALUES (?,?,?)",
                        (item_id, e["id"], e["name"]))
     db.commit()
+    return order_id, summary
+
+
+@app.route("/api/orders", methods=["POST"])
+@login_required
+def api_place_order():
+    data = request.get_json(silent=True) or {}
+    db = get_db()
+    lines, err = build_order_lines(db, data.get("items"))
+    if err:
+        return {"error": err}, 400
+    order_id, summary = save_order(db, g.user["id"], lines)
     return {"order_id": order_id, "summary": summary}, 201
+
+
+@app.route("/api/orders/<int:order_id>/reorder", methods=["POST"])
+@login_required
+def api_reorder(order_id):
+    """Place a new order identical to one of the customer's own COMPLETED orders."""
+    db = get_db()
+    old = db.execute("SELECT * FROM orders WHERE id=? AND user_id=?",
+                     (order_id, g.user["id"])).fetchone()
+    if not old:
+        return {"error": "Order not found."}, 404
+    if old["status"] != "done":
+        return {"error": "Only completed orders can be re-ordered."}, 400
+    items = []
+    for it in db.execute("SELECT * FROM order_items WHERE order_id=?", (order_id,)):
+        if not it["product_id"] or not it["size_id"]:
+            return {"error": "This older order can't be re-ordered."}, 400
+        extra_ids = [r["extra_id"] for r in db.execute(
+            "SELECT extra_id FROM order_item_extras WHERE order_item_id=? AND extra_id IS NOT NULL",
+            (it["id"],))]
+        items.append({"product_id": it["product_id"], "size_id": it["size_id"],
+                      "milk_type_id": it["milk_type_id"], "milk_amount_id": it["milk_amount_id"],
+                      "quantity": it["quantity"], "extra_ids": extra_ids})
+    lines, err = build_order_lines(db, items)
+    if err:
+        return {"error": "Some items are no longer available, so this order can't be repeated."}, 400
+    new_id, summary = save_order(db, g.user["id"], lines)
+    return {"order_id": new_id, "summary": summary}, 201
 
 
 @app.route("/place-order")
@@ -399,11 +433,11 @@ def api_admin_orders():
 @app.route("/api/my-orders")
 @login_required
 def api_my_orders():
-    """The signed-in customer's own orders, newest first; today's are flagged for grouping."""
+    """The signed-in customer's own orders, latest 20, newest first; today's are flagged for grouping."""
     db = get_db()
     rows = db.execute(
         "SELECT * FROM orders WHERE user_id=? "
-        "ORDER BY created_at DESC, id DESC LIMIT 50", (g.user["id"],)).fetchall()
+        "ORDER BY created_at DESC, id DESC LIMIT 20", (g.user["id"],)).fetchall()
     today = datetime.now(LOCAL_TZ).date()
     orders = [{
         "id": r["id"],
