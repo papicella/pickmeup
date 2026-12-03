@@ -262,3 +262,12 @@ body.has-cart .content{padding-bottom:90px}
 .fav-draft{margin-bottom:6px}
 .sheet-btns.sticky{position:sticky;bottom:-18px;background:var(--card);padding:12px 0 6px;margin-top:12px;border-top:1px solid var(--latte)}
 .sheet .menu-list{margin-top:6px}
+
+/* ---- Footer (welcome + sign in pages) ---- */
+.has-footer{display:flex;flex-direction:column}
+.content.solo.has-footer{min-height:calc(100vh - var(--hdr,76px))}
+.site-footer{margin-top:auto;padding:28px 0 8px;text-align:center}
+.site-footer address{font-style:normal;color:#6a5646;font-size:14px;line-height:1.7;border-top:1px solid var(--mocha);padding-top:14px}
+.site-footer a{color:inherit;font-weight:600;text-decoration:none}
+.has-footer > .welcome,.has-footer > .auth{width:100%}
+.has-footer > .auth{margin-left:auto;margin-right:auto}

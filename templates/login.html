@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 {% block title %}Sign in - Prego Cafe{% endblock %}
+{% block mainclass_solo %} has-footer{% endblock %}
 {% block body %}
 <div class="card auth">
   <h1>Sign in</h1>
@@ -11,3 +12,4 @@
   <p class="alt">New here? <a href="{{ url_for('register') }}">Register</a></p>
 </div>
 {% endblock %}
+{% block footer %}{% include '_address.html' %}{% endblock %}

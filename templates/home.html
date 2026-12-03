@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% block mainclass %} has-footer{% endblock %}
 {% block body %}
 <section class="welcome">
   <div class="welcome-ico">{{ icon('cup') }}</div>
@@ -8,3 +9,4 @@
   <a class="btn" href="{{ url_for('place_order') }}">Start an order</a>
 </section>
 {% endblock %}
+{% block footer %}{% include '_address.html' %}{% endblock %}

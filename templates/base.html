@@ -51,14 +51,15 @@
     {% endif %}
   </nav>
   <div class="scrim" id="scrim"></div>
-  <main class="content">
+  <main class="content{% block mainclass %}{% endblock %}">
 {% else %}
-<main class="content solo">
+<main class="content solo{% block mainclass_solo %}{% endblock %}">
 {% endif %}
     {% with msgs = get_flashed_messages(with_categories=true) %}
       {% for cat, m in msgs %}<div class="flash {{ cat }}">{{ m }}</div>{% endfor %}
     {% endwith %}
     {% block body %}{% endblock %}
+    {% block footer %}{% endblock %}
   </main>
 {% if g.user %}</div>{% endif %}
 
