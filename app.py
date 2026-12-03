@@ -80,7 +80,9 @@ def init_db():
     with sqlite3.connect(DB_PATH) as db:
         db.executescript(SCHEMA)
         db.executescript(menu.MENU_SCHEMA)
+        menu.migrate_menu(db)
         menu.seed_menu(db)
+        menu.add_iced_drinks(db)
         cols = {r[1] for r in db.execute("PRAGMA table_info(orders)")}
         if "completed_at" not in cols:
             db.execute("ALTER TABLE orders ADD COLUMN completed_at TEXT")
@@ -253,6 +255,8 @@ def build_order_lines(db, raw_items):
             extra_ids = {int(x) for x in it.get("extra_ids", [])}
             milk_id = int(it["milk_type_id"]) if it.get("milk_type_id") else None
             amt_id = int(it["milk_amount_id"]) if it.get("milk_amount_id") else None
+            sugar_id = int(it["sugar_id"]) if it.get("sugar_id") else None
+            flavour_id = int(it["flavour_id"]) if it.get("flavour_id") else None
         except (KeyError, TypeError, ValueError):
             return None, "Invalid item in order."
         if not 1 <= qty <= 20:
@@ -277,13 +281,31 @@ def build_order_lines(db, raw_items):
                 amt = db.execute("SELECT * FROM milk_amounts WHERE id=? AND active=1", (amt_id,)).fetchone()
                 if not amt:
                     return None, "Invalid milk amount."
+        sugar = None
+        if p["allow_sugar"]:
+            if sugar_id:
+                sugar = db.execute("SELECT * FROM sugar_options WHERE id=? AND active=1", (sugar_id,)).fetchone()
+                if not sugar:
+                    return None, "Invalid sugar choice."
+            else:   # nothing chosen = the default, "No sugar"
+                sugar = db.execute("SELECT * FROM sugar_options WHERE is_default=1 AND active=1 "
+                                   "ORDER BY sort_order LIMIT 1").fetchone()
+        flavour = None
+        if p["allow_flavour"]:
+            if flavour_id:
+                flavour = db.execute("SELECT * FROM flavour_options WHERE id=? AND active=1", (flavour_id,)).fetchone()
+                if not flavour:
+                    return None, "Invalid flavour choice."
+            else:   # nothing chosen = the default, "None"
+                flavour = db.execute("SELECT * FROM flavour_options WHERE is_default=1 AND active=1 "
+                                     "ORDER BY sort_order LIMIT 1").fetchone()
         extras = db.execute(
             "SELECT e.* FROM product_extras pe JOIN extras e ON e.id=pe.extra_id "
             "WHERE pe.product_id=? AND e.active=1", (pid,)).fetchall()
         allowed = {e["id"]: e for e in extras}
         if not extra_ids <= set(allowed):
             return None, "Invalid extra selected."
-        lines.append({"p": p, "size": size, "milk": milk, "amt": amt, "qty": qty,
+        lines.append({"p": p, "size": size, "milk": milk, "amt": amt, "sugar": sugar, "flavour": flavour, "qty": qty,
                       "extras": [allowed[i] for i in sorted(extra_ids)]})
     return lines, None
 
@@ -294,6 +316,10 @@ def describe_line(l):
         opts.append(l["milk"]["name"])
     if l["amt"] and not l["amt"]["name"] == "Standard":
         opts.append(l["amt"]["name"])
+    if l["sugar"] and not l["sugar"]["is_default"]:
+        opts.append(l["sugar"]["name"])
+    if l["flavour"] and not l["flavour"]["is_default"]:
+        opts.append(l["flavour"]["name"])
     opts += [e["name"] for e in l["extras"]]
     return f"{l['qty']} x {l['p']['name']} ({', '.join(opts)})"
 
@@ -314,11 +340,13 @@ def save_order(db, user_id, lines, comments=""):
     for l in lines:
         item_id = db.execute(
             "INSERT INTO order_items (order_id, product_id, product_name, size_id, size_name,"
-            " milk_type_id, milk_type_name, milk_amount_id, milk_amount_name, quantity)"
-            " VALUES (?,?,?,?,?,?,?,?,?,?)",
+            " milk_type_id, milk_type_name, milk_amount_id, milk_amount_name, sugar_id, sugar_name, flavour_id, flavour_name, quantity)"
+            " VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
             (order_id, l["p"]["id"], l["p"]["name"], l["size"]["id"], l["size"]["name"],
              l["milk"]["id"] if l["milk"] else None, l["milk"]["name"] if l["milk"] else None,
              l["amt"]["id"] if l["amt"] else None, l["amt"]["name"] if l["amt"] else None,
+             l["sugar"]["id"] if l["sugar"] else None, l["sugar"]["name"] if l["sugar"] else None,
+             l["flavour"]["id"] if l["flavour"] else None, l["flavour"]["name"] if l["flavour"] else None,
              l["qty"])).lastrowid
         for e in l["extras"]:
             db.execute("INSERT INTO order_item_extras (order_item_id, extra_id, extra_name) VALUES (?,?,?)",
@@ -362,6 +390,7 @@ def api_reorder(order_id):
             (it["id"],))]
         items.append({"product_id": it["product_id"], "size_id": it["size_id"],
                       "milk_type_id": it["milk_type_id"], "milk_amount_id": it["milk_amount_id"],
+                      "sugar_id": it["sugar_id"], "flavour_id": it["flavour_id"],
                       "quantity": it["quantity"], "extra_ids": extra_ids})
     lines, err = build_order_lines(db, items)
     if err:
@@ -427,6 +456,10 @@ def order_item_rows(db, order):
             opts.append(it["milk_type_name"])
         if it["milk_amount_name"] and it["milk_amount_name"] != "Standard":
             opts.append(it["milk_amount_name"])
+        if it["sugar_name"] and it["sugar_name"] != "No sugar":
+            opts.append(it["sugar_name"])
+        if it["flavour_name"] and it["flavour_name"] != "None":
+            opts.append(it["flavour_name"])
         opts += [e["extra_name"] for e in db.execute(
             "SELECT extra_name FROM order_item_extras WHERE order_item_id=?", (it["id"],))]
         lines.append({"qty": it["quantity"], "name": it["product_name"], "options": opts})

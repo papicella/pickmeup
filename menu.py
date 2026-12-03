@@ -8,6 +8,8 @@ Design (everything the Place Order page needs is data, not code):
                     └──< product_extras >── extras             (toggles, e.g. Extra hot)
   milk_types    all active milks, offered on any product with milk_mode != 'none'
   milk_amounts  Standard / 1/2 / 3/4 / Full cup of milk
+  flavour_options None (default) / Vanilla / Hazelnut / Caramel; products.allow_flavour per drink
+  sugar_options No sugar (default) / 1/2 / 1 / 2 ... 6 sugars; products.allow_sugar turns it on per drink
 
   orders ──< order_items ──< order_item_extras
   Order lines store both ids and a snapshot of the names, so an old order
@@ -31,6 +33,8 @@ CREATE TABLE IF NOT EXISTS products (
     milk_mode TEXT NOT NULL DEFAULT 'none'
         CHECK (milk_mode IN ('none', 'optional', 'required')),
     allow_milk_amount INTEGER NOT NULL DEFAULT 0,
+    allow_sugar INTEGER NOT NULL DEFAULT 1,
+    allow_flavour INTEGER NOT NULL DEFAULT 1,
     sort_order INTEGER NOT NULL DEFAULT 0,
     active INTEGER NOT NULL DEFAULT 1,
     UNIQUE (category_id, name)
@@ -63,6 +67,24 @@ CREATE TABLE IF NOT EXISTS milk_amounts (
     sort_order INTEGER NOT NULL DEFAULT 0,
     active INTEGER NOT NULL DEFAULT 1
 );
+CREATE TABLE IF NOT EXISTS sugar_options (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    name TEXT NOT NULL UNIQUE,
+    is_default INTEGER NOT NULL DEFAULT 0,
+    sort_order INTEGER NOT NULL DEFAULT 0,
+    active INTEGER NOT NULL DEFAULT 1
+);
+CREATE TABLE IF NOT EXISTS flavour_options (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    name TEXT NOT NULL UNIQUE,
+    is_default INTEGER NOT NULL DEFAULT 0,
+    sort_order INTEGER NOT NULL DEFAULT 0,
+    active INTEGER NOT NULL DEFAULT 1
+);
+CREATE TABLE IF NOT EXISTS menu_migrations (
+    name TEXT PRIMARY KEY,
+    applied_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
 CREATE TABLE IF NOT EXISTS extras (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     name TEXT NOT NULL UNIQUE,
@@ -86,6 +108,10 @@ CREATE TABLE IF NOT EXISTS order_items (
     milk_type_name TEXT,
     milk_amount_id INTEGER REFERENCES milk_amounts(id),
     milk_amount_name TEXT,
+    sugar_id INTEGER REFERENCES sugar_options(id),
+    sugar_name TEXT,
+    flavour_id INTEGER REFERENCES flavour_options(id),
+    flavour_name TEXT,
     quantity INTEGER NOT NULL DEFAULT 1
 );
 CREATE TABLE IF NOT EXISTS order_item_extras (
@@ -100,6 +126,8 @@ MILK_TYPES = ["Cow's Milk (Full)", "Cow's Milk (Low Fat)", "Almond milk",
               "Soy milk", "Oat milk", "Lactose free milk"]
 MILK_AMOUNTS = ["Standard", "1/2 milk", "3/4 milk", "Full cup of milk"]
 EXTRAS = ["Extra hot"]
+FLAVOURS = ["None", "Vanilla", "Hazelnut", "Caramel"]
+SUGARS = ["No sugar", "1/2 sugar", "1 sugar", "2 sugars", "3 sugars", "4 sugars", "5 sugars", "6 sugars"]
 
 # name, milk_mode, allow_milk_amount, size codes, extras
 # Sizes/milk rules below are starting assumptions: edit here (or the tables).
@@ -119,6 +147,32 @@ PRODUCTS = [
     ("Long macchiato",   "optional", 0, REG, EXTRAS),
     ("Short macchiato",  "optional", 0, REG, EXTRAS),
 ]
+
+
+def migrate_menu(db):
+    """Bring an existing database up to date (safe to run every start)."""
+    def cols(table):
+        return {r[1] for r in db.execute(f"PRAGMA table_info({table})")}
+    if "allow_sugar" not in cols("products"):       # every existing drink offers sugar
+        db.execute("ALTER TABLE products ADD COLUMN allow_sugar INTEGER NOT NULL DEFAULT 1")
+    if "sugar_id" not in cols("order_items"):
+        db.execute("ALTER TABLE order_items ADD COLUMN sugar_id INTEGER REFERENCES sugar_options(id)")
+    if "sugar_name" not in cols("order_items"):
+        db.execute("ALTER TABLE order_items ADD COLUMN sugar_name TEXT")
+    if "allow_flavour" not in cols("products"):     # every existing drink offers flavours
+        db.execute("ALTER TABLE products ADD COLUMN allow_flavour INTEGER NOT NULL DEFAULT 1")
+    if "flavour_id" not in cols("order_items"):
+        db.execute("ALTER TABLE order_items ADD COLUMN flavour_id INTEGER REFERENCES flavour_options(id)")
+    if "flavour_name" not in cols("order_items"):
+        db.execute("ALTER TABLE order_items ADD COLUMN flavour_name TEXT")
+    if not db.execute("SELECT COUNT(*) FROM flavour_options").fetchone()[0]:
+        for i, name in enumerate(FLAVOURS, 1):
+            db.execute("INSERT INTO flavour_options (name, is_default, sort_order) VALUES (?,?,?)",
+                       (name, int(i == 1), i))
+    if not db.execute("SELECT COUNT(*) FROM sugar_options").fetchone()[0]:
+        for i, name in enumerate(SUGARS, 1):
+            db.execute("INSERT INTO sugar_options (name, is_default, sort_order) VALUES (?,?,?)",
+                       (name, int(i == 1), i))
 
 
 def seed_menu(db):
@@ -151,6 +205,42 @@ def seed_menu(db):
             db.execute("INSERT INTO product_extras (product_id, extra_id) VALUES (?,?)", (pid, extra_id[e]))
 
 
+# Iced drinks added after launch: name, milk_mode, allow_milk_amount, allow_flavour.
+# Set up like Iced Mocha: S/M/L, milk required, no "Extra hot". "Iced Mocha" already exists.
+ICED_DRINKS = [
+    ("Iced Coffee",       "required", 1, 1),
+    ("Iced Chocolate",    "required", 1, 1),
+    ("Iced Chai",         "required", 1, 1),
+    ("Iced Chai Vanilla", "required", 1, 0),   # vanilla is part of the drink
+    ("Iced Dirty Chai",   "required", 1, 1),
+    ("Iced Matcha",       "required", 1, 1),
+]
+
+
+def add_iced_drinks(db):
+    """Add the iced drinks once. Recorded in menu_migrations, so if a drink is later
+    removed or renamed it is not added back on the next start."""
+    if db.execute("SELECT 1 FROM menu_migrations WHERE name='iced-drinks-v1'").fetchone():
+        return
+    cat = db.execute("SELECT id FROM categories WHERE name='Espresso & Coffee'").fetchone()
+    if not cat:
+        return
+    cat = cat[0]
+    sizes = {c: db.execute("SELECT id FROM sizes WHERE code=?", (c,)).fetchone()[0] for c in ("S", "M", "L")}
+    order = db.execute("SELECT COALESCE(MAX(sort_order), 0) FROM products WHERE category_id=?", (cat,)).fetchone()[0]
+    for name, mode, amt, flavour in ICED_DRINKS:
+        if db.execute("SELECT 1 FROM products WHERE category_id=? AND name=? COLLATE NOCASE", (cat, name)).fetchone():
+            continue
+        order += 1
+        pid = db.execute(
+            "INSERT INTO products (category_id, name, milk_mode, allow_milk_amount, allow_flavour, sort_order)"
+            " VALUES (?,?,?,?,?,?)", (cat, name, mode, amt, flavour, order)).lastrowid
+        for code in ("S", "M", "L"):
+            db.execute("INSERT INTO product_sizes (product_id, size_id, is_default) VALUES (?,?,?)",
+                       (pid, sizes[code], int(code == "M")))
+    db.execute("INSERT INTO menu_migrations (name) VALUES ('iced-drinks-v1')")
+
+
 def get_menu(db):
     """Everything the Place Order page needs, as plain JSON-able data."""
     rows = lambda q, *a: [dict(r) for r in db.execute(q, a).fetchall()]
@@ -159,10 +249,12 @@ def get_menu(db):
                            "WHERE active=1 ORDER BY sort_order"),
         "milk_amounts": rows("SELECT id, name, is_default FROM milk_amounts "
                              "WHERE active=1 ORDER BY sort_order"),
+        "sugars": rows("SELECT id, name, is_default FROM sugar_options WHERE active=1 ORDER BY sort_order"),
+        "flavours": rows("SELECT id, name, is_default FROM flavour_options WHERE active=1 ORDER BY sort_order"),
         "categories": [],
     }
     for c in rows("SELECT id, name FROM categories WHERE active=1 ORDER BY sort_order"):
-        c["products"] = rows("SELECT id, name, description, milk_mode, allow_milk_amount "
+        c["products"] = rows("SELECT id, name, description, milk_mode, allow_milk_amount, allow_sugar, allow_flavour "
                              "FROM products WHERE category_id=? AND active=1 ORDER BY sort_order", c["id"])
         for p in c["products"]:
             p["sizes"] = rows("SELECT s.id, s.code, s.name, ps.price_cents, ps.is_default "

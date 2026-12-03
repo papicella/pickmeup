@@ -32,6 +32,9 @@
   </div>
   {% endif %}
 </header>
+{% if g.user and g.user['is_admin'] %}
+<div id="soundBar" class="sound-bar" hidden>Tap anywhere to turn on the order chime</div>
+{% endif %}
 
 {% if g.user %}
 <div class="layout shell">
@@ -58,12 +61,12 @@
 {% if g.user %}</div>{% endif %}
 
 <script>
+  (function(){var hd=document.querySelector('.topbar');function setH(){document.documentElement.style.setProperty('--hdr',hd.offsetHeight+'px')}setH();window.addEventListener('resize',setH);if(window.ResizeObserver)new ResizeObserver(setH).observe(hd);})();
   const b=document.getElementById('menuBtn'), n=document.getElementById('sidenav'), s=document.getElementById('scrim');
   if(b){const t=()=>{const o=n.classList.toggle('open');s.classList.toggle('show',o);b.setAttribute('aria-expanded',o)};
     b.onclick=t; s.onclick=t;}
 </script>
 {% if g.user and g.user['is_admin'] %}
-<div id="soundBar" class="sound-bar" hidden>Tap anywhere to turn on the order chime</div>
 <div id="orderPopup" class="order-popup" role="alert" hidden>
   <div class="op-body"><strong id="opTitle">New order!</strong><div id="opText"></div></div>
   <a class="btn btn-small" href="{{ url_for('admin') }}">View</a>
@@ -135,8 +138,10 @@
   function showPopup(orders, isNew){
     var p=document.getElementById('orderPopup');
     document.getElementById('opTitle').textContent= orders.length>1 ? orders.length+' new orders!' : 'New order!';
-    document.getElementById('opText').textContent= orders.map(function(o){
-      return '#'+o.id+' – '+o.name+' ('+o.mobile+') at '+o.placed_at+(o.items?': '+o.items:'')+(o.comments?'\nNote: '+o.comments:''); }).join('\n\n');
+    var list=orders.slice(0,3), more=orders.length-list.length;   // keep the pop-up small on phones
+    document.getElementById('opText').textContent= list.map(function(o){
+      return '#'+o.id+' – '+o.name+' ('+o.mobile+') at '+o.placed_at+(o.items?': '+o.items:'')+(o.comments?'\nNote: '+o.comments:''); }).join('\n\n')
+      +(more>0?'\n\n…and '+more+' more – tap View':'');
     p.hidden=false;
     if(isNew){ chime(); document.dispatchEvent(new CustomEvent('prego:new-orders')); }
     if(!repeat) repeat=setInterval(chime,5000);

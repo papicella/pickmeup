@@ -20,6 +20,8 @@
     var o = [l.sizeName];
     if (l.milkName) o.push(l.milkName);
     if (l.amountName && l.amountName !== 'Standard') o.push(l.amountName);
+    if (l.sugarName && !l.sugarIsDefault) o.push(l.sugarName);
+    if (l.flavourName && !l.flavourIsDefault) o.push(l.flavourName);
     l.extras.forEach(function (e) { o.push(e.name); });
     return o.join(' · ');
   }
@@ -30,6 +32,8 @@
       size: (p.sizes.filter(function (s) { return s.is_default; })[0] || p.sizes[0]),
       milk: p.milk_mode === 'required' ? (menu.milk_types.filter(function (m) { return m.is_default; })[0] || menu.milk_types[0]) : null,
       amount: menu.milk_amounts.filter(function (a) { return a.is_default; })[0] || null,
+      sugar: (menu.sugars || []).filter(function (a) { return a.is_default; })[0] || null,
+      flavour: (menu.flavours || []).filter(function (a) { return a.is_default; })[0] || null,
       extras: {}, qty: 1
     };
     var body = h('div', { class: 'opt-body', hidden: '' });
@@ -89,6 +93,34 @@
       }
     }
 
+    // sugar (default: no sugar)
+    if (p.allow_sugar && menu.sugars && menu.sugars.length) {
+      var ssel = h('select', { 'aria-label': 'Sugar' });
+      menu.sugars.forEach(function (a) {
+        var o = h('option', { value: a.id, text: a.name });
+        if (st.sugar && st.sugar.id === a.id) o.selected = true;
+        ssel.appendChild(o);
+      });
+      ssel.addEventListener('change', function () {
+        st.sugar = menu.sugars.filter(function (a) { return String(a.id) === ssel.value; })[0];
+      });
+      body.appendChild(h('div', { class: 'field' }, [h('div', { class: 'lbl', text: 'Sugar' }), ssel]));
+    }
+
+    // flavour (default: none)
+    if (p.allow_flavour && menu.flavours && menu.flavours.length) {
+      var fsel = h('select', { 'aria-label': 'Flavour' });
+      menu.flavours.forEach(function (a) {
+        var o = h('option', { value: a.id, text: a.name });
+        if (st.flavour && st.flavour.id === a.id) o.selected = true;
+        fsel.appendChild(o);
+      });
+      fsel.addEventListener('change', function () {
+        st.flavour = menu.flavours.filter(function (a) { return String(a.id) === fsel.value; })[0];
+      });
+      body.appendChild(h('div', { class: 'field' }, [h('div', { class: 'lbl', text: 'Flavour' }), fsel]));
+    }
+
     // extras as toggle switches
     p.extras.forEach(function (e) {
       var cb = h('input', { type: 'checkbox', class: 'sw-input' });
@@ -111,6 +143,12 @@
         milkId: st.milk ? st.milk.id : null, milkName: st.milk ? st.milk.name : null,
         amountId: (st.milk && p.allow_milk_amount && st.amount) ? st.amount.id : null,
         amountName: (st.milk && p.allow_milk_amount && st.amount) ? st.amount.name : null,
+        sugarId: (p.allow_sugar && st.sugar) ? st.sugar.id : null,
+        sugarName: (p.allow_sugar && st.sugar) ? st.sugar.name : null,
+        sugarIsDefault: !!(st.sugar && st.sugar.is_default),
+        flavourId: (p.allow_flavour && st.flavour) ? st.flavour.id : null,
+        flavourName: (p.allow_flavour && st.flavour) ? st.flavour.name : null,
+        flavourIsDefault: !!(st.flavour && st.flavour.is_default),
         extras: Object.keys(st.extras).map(function (k) { return { id: st.extras[k].id, name: st.extras[k].name }; }),
         qty: st.qty
       });
@@ -165,7 +203,7 @@
     sBody.appendChild(noteBox()); syncNote();
   }
   function openSheet() {
-    sTitle.textContent = 'Your order'; sSubmit.hidden = false; sSubmit.disabled = false;
+    toast.hidden = true; sTitle.textContent = 'Your order'; sSubmit.hidden = false; sSubmit.disabled = false;
     sClose.textContent = 'Keep ordering'; renderSheet(); sheet.hidden = false;
   }
   function closeSheet() { sheet.hidden = true; }
@@ -179,7 +217,7 @@
       method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ comments: note.value, items: cart.map(function (l) { return {
         product_id: l.productId, size_id: l.sizeId, milk_type_id: l.milkId,
-        milk_amount_id: l.amountId, extra_ids: l.extras.map(function (e) { return e.id; }), quantity: l.qty }; }) })
+        milk_amount_id: l.amountId, sugar_id: l.sugarId, flavour_id: l.flavourId, extra_ids: l.extras.map(function (e) { return e.id; }), quantity: l.qty }; }) })
     }).then(function (r) { return r.json().then(function (d) { return { ok: r.ok, d: d }; }); })
       .then(function (res) {
         sSubmit.textContent = 'Submit order';
