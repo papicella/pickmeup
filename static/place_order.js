@@ -95,6 +95,7 @@
         cart.push(line); save(); renderCart(); flash('Added ' + line.qty + ' × ' + line.name);
       }));
     });
+    B.attachSearch(document.getElementById('drinkSearch'), menuEl);
     renderCart();
   }).catch(function () { menuEl.textContent = 'Could not load the menu. Please refresh.'; });
 })();

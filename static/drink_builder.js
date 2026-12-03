@@ -159,9 +159,37 @@
   }
 
 
+  // ---- search: filter the drink cards by name as the customer types ----
+  var ALIASES = { chi: 'chai', chay: 'chai', expresso: 'espresso', espreso: 'espresso', capuccino: 'cappuccino',
+                  cappucino: 'cappuccino', capucino: 'cappuccino', machiato: 'macchiato', macciato: 'macchiato',
+                  flatwhite: 'flat white', moca: 'mocha', matcha: 'matcha', ice: 'iced', coffe: 'coffee', cofee: 'coffee' };
+  function attachSearch(input, listEl) {
+    var empty = h('div', { class: 'card empty-msg', text: 'No drinks match your search.' });
+    empty.hidden = true; listEl.parentNode.insertBefore(empty, listEl.nextSibling);
+    function apply() {
+      var tokens = input.value.toLowerCase().split(/\s+/).filter(Boolean).map(function (t) { return ALIASES[t] || t; });
+      var cards = [].slice.call(listEl.querySelectorAll('.prod')), shown = [];
+      cards.forEach(function (c) {
+        var name = c.querySelector('.prod-name').textContent.toLowerCase();
+        var ok = tokens.every(function (t) { return t.split(' ').every(function (w) { return name.indexOf(w) >= 0; }); });
+        c.hidden = !ok; if (ok) shown.push(c);
+      });
+      empty.hidden = shown.length > 0;
+      // exactly one match: open its options straight away
+      if (tokens.length && shown.length === 1) {
+        var head = shown[0].querySelector('.prod-head');
+        if (head.getAttribute('aria-expanded') !== 'true') head.click();
+      }
+    }
+    input.addEventListener('input', apply);
+    input.addEventListener('search', apply);   // the little "x" some browsers show
+    apply();
+    return apply;
+  }
+
   function toPayload(l) {
     return { product_id: l.productId, size_id: l.sizeId, milk_type_id: l.milkId, milk_amount_id: l.amountId,
              sugar_id: l.sugarId, flavour_id: l.flavourId, extra_ids: l.extras.map(function (e) { return e.id; }), quantity: l.qty };
   }
-  window.PregoBuilder = { h: h, describe: describe, card: card, toPayload: toPayload };
+  window.PregoBuilder = { h: h, describe: describe, card: card, toPayload: toPayload, attachSearch: attachSearch };
 })();

@@ -4,7 +4,7 @@
       sheet = document.getElementById('favSheet'), nameIn = document.getElementById('favName'),
       draftEl = document.getElementById('favDraft'), menuEl = document.getElementById('favMenu'),
       saveBtn = document.getElementById('favSave'), newBtn = document.getElementById('newFav');
-  var draft = [], menuLoaded = false, max = 10;
+  var draft = [], menuLoaded = false, max = 10, applySearch = null;
 
   var toast = h('div', { class: 'toast', hidden: '' }); document.body.appendChild(toast);
   var tt; function flash(m) { toast.textContent = m; toast.hidden = false; clearTimeout(tt); tt = setTimeout(function () { toast.hidden = true; }, 2600); }
@@ -77,7 +77,7 @@
   }
   function openSheet() {
     draft = []; nameIn.value = ''; renderDraft(); sheet.hidden = false; saveBtn.disabled = false;
-    if (menuLoaded) return;
+    if (menuLoaded) { document.getElementById('favSearch').value = ''; if (applySearch) applySearch(); return; }
     menuEl.textContent = 'Loading menu…';
     fetch('/api/menu', { credentials: 'same-origin' }).then(function (r) { return r.json(); }).then(function (menu) {
       menuEl.textContent = '';
@@ -85,6 +85,7 @@
       cat.products.forEach(function (p) {
         menuEl.appendChild(B.card(p, menu, function (line) { draft.push(line); renderDraft(); flash('Added ' + line.qty + ' × ' + line.name); }));
       });
+      applySearch = B.attachSearch(document.getElementById('favSearch'), menuEl);
       menuLoaded = true;
     }).catch(function () { menuEl.textContent = 'Could not load the menu.'; });
   }
