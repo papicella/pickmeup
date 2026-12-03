@@ -200,7 +200,7 @@ def seed_menu(db):
             " VALUES (?,?,?,?,?)", (cat, name, mode, amt, i)).lastrowid
         for j, code in enumerate(sizes):
             db.execute("INSERT INTO product_sizes (product_id, size_id, is_default) VALUES (?,?,?)",
-                       (pid, size_id[code], int(j == (1 if len(sizes) == 3 else 0))))  # Medium default
+                       (pid, size_id[code], int(j == 0)))  # first size (Small) is the default
         for e in extras:
             db.execute("INSERT INTO product_extras (product_id, extra_id) VALUES (?,?)", (pid, extra_id[e]))
 
@@ -237,8 +237,42 @@ def add_iced_drinks(db):
             " VALUES (?,?,?,?,?,?)", (cat, name, mode, amt, flavour, order)).lastrowid
         for code in ("S", "M", "L"):
             db.execute("INSERT INTO product_sizes (product_id, size_id, is_default) VALUES (?,?,?)",
-                       (pid, sizes[code], int(code == "M")))
+                       (pid, sizes[code], int(code == "S")))
     db.execute("INSERT INTO menu_migrations (name) VALUES ('iced-drinks-v1')")
+
+
+# "Extra shot" toggle (off by default) for every drink that has espresso in it.
+# Left off: Hot Chocolate, Chai Latte, Iced Chocolate, Iced Chai, Iced Chai Vanilla, Iced Matcha.
+EXTRA_SHOT_DRINKS = [
+    "Latte", "Cappuccino", "Flat White", "Iced Mocha", "Macchiato", "Short black", "Long black",
+    "Double espresso", "Majic", "Long macchiato", "Short macchiato", "Iced Coffee", "Iced Dirty Chai",
+]
+
+
+def add_extra_shot(db):
+    """Add the Extra shot extra once. Recorded in menu_migrations, so removing it from a
+    drink later is not undone on the next start."""
+    if db.execute("SELECT 1 FROM menu_migrations WHERE name='extra-shot-v1'").fetchone():
+        return
+    order = db.execute("SELECT COALESCE(MAX(sort_order), 0) FROM extras").fetchone()[0]
+    db.execute("INSERT OR IGNORE INTO extras (name, sort_order) VALUES ('Extra shot', ?)", (order + 1,))
+    extra = db.execute("SELECT id FROM extras WHERE name='Extra shot'").fetchone()[0]
+    for name in EXTRA_SHOT_DRINKS:
+        row = db.execute("SELECT id FROM products WHERE name=? COLLATE NOCASE", (name,)).fetchone()
+        if row:
+            db.execute("INSERT OR IGNORE INTO product_extras (product_id, extra_id) VALUES (?,?)", (row[0], extra))
+    db.execute("INSERT INTO menu_migrations (name) VALUES ('extra-shot-v1')")
+
+
+def set_default_size_small(db):
+    """Small is the preselected size on every S/M/L drink (it used to be Medium).
+    Applied once, so a different default chosen later is not overwritten."""
+    if db.execute("SELECT 1 FROM menu_migrations WHERE name='default-size-small-v1'").fetchone():
+        return
+    for (pid,) in db.execute("SELECT product_id FROM product_sizes GROUP BY product_id HAVING COUNT(*) = 3").fetchall():
+        db.execute("UPDATE product_sizes SET is_default = (size_id = (SELECT id FROM sizes WHERE code='S')) "
+                   "WHERE product_id=?", (pid,))
+    db.execute("INSERT INTO menu_migrations (name) VALUES ('default-size-small-v1')")
 
 
 def get_menu(db):

@@ -1,0 +1,106 @@
+(function () {
+  var B = window.PregoBuilder, h = B.h;
+  var listEl = document.getElementById('favs'), countEl = document.getElementById('favCount'),
+      sheet = document.getElementById('favSheet'), nameIn = document.getElementById('favName'),
+      draftEl = document.getElementById('favDraft'), menuEl = document.getElementById('favMenu'),
+      saveBtn = document.getElementById('favSave'), newBtn = document.getElementById('newFav');
+  var draft = [], menuLoaded = false, max = 10;
+
+  var toast = h('div', { class: 'toast', hidden: '' }); document.body.appendChild(toast);
+  var tt; function flash(m) { toast.textContent = m; toast.hidden = false; clearTimeout(tt); tt = setTimeout(function () { toast.hidden = true; }, 2600); }
+  function api(method, url, body) {
+    return fetch(url, { method: method, credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: body ? JSON.stringify(body) : undefined })
+      .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, d: d }; }); });
+  }
+
+  // ---------- list ----------
+  function render(data) {
+    max = data.max;
+    countEl.textContent = data.favorites.length + ' of ' + max + ' saved';
+    newBtn.disabled = data.favorites.length >= max;
+    listEl.textContent = '';
+    if (!data.favorites.length) {
+      listEl.appendChild(h('div', { class: 'card empty-msg', text: 'No favorites yet. Tap “New favorite” to save your usual order.' }));
+      return;
+    }
+    data.favorites.forEach(function (f) {
+      var c = h('article', { class: 'fav' + (f.available ? '' : ' fav-bad') });
+      c.appendChild(h('div', { class: 'fav-name', text: f.name }));
+      if (f.available) {
+        var ul = h('ul', { class: 'order-items' });
+        f.items.forEach(function (it) {
+          var li = h('li', {}, [h('strong', { text: it.qty + ' × ' + it.name })]);
+          if (it.options.length) li.appendChild(h('div', { class: 'opts', text: it.options.join(' · ') }));
+          ul.appendChild(li);
+        });
+        c.appendChild(ul);
+      } else {
+        c.appendChild(h('p', { class: 'fav-warn', text: 'A drink in this favorite is no longer on the menu. Delete it and make a new one.' }));
+      }
+      var row = h('div', { class: 'fav-actions' });
+      if (f.available) {
+        var go = h('button', { type: 'button', class: 'btn', text: 'Order now' });
+        go.addEventListener('click', function () {
+          if (!window.confirm('Order “' + f.name + '” now?')) return;
+          go.disabled = true; go.textContent = 'Sending…';
+          api('POST', '/api/favorites/' + f.id + '/order').then(function (res) {
+            go.disabled = false; go.textContent = 'Order now';
+            flash(res.ok ? 'Order #' + res.d.order_id + ' sent! See it in View Orders.' : (res.d.error || 'Could not place order'));
+          }).catch(function () { go.disabled = false; go.textContent = 'Order now'; flash('Network error – please try again'); });
+        });
+        row.appendChild(go);
+      }
+      var del = h('button', { type: 'button', class: 'btn btn-ghost', text: 'Delete' });
+      del.addEventListener('click', function () {
+        if (!window.confirm('Delete “' + f.name + '”?')) return;
+        api('DELETE', '/api/favorites/' + f.id).then(function (res) { if (res.ok) { flash('Deleted'); load(); } else flash(res.d.error || 'Could not delete'); });
+      });
+      row.appendChild(del);
+      c.appendChild(row);
+      listEl.appendChild(c);
+    });
+  }
+  function load() {
+    return fetch('/api/favorites', { credentials: 'same-origin', cache: 'no-store' }).then(function (r) { return r.json(); }).then(render)
+      .catch(function () { listEl.textContent = 'Could not load favorites. Please refresh.'; });
+  }
+
+  // ---------- new favorite ----------
+  function renderDraft() {
+    draftEl.textContent = '';
+    if (!draft.length) { draftEl.appendChild(h('div', { class: 'muted', text: 'Nothing added yet – pick a drink below.' })); return; }
+    draft.forEach(function (l, i) {
+      draftEl.appendChild(h('div', { class: 'line' }, [
+        h('div', { class: 'line-txt' }, [h('strong', { text: l.qty + ' × ' + l.name }), h('div', { class: 'muted', text: B.describe(l) })]),
+        h('button', { type: 'button', class: 'btn btn-small btn-ghost', text: 'Remove', onclick: function () { draft.splice(i, 1); renderDraft(); } })]));
+    });
+  }
+  function openSheet() {
+    draft = []; nameIn.value = ''; renderDraft(); sheet.hidden = false; saveBtn.disabled = false;
+    if (menuLoaded) return;
+    menuEl.textContent = 'Loading menu…';
+    fetch('/api/menu', { credentials: 'same-origin' }).then(function (r) { return r.json(); }).then(function (menu) {
+      menuEl.textContent = '';
+      var cat = menu.categories[0]; if (!cat) return;
+      cat.products.forEach(function (p) {
+        menuEl.appendChild(B.card(p, menu, function (line) { draft.push(line); renderDraft(); flash('Added ' + line.qty + ' × ' + line.name); }));
+      });
+      menuLoaded = true;
+    }).catch(function () { menuEl.textContent = 'Could not load the menu.'; });
+  }
+  function closeSheet() { sheet.hidden = true; }
+  newBtn.addEventListener('click', openSheet);
+  document.getElementById('favCancel').addEventListener('click', closeSheet);
+  sheet.addEventListener('click', function (e) { if (e.target === sheet) closeSheet(); });
+  saveBtn.addEventListener('click', function () {
+    if (!nameIn.value.trim()) { flash('Please give your favorite a name'); nameIn.focus(); return; }
+    if (!draft.length) { flash('Add at least one drink'); return; }
+    saveBtn.disabled = true;
+    api('POST', '/api/favorites', { name: nameIn.value, items: draft.map(B.toPayload) }).then(function (res) {
+      saveBtn.disabled = false;
+      if (!res.ok) { flash(res.d.error || 'Could not save'); return; }
+      closeSheet(); flash('Saved “' + res.d.name + '”'); load();
+    }).catch(function () { saveBtn.disabled = false; flash('Network error – please try again'); });
+  });
+  load();
+})();

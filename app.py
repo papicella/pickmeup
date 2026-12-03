@@ -1,5 +1,6 @@
 """Prego Cafe - mobile-first order taking web app."""
 import calendar
+import json
 import os
 import secrets
 import sqlite3
@@ -51,6 +52,16 @@ CREATE TABLE IF NOT EXISTS orders (
     status TEXT NOT NULL DEFAULT 'new',
     created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
+-- A customer's saved ("favorite") orders. items_json holds the same item fields an order
+-- uses (ids only), so names always come from the live menu and are re-checked on use.
+CREATE TABLE IF NOT EXISTS favorites (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id INTEGER NOT NULL REFERENCES users(id),
+    name TEXT NOT NULL COLLATE NOCASE,
+    items_json TEXT NOT NULL,
+    created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    UNIQUE (user_id, name)
+);
 -- Owner mobile numbers that receive an SMS when a new order is submitted.
 CREATE TABLE IF NOT EXISTS owner_numbers (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -83,6 +94,8 @@ def init_db():
         menu.migrate_menu(db)
         menu.seed_menu(db)
         menu.add_iced_drinks(db)
+        menu.add_extra_shot(db)
+        menu.set_default_size_small(db)
         cols = {r[1] for r in db.execute("PRAGMA table_info(orders)")}
         if "completed_at" not in cols:
             db.execute("ALTER TABLE orders ADD COLUMN completed_at TEXT")
@@ -310,7 +323,8 @@ def build_order_lines(db, raw_items):
     return lines, None
 
 
-def describe_line(l):
+def line_options(l):
+    """The choices on one validated order line, as a list of names (defaults left out)."""
     opts = [l["size"]["name"]]
     if l["milk"]:
         opts.append(l["milk"]["name"])
@@ -321,7 +335,11 @@ def describe_line(l):
     if l["flavour"] and not l["flavour"]["is_default"]:
         opts.append(l["flavour"]["name"])
     opts += [e["name"] for e in l["extras"]]
-    return f"{l['qty']} x {l['p']['name']} ({', '.join(opts)})"
+    return opts
+
+
+def describe_line(l):
+    return f"{l['qty']} x {l['p']['name']} ({', '.join(line_options(l))})"
 
 
 COMMENT_MAX = 300
@@ -397,6 +415,92 @@ def api_reorder(order_id):
         return {"error": "Some items are no longer available, so this order can't be repeated."}, 400
     new_id, summary = save_order(db, g.user["id"], lines)
     return {"order_id": new_id, "summary": summary}, 201
+
+
+# ---------- favorites ----------
+FAV_MAX, FAV_NAME_MAX = 10, 40
+
+
+def line_payload(l):
+    """A validated line back into the id-only form that is stored and re-validated later."""
+    return {"product_id": l["p"]["id"], "size_id": l["size"]["id"],
+            "milk_type_id": l["milk"]["id"] if l["milk"] else None,
+            "milk_amount_id": l["amt"]["id"] if l["amt"] else None,
+            "sugar_id": l["sugar"]["id"] if l["sugar"] else None,
+            "flavour_id": l["flavour"]["id"] if l["flavour"] else None,
+            "extra_ids": [e["id"] for e in l["extras"]], "quantity": l["qty"]}
+
+
+def get_favorite(db, fid):
+    return db.execute("SELECT * FROM favorites WHERE id=? AND user_id=?", (fid, g.user["id"])).fetchone()
+
+
+@app.route("/favorites")
+@login_required
+def favorites():
+    return render_template("favorites.html", active="favorites")
+
+
+@app.route("/api/favorites")
+@login_required
+def api_favorites_list():
+    db = get_db()
+    out = []
+    for f in db.execute("SELECT * FROM favorites WHERE user_id=? ORDER BY name COLLATE NOCASE",
+                        (g.user["id"],)):
+        lines, err = build_order_lines(db, json.loads(f["items_json"]))
+        out.append({"id": f["id"], "name": f["name"], "available": err is None,
+                    "items": [{"qty": l["qty"], "name": l["p"]["name"], "options": line_options(l)}
+                              for l in lines] if lines else []})
+    return {"favorites": out, "max": FAV_MAX}
+
+
+@app.route("/api/favorites", methods=["POST"])
+@login_required
+def api_favorites_create():
+    data = request.get_json(silent=True) or {}
+    name = " ".join(str(data.get("name") or "").split())
+    if not name:
+        return {"error": "Please give your favorite a name."}, 400
+    if len(name) > FAV_NAME_MAX:
+        return {"error": f"The name is too long (maximum {FAV_NAME_MAX} characters)."}, 400
+    db = get_db()
+    lines, err = build_order_lines(db, data.get("items"))
+    if err:
+        return {"error": err}, 400
+    if db.execute("SELECT COUNT(*) FROM favorites WHERE user_id=?", (g.user["id"],)).fetchone()[0] >= FAV_MAX:
+        return {"error": f"You can save up to {FAV_MAX} favorites. Delete one first."}, 400
+    try:
+        fid = db.execute("INSERT INTO favorites (user_id, name, items_json) VALUES (?,?,?)",
+                         (g.user["id"], name, json.dumps([line_payload(l) for l in lines]))).lastrowid
+    except sqlite3.IntegrityError:
+        return {"error": "You already have a favorite with that name."}, 400
+    db.commit()
+    return {"id": fid, "name": name}, 201
+
+
+@app.route("/api/favorites/<int:fid>", methods=["DELETE"])
+@login_required
+def api_favorites_delete(fid):
+    db = get_db()
+    n = db.execute("DELETE FROM favorites WHERE id=? AND user_id=?", (fid, g.user["id"])).rowcount
+    db.commit()
+    return ({"ok": True}, 200) if n else ({"error": "Favorite not found."}, 404)
+
+
+@app.route("/api/favorites/<int:fid>/order", methods=["POST"])
+@login_required
+def api_favorites_order(fid):
+    """Place a new order straight from a saved favorite."""
+    db = get_db()
+    f = get_favorite(db, fid)
+    if not f:
+        return {"error": "Favorite not found."}, 404
+    lines, err = build_order_lines(db, json.loads(f["items_json"]))
+    if err:
+        return {"error": "Some drinks in this favorite are no longer available. Please delete it and make a new one."}, 400
+    order_id, summary = save_order(db, g.user["id"], lines)
+    return {"order_id": order_id, "summary": summary, "name": f["name"]}, 201
 
 
 @app.route("/place-order")

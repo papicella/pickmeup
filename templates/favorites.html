@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block title %}Favorites - Prego Cafe{% endblock %}
+{% block body %}
+<h1>Favorites</h1>
+<p class="muted fav-intro">Save the orders you have again and again, then place them with one tap.</p>
+<button class="btn" id="newFav" type="button">&#43; New favorite</button>
+<div id="favCount" class="muted fav-count"></div>
+<div id="favs" class="fav-list"><p class="muted">Loading&hellip;</p></div>
+
+<div id="favSheet" class="sheet" hidden>
+  <div class="sheet-card">
+    <h2>New favorite</h2>
+    <label class="lbl-block" for="favName">Name<input id="favName" maxlength="40" placeholder="e.g. My usual, Monday morning" autocomplete="off"></label>
+    <div class="lbl">Drinks in this favorite</div>
+    <div id="favDraft" class="fav-draft"></div>
+    <div class="lbl">Add a drink</div>
+    <div id="favMenu" class="menu-list"></div>
+    <div class="sheet-btns sticky">
+      <button class="btn btn-ghost" id="favCancel" type="button">Cancel</button>
+      <button class="btn" id="favSave" type="button">Save favorite</button>
+    </div>
+  </div>
+</div>
+<script src="{{ url_for('static', filename='drink_builder.js') }}"></script>
+<script src="{{ url_for('static', filename='favorites.js') }}"></script>
+{% endblock %}

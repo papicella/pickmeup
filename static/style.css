@@ -245,3 +245,20 @@ body.has-cart .content{padding-bottom:90px}
 .order-note{margin:-2px 0 12px;padding:9px 12px;border-radius:10px;background:#fff6d6;border:1px solid #e8c766;color:#5a4410;font-size:15px;white-space:pre-wrap;word-break:break-word}
 .crumbs li.current{padding:8px 16px}
 .order-popup .op-body{max-height:50vh;overflow-y:auto}
+
+/* ---- Favorites ---- */
+.fav-intro{margin:-2px 0 12px}
+.fav-count{margin:8px 2px 12px;font-size:13px}
+.fav-list{display:flex;flex-direction:column;gap:12px;margin-bottom:18px}
+.fav{background:var(--card);border:1px solid var(--latte);border-left:8px solid var(--coffee);border-radius:14px;padding:14px 16px;box-shadow:0 2px 8px rgba(59,42,32,.06)}
+.fav-bad{border-left-color:#d9534f}
+.fav-name{font-size:1.2rem;font-weight:700;margin-bottom:6px;word-break:break-word}
+.fav-warn{color:#b3392b;font-weight:600;margin:4px 0 12px}
+.fav-actions{display:flex;gap:10px}
+.fav-actions .btn{flex:1}
+.fav .order-items{margin-bottom:12px}
+.fav-save{margin-top:12px}
+.lbl-block{display:block;font-weight:700;font-size:14px;margin:6px 0 12px}
+.fav-draft{margin-bottom:6px}
+.sheet-btns.sticky{position:sticky;bottom:-18px;background:var(--card);padding:12px 0 6px;margin-top:12px;border-top:1px solid var(--latte)}
+.sheet .menu-list{margin-top:6px}
