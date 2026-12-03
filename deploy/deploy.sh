@@ -88,11 +88,14 @@ for s in "$KEY_SECRET" "$ADMIN_SECRET"; do
 done
 
 echo "==> Building and deploying (this takes a few minutes)"
-# One always-on instance: SQLite has a single writer, and the CPU must stay on so the
-# database copy to Cloud Storage keeps running between requests.
+# Scales to zero: no instance (and no compute charge) while nobody is using the site; Cloud Run
+# starts one on the next visit (a few seconds) and shuts it down after it has been idle for a
+# while (Cloud Run decides this - up to ~15 minutes, it cannot be set). Never more than ONE
+# instance, because SQLite has a single writer. CPU stays allocated while the instance is up so
+# every order is copied to Cloud Storage straight away, and --cpu-boost speeds up the start.
 g run deploy "$SERVICE" --source . --region "$REGION" \
   --service-account "$SA_EMAIL" --allow-unauthenticated \
-  --min-instances 1 --max-instances 1 --no-cpu-throttling \
+  --min-instances 0 --max-instances 1 --no-cpu-throttling --cpu-boost \
   --cpu 1 --memory 512Mi --timeout 300 \
   --set-env-vars "COOKIE_SECURE=1,REPLICA_URL=gs://${BUCKET}/prego" \
   --set-secrets "SECRET_KEY=${KEY_SECRET}:latest,ADMIN_PASSWORD=${ADMIN_SECRET}:latest" \
@@ -114,4 +117,6 @@ if [ -n "$NEW_ADMIN_PASSWORD" ]; then
 fi
 echo " To show the admin password again at any time, run:"
 echo "   $ADMIN_COMMAND"
+echo " Scaling: runs ONE instance only while the site is in use, scales to zero when idle."
+echo "          (the first visit after a quiet spell takes a few seconds longer to load)"
 echo " Logs: gcloud run services logs read $SERVICE --region $REGION --project $PROJECT_ID"
