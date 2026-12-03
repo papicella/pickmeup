@@ -8,6 +8,24 @@
 #                                 service account. Orders and users cannot be recovered.
 set -euo pipefail
 
+# ---------------------------------------------------------------------------
+# SAFETY LOCK: this script does nothing until you edit it.
+# To really undeploy, change the next line to  UNDEPLOY_ENABLED=true  and save.
+# (Change it back to false afterwards so it cannot be run by accident again.)
+UNDEPLOY_ENABLED=false
+# ---------------------------------------------------------------------------
+if [ "$UNDEPLOY_ENABLED" != "true" ]; then
+  echo "=============================================================="
+  echo " ABOUT TO EXIT - undeploy.sh is LOCKED."
+  echo " Nothing has been changed or deleted."
+  echo
+  echo " This is a safety gate in case it was run by accident."
+  echo " To really undeploy, edit deploy/undeploy.sh and set"
+  echo "   UNDEPLOY_ENABLED=true"
+  echo "=============================================================="
+  exit 1
+fi
+
 PROJECT_ID="${PROJECT_ID:-my-project-for-pas}"
 REGION="${REGION:-australia-southeast2}"
 SERVICE="${SERVICE:-prego-cafe}"

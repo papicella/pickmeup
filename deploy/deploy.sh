@@ -103,11 +103,15 @@ echo
 echo "============================================================"
 echo " Prego Cafe is live:  $URL"
 echo "============================================================"
+# Shown on EVERY deploy: the command to read the admin password, and the password itself.
+ADMIN_COMMAND="gcloud secrets versions access latest --secret=${ADMIN_SECRET} --project ${PROJECT_ID}"
+ADMIN_PASSWORD_NOW="$(g secrets versions access latest --secret="$ADMIN_SECRET" 2>/dev/null || true)"
+echo " Admin sign-in"
+echo "   Username: admin"
+echo "   Password: ${ADMIN_PASSWORD_NOW:-(could not read it - run the command below)}"
 if [ -n "$NEW_ADMIN_PASSWORD" ]; then
-  echo " Admin sign-in (shown once, also kept in Secret Manager):"
-  echo "   Username: admin"
-  echo "   Password: $NEW_ADMIN_PASSWORD"
-else
-  echo " Admin password: gcloud secrets versions access latest --secret=$ADMIN_SECRET --project $PROJECT_ID"
+  echo "   (first deploy: this password was just generated and the admin account is created on first start)"
 fi
+echo " To show the admin password again at any time, run:"
+echo "   $ADMIN_COMMAND"
 echo " Logs: gcloud run services logs read $SERVICE --region $REGION --project $PROJECT_ID"
