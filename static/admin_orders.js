@@ -1,7 +1,8 @@
 (function () {
   var REFRESH_MS = 60000;
-  var tab = 'new', busy = 0;
+  var tab = 'new', busy = 0, page = 1;   // page only matters on the Completed tab (1 = newest)
   var list = document.getElementById('orders'), updated = document.getElementById('updated');
+  var pagers = [].slice.call(document.querySelectorAll('.pager'));   // one above the list, one below - always the same
   var toast = document.createElement('div'); toast.className = 'toast'; toast.hidden = true; document.body.appendChild(toast);
   var tt; function flash(m) { toast.textContent = m; toast.hidden = false; clearTimeout(tt); tt = setTimeout(function () { toast.hidden = true; }, 2000); }
 
@@ -12,9 +13,29 @@
     var hr = Math.floor(m / 60); return hr + (hr === 1 ? ' hr ' : ' hrs ') + (m % 60) + ' min ago';
   }
 
+  function renderPager(d) {
+    var hide = tab !== 'done' || d.pages <= 1;
+    var first = (d.page - 1) * d.per_page + 1, last = Math.min(d.page * d.per_page, d.total);
+    pagers.forEach(function (p) {
+      p.hidden = hide;
+      if (hide) return;
+      var info = p.querySelector('.pager-info'); info.textContent = '';
+      info.appendChild(h('strong', null, 'Page ' + d.page + ' of ' + d.pages));
+      info.appendChild(h('div', 'muted', 'Orders ' + first + '\u2013' + last + ' of ' + d.total));
+      p.querySelector('.pg-prev').disabled = d.page <= 1; p.querySelector('.pg-next').disabled = d.page >= d.pages;
+    });
+  }
+  function go(p) { page = p; load(); window.scrollTo({ top: 0, behavior: 'smooth' }); }
+  pagers.forEach(function (p) {
+    p.querySelector('.pg-prev').addEventListener('click', function () { go(page - 1); });
+    p.querySelector('.pg-next').addEventListener('click', function () { go(page + 1); });
+  });
+
   function render(data) {
     document.getElementById('cntNew').textContent = data.counts.pending;
-    document.getElementById('cntDone').textContent = data.counts.done;
+    document.getElementById('cntDone').textContent = data.counts.done_today;
+    page = data.page;      // the server keeps this inside the real range
+    renderPager(data);
     updated.textContent = 'Updated ' + data.now + ' · refreshes every minute';
     list.textContent = '';
     if (!data.orders.length) {
@@ -69,7 +90,7 @@
 
   function load() {
     if (busy) return;
-    fetch('/admin/api/orders?status=' + tab, { credentials: 'same-origin', cache: 'no-store' })
+    fetch('/admin/api/orders?status=' + tab + (tab === 'done' ? '&page=' + page : ''), { credentials: 'same-origin', cache: 'no-store' })
       .then(function (r) { if (!r.ok) throw new Error(); return r.json(); })
       .then(render)
       .catch(function () { updated.textContent = 'Could not refresh – will retry'; });
@@ -77,7 +98,7 @@
 
   document.getElementById('tabs').addEventListener('click', function (e) {
     var b = e.target.closest('.crumb'); if (!b) return;
-    tab = b.getAttribute('data-tab');
+    tab = b.getAttribute('data-tab'); page = 1;
     document.querySelectorAll('.crumb').forEach(function (x) { x.classList.toggle('current', x === b); });
     load();
   });

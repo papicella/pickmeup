@@ -71,6 +71,8 @@ CREATE TABLE IF NOT EXISTS favorites (
     created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
     UNIQUE (user_id, name)
 );
+-- Fast lookup of one customer's orders, newest first (View Orders)
+CREATE INDEX IF NOT EXISTS idx_orders_user ON orders (user_id, created_at);
 -- Owner mobile numbers that receive an SMS when a new order is submitted.
 CREATE TABLE IF NOT EXISTS owner_numbers (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -115,6 +117,12 @@ def init_db():
             db.execute("ALTER TABLE orders ADD COLUMN comments TEXT NOT NULL DEFAULT ''")
         if "completed_by" not in cols:
             db.execute("ALTER TABLE orders ADD COLUMN completed_by INTEGER REFERENCES users(id)")
+        # Indexes last: they use columns that the steps above may have just added
+        db.executescript("""
+            CREATE INDEX IF NOT EXISTS idx_orders_status_completed ON orders (status, completed_at);
+            CREATE INDEX IF NOT EXISTS idx_items_order ON order_items (order_id);
+            CREATE INDEX IF NOT EXISTS idx_extras_item ON order_item_extras (order_item_id);
+        """)
 
 
 def login_required(view):
@@ -728,19 +736,30 @@ def alerts():
     return render_template("alerts.html", active="alerts")
 
 
+ADMIN_DONE_PER_PAGE = 20   # Completed tab shows this many orders per page
+
+
 @app.route("/admin/api/orders")
 @admin_required
 def api_admin_orders():
     """Pending ('new') or completed ('done') orders for the Admin page."""
     db = get_db()
     status = "done" if request.args.get("status") == "done" else "new"
-    order_by = "o.completed_at DESC LIMIT 50" if status == "done" else "o.id ASC"
+    done_total = db.execute("SELECT COUNT(*) FROM orders WHERE status='done'").fetchone()[0]
+    pages = max(1, -(-done_total // ADMIN_DONE_PER_PAGE))
+    page = 1
+    if status == "done":   # Completed tab: newest first, one page at a time
+        page = min(max(request.args.get("page", 1, type=int) or 1, 1), pages)
+        tail, params = "ORDER BY o.completed_at DESC, o.id DESC LIMIT ? OFFSET ?", \
+                       (status, ADMIN_DONE_PER_PAGE, (page - 1) * ADMIN_DONE_PER_PAGE)
+    else:                  # Pending tab: everything still to make, oldest first
+        tail, params = "ORDER BY o.id ASC", (status,)
     rows = db.execute(
         "SELECT o.*, COALESCE(u.name, 'Deleted user') AS customer, "
         "COALESCE(u.mobile, 'no longer registered') AS mobile, c.name AS completed_by_name "
         "FROM orders o LEFT JOIN users u ON u.id=o.user_id "
         "LEFT JOIN users c ON c.id=o.completed_by "
-        f"WHERE o.status=? ORDER BY {order_by}", (status,)).fetchall()
+        "WHERE o.status=? " + tail, params).fetchall()
     orders = [{
         "id": r["id"], "customer": r["customer"], "mobile": show_mobile(r["mobile"]),
         "placed_at": fmt_local(r["created_at"], with_date=False),
@@ -750,10 +769,19 @@ def api_admin_orders():
         "comments": r["comments"],
         "items": order_item_rows(db, r),
     } for r in rows]
-    counts = {k: db.execute("SELECT COUNT(*) FROM orders WHERE status=?", (k,)).fetchone()[0]
-              for k in ("new", "done")}
-    return {"orders": orders, "counts": {"pending": counts["new"], "done": counts["done"]},
+    # "Completed today" = completed since midnight, Melbourne time
+    start = datetime.now(LOCAL_TZ).replace(hour=0, minute=0, second=0, microsecond=0)
+    utc = lambda d: d.astimezone(timezone.utc).strftime("%Y-%m-%d %H:%M:%S")
+    done_today = db.execute("SELECT COUNT(*) FROM orders WHERE status='done' AND completed_at >= ? AND completed_at < ?",
+                            (utc(start), utc(start + timedelta(days=1)))).fetchone()[0]
+    pending = db.execute("SELECT COUNT(*) FROM orders WHERE status='new'").fetchone()[0]
+    return {"orders": orders, "page": page, "pages": pages if status == "done" else 1,
+            "total": done_total if status == "done" else pending, "per_page": ADMIN_DONE_PER_PAGE,
+            "counts": {"pending": pending, "done_today": done_today, "done_total": done_total},
             "now": fmt_local(datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S"), with_date=False)}
+
+
+MY_ORDERS_MAX = 20     # View Orders shows each customer's latest 20 (older ones stay in the database)
 
 
 @app.route("/api/my-orders")
@@ -763,7 +791,7 @@ def api_my_orders():
     db = get_db()
     rows = db.execute(
         "SELECT * FROM orders WHERE user_id=? "
-        "ORDER BY created_at DESC, id DESC LIMIT 20", (g.user["id"],)).fetchall()
+        "ORDER BY created_at DESC, id DESC LIMIT ?", (g.user["id"], MY_ORDERS_MAX)).fetchall()
     today = datetime.now(LOCAL_TZ).date()
     orders = [{
         "id": r["id"],
