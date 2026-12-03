@@ -531,8 +531,9 @@ def api_pending_alerts():
     """All pending orders. Each admin browser alerts on any it hasn't acknowledged yet."""
     db = get_db()
     rows = db.execute(
-        "SELECT o.id, o.items, o.comments, o.created_at, u.name, u.mobile FROM orders o "
-        "JOIN users u ON u.id = o.user_id WHERE o.status='new' ORDER BY o.id LIMIT 50").fetchall()
+        "SELECT o.id, o.items, o.comments, o.created_at, COALESCE(u.name, 'Deleted user') AS name, "
+        "COALESCE(u.mobile, 'no longer registered') AS mobile FROM orders o "
+        "LEFT JOIN users u ON u.id = o.user_id WHERE o.status='new' ORDER BY o.id LIMIT 50").fetchall()
     orders = []
     for r in rows:
         o = dict(r)
@@ -582,18 +583,51 @@ def users_page():
     return render_template("users.html", active="users")
 
 
+def delete_block_reason(user_id, username, pending):
+    """Why this user can't be deleted right now (None = fine). Checked again on the server."""
+    if user_id == g.user["id"]:
+        return "You can't delete your own account."
+    if username.lower() == "admin":
+        return "The admin account is protected."
+    if pending:
+        return f"Has {pending} pending order{'s' if pending != 1 else ''} - complete {'them' if pending != 1 else 'it'} first."
+    return None
+
+
 @app.route("/admin/api/users")
 @admin_required
 def api_users():
     """Everyone who has registered. Explicit columns only - the password hash is never selected."""
     rows = get_db().execute(
-        "SELECT id, username, name, mobile, is_admin, created_at FROM users "
-        "ORDER BY username COLLATE NOCASE").fetchall()
+        "SELECT u.id, u.username, u.name, u.mobile, u.is_admin, u.created_at, "
+        "(SELECT COUNT(*) FROM orders o WHERE o.user_id = u.id) AS orders_total, "
+        "(SELECT COUNT(*) FROM orders o WHERE o.user_id = u.id AND o.status = 'new') AS pending "
+        "FROM users u ORDER BY u.username COLLATE NOCASE").fetchall()
     users = [{"id": r["id"], "username": r["username"], "name": r["name"],
               "mobile": (r["mobile"] or "").strip(), "is_admin": bool(r["is_admin"]),
+              "orders_total": r["orders_total"], "pending": r["pending"],
+              "delete_block": delete_block_reason(r["id"], r["username"], r["pending"]),
               "joined": fmt_local(r["created_at"]).rsplit(",", 1)[0]}   # date only, Melbourne time
              for r in rows]
     return {"users": users, "total": len(users), "admins": sum(u["is_admin"] for u in users)}
+
+
+@app.route("/admin/api/users/<int:user_id>", methods=["DELETE"])
+@admin_required
+def api_delete_user(user_id):
+    """Delete an account and its favorites. Past orders are kept for records and analytics."""
+    db = get_db()
+    u = db.execute("SELECT id, username FROM users WHERE id=?", (user_id,)).fetchone()
+    if not u:
+        return {"error": "User not found."}, 404
+    pending = db.execute("SELECT COUNT(*) FROM orders WHERE user_id=? AND status='new'", (user_id,)).fetchone()[0]
+    reason = delete_block_reason(u["id"], u["username"], pending)
+    if reason:
+        return {"error": reason}, 409
+    db.execute("DELETE FROM favorites WHERE user_id=?", (user_id,))
+    db.execute("DELETE FROM users WHERE id=?", (user_id,))
+    db.commit()
+    return {"ok": True, "deleted": u["username"]}
 
 
 @app.route("/alerts")
@@ -610,8 +644,9 @@ def api_admin_orders():
     status = "done" if request.args.get("status") == "done" else "new"
     order_by = "o.completed_at DESC LIMIT 50" if status == "done" else "o.id ASC"
     rows = db.execute(
-        "SELECT o.*, u.name AS customer, u.mobile, c.name AS completed_by_name "
-        "FROM orders o JOIN users u ON u.id=o.user_id "
+        "SELECT o.*, COALESCE(u.name, 'Deleted user') AS customer, "
+        "COALESCE(u.mobile, 'no longer registered') AS mobile, c.name AS completed_by_name "
+        "FROM orders o LEFT JOIN users u ON u.id=o.user_id "
         "LEFT JOIN users c ON c.id=o.completed_by "
         f"WHERE o.status=? ORDER BY {order_by}", (status,)).fetchall()
     orders = [{

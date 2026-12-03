@@ -287,3 +287,10 @@ body.has-cart .content{padding-bottom:90px}
 /* ---- search box above drink lists ---- */
 .search-box{margin:0 0 12px}
 .prod[hidden]{display:none}
+
+/* ---- delete user toggle ---- */
+.del-row{margin-top:10px;padding-top:10px;border-top:1px solid var(--latte)}
+.del-switch{min-height:44px;font-weight:700;color:#8a3a33}
+.del-switch .sw-track{background:#d9c7b3}
+.del-switch .sw-input:checked+.sw-track{background:#d9534f}
+.del-blocked{font-size:13px;color:#7a6552}
