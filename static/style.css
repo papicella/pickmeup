@@ -330,3 +330,10 @@ body.has-cart .content{padding-bottom:90px}
   .content{padding:0!important;max-width:none!important;margin:0!important}
   .poster{margin:0!important;box-shadow:none!important;width:100%;break-inside:avoid;page-break-inside:avoid}
 }
+
+/* ---- register form messages ---- */
+.field-msg{display:block;margin-top:5px;font-size:13px;font-weight:600;min-height:0}
+.field-msg.ok{color:#2b6f3e}
+.field-msg.bad{color:#b3392b}
+.field-hint{display:block;margin-top:4px;font-size:12px;font-weight:400;color:#7a6552}
+input.invalid{border-color:#b3392b;background:#fdf1ef}

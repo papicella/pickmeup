@@ -3,13 +3,21 @@
 {% block body %}
 <div class="card auth">
   <h1>Register</h1>
-  <form method="post">
-    <label>Username<input name="username" value="{{ form.get('username','') }}" autocomplete="username" autocapitalize="none" required></label>
-    <label>Password<input name="password" type="password" minlength="6" autocomplete="new-password" required></label>
+  <form method="post" id="regForm" novalidate>
+    <label>Username
+      <input id="regUser" name="username" value="{{ form.get('username','') }}" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="30" required>
+      <span id="userMsg" class="field-msg" aria-live="polite"></span>
+    </label>
+    <label>Password<input name="password" type="password" minlength="6" autocomplete="new-password" required>
+      <span class="field-hint">At least 6 characters</span></label>
     <label>Name<input name="name" value="{{ form.get('name','') }}" autocomplete="name" required></label>
-    <label>Mobile<input name="mobile" type="tel" inputmode="tel" value="{{ form.get('mobile','') }}" autocomplete="tel" required></label>
+    <label>Mobile
+      <input id="regMobile" name="mobile" type="tel" inputmode="tel" value="{{ form.get('mobile','') }}" autocomplete="tel" placeholder="0412 345 678" maxlength="20" required>
+      <span id="mobileMsg" class="field-msg" aria-live="polite"></span>
+    </label>
     <button class="btn" type="submit">Create account</button>
   </form>
   <p class="alt">Already registered? <a href="{{ url_for('login') }}">Sign in</a></p>
 </div>
+<script src="{{ url_for('static', filename='register.js') }}"></script>
 {% endblock %}

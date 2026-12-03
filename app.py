@@ -202,6 +202,42 @@ def login():
     return render_template("login.html")
 
 
+USERNAME_RE = re.compile(r"[A-Za-z0-9._-]{3,30}")
+TAKEN_MSG = "That username is already taken - please pick a different one."
+
+
+def username_problem(db, username):
+    """None if this username can be used for a new account, otherwise a message for the customer."""
+    if not username:
+        return "Please choose a username."
+    if not USERNAME_RE.fullmatch(username):
+        return "Usernames are 3 to 30 characters: letters, numbers, dots, dashes or underscores (no spaces)."
+    if db.execute("SELECT 1 FROM users WHERE username = ? COLLATE NOCASE", (username,)).fetchone():
+        return TAKEN_MSG
+    return None
+
+
+def clean_mobile(raw):
+    """(tidy mobile, None) or (None, message). Accepts digits with spaces, dashes, brackets or a leading +."""
+    raw = " ".join((raw or "").split())
+    if not raw:
+        return None, "Please enter your mobile number."
+    if not re.fullmatch(r"\+?[0-9 ()-]+", raw):
+        return None, "Your mobile number can only contain numbers, spaces and a leading +."
+    digits = re.sub(r"\D", "", raw)
+    if not 8 <= len(digits) <= 15:
+        return None, "Please enter a valid mobile number (for example 0412 345 678)."
+    return raw, None
+
+
+@app.route("/api/username-available")
+def api_username_available():
+    """Used by the register page to tell people straight away if a username is taken."""
+    username = (request.args.get("username") or "").strip()
+    problem = username_problem(get_db(), username)
+    return {"available": problem is None, "message": problem or "That username is available."}
+
+
 @app.route("/register", methods=["GET", "POST"])
 def register():
     if g.user:
@@ -212,30 +248,32 @@ def register():
                 for k in ("username", "name", "mobile")}
         password = request.form.get("password", "")
         errors = []
-        if not form["username"]:
-            errors.append("Username is required.")
+        db = get_db()
+        problem = username_problem(db, form["username"])
+        if problem:
+            errors.append(problem)
         if len(password) < 6:
             errors.append("Password must be at least 6 characters.")
         if not form["name"]:
-            errors.append("Name is required.")
-        digits = "".join(c for c in form["mobile"] if c.isdigit())
-        if len(digits) < 8:
-            errors.append("Please enter a valid mobile number.")
+            errors.append("Please enter your name.")
+        mobile, mobile_problem = clean_mobile(form["mobile"])
+        if mobile_problem:
+            errors.append(mobile_problem)
+        form["mobile"] = mobile or form["mobile"]
         if not errors:
             try:
-                db = get_db()
                 # Nobody is admin by default; promote with scripts/make_admin.sh
                 is_admin = 0
                 db.execute(
                     "INSERT INTO users (username, password_hash, name, mobile,"
                     " is_admin) VALUES (?, ?, ?, ?, ?)",
                     (form["username"], generate_password_hash(password, method="pbkdf2:sha256:600000"),
-                     form["name"], form["mobile"], is_admin))
+                     form["name"], mobile, is_admin))
                 db.commit()
                 flash("Registration successful. Please sign in.", "success")
                 return redirect(url_for("login"))
-            except sqlite3.IntegrityError:
-                errors.append("That username is already taken.")
+            except sqlite3.IntegrityError:      # someone took it in the last second
+                errors.append(TAKEN_MSG)
         for e in errors:
             flash(e, "error")
     return render_template("register.html", form=form)
