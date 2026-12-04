@@ -184,7 +184,7 @@
         tg=document.getElementById('alertsToggle'), tl=document.getElementById('alertToggleLabel'), bell=document.getElementById('bellBtn');
     if(bar) bar.hidden= !on || soundOK;
     if(st) st.textContent= !on ? 'Off \u2013 this device will not show pop-ups or play the chime. Pending orders are not lost: turn alerts back on and you will be told about them.'
-      : soundOK ? 'On \u2013 every new order shows a pop-up and plays a chime until you tap \u201cGot it\u201d (checked every 15 seconds). Keep this page open.'
+      : soundOK ? 'On \u2013 every pending order you haven\u2019t tapped \u201cGot it\u201d on shows a pop-up and plays a chime (checked every 15 seconds). \u201cGot it\u201d only applies to this device. Keep the site open and the screen on \u2013 alerts can pause if the phone locks or the browser is in the background.'
       : 'Pop-ups are on. Your browser needs one tap before it will play the chime \u2013 tap \u201cTurn on sound\u201d (or anywhere on the page).';
     if(b){ b.hidden=!on; b.textContent= soundOK ? 'Sound is on' : 'Turn on sound'; }
     document.querySelectorAll('#alertsToggle').forEach(function(x){ x.checked=on; });
