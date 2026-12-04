@@ -7,7 +7,6 @@
     var label = ub.textContent;
     ub.addEventListener('click', function () {
       if (Prego.blocked) { Prego.say(Prego.message); return; }
-      if (!window.confirm('Order your usual, \u201c' + ub.getAttribute('data-name') + '\u201d, now?')) return;
       ub.disabled = true; ub.textContent = 'Sending\u2026';
       fetch('/api/favorites/' + ub.getAttribute('data-id') + '/order', { method: 'POST', credentials: 'same-origin' })
         .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, d: d }; }); })
