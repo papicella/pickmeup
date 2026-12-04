@@ -15,3 +15,7 @@ scripts/
 # Local admin credentials / notes
 admin.txt
 notes.txt
+# Never commit anything that shows or stores a password, wherever the file lives
+show-admin-password*
+*password*.sh
+*password*.txt
