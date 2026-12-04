@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}Suggestion Box - Prego Cafe{% endblock %}
+{% block body %}
+<h1>Suggestion Box</h1>
+<p class="muted fav-intro">Got an idea to make Prego Cafe better? Tell us in up to {{ max_len }} characters.</p>
+<form class="card sug-form" id="sugForm" autocomplete="off">
+  <label class="lbl-block" for="sugText">Your suggestion
+    <textarea id="sugText" rows="3" maxlength="{{ max_len }}" placeholder="e.g. Add oat milk chai" required></textarea>
+  </label>
+  <div class="sug-row"><span class="muted" id="sugCount">0 / {{ max_len }}</span><button class="btn" id="sugSend" type="submit">Send suggestion</button></div>
+</form>
+<h2 class="sug-head" id="sugHead">Suggestions</h2>
+<div id="sugList" class="fav-list"><p class="muted">Loading&hellip;</p></div>
+<script src="{{ url_for('static', filename='suggestions.js') }}"></script>
+{% endblock %}

@@ -9,6 +9,7 @@
 {%- elif name=='qr' %}<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM20 14v3M14 20h3M20 20v1"/>
 {%- elif name=='bell' %}<path d="M6 17V11a6 6 0 0 1 12 0v6l1.5 2h-15L6 17z"/><path d="M10 21a2 2 0 0 0 4 0"/>
 {%- elif name=='key' %}<circle cx="8" cy="15" r="4"/><path d="M11 12l9-9"/><path d="M16 7l3 3"/><path d="M14 9l2 2"/>
+{%- elif name=='bulb' %}<path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"/>
 {%- elif name=='chart' %}<path d="M4 20V4"/><path d="M4 20h16"/><path d="M8 16v-5M12 16V8M16 16v-3"/>
 {%- endif %}</svg>
 {%- endmacro %}
@@ -62,6 +63,7 @@
     <a href="{{ url_for('users_page') }}" class="{{ 'active' if active=='customers' }}">{{ icon('users') }}<span>Customers</span></a>
     <a href="{{ url_for('poster') }}" class="{{ 'active' if active=='poster' }}">{{ icon('qr') }}<span>QR Poster</span></a>
     {% endif %}
+    <a href="{{ url_for('suggestions') }}" class="{{ 'active' if active=='suggestions' }}">{{ icon('bulb') }}<span>Suggestion Box</span></a>
     <a href="{{ url_for('change_password') }}" class="{{ 'active' if active=='password' }}">{{ icon('key') }}<span>Change Passwd</span></a>
   </nav>
   <div class="scrim" id="scrim"></div>

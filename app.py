@@ -76,6 +76,16 @@ CREATE TABLE IF NOT EXISTS settings (
     key TEXT PRIMARY KEY,
     value TEXT NOT NULL
 );
+-- Suggestion Box: short ideas from customers; only admins can mark one implemented or rejected (status).
+CREATE TABLE IF NOT EXISTS suggestions (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    text TEXT NOT NULL,
+    status TEXT NOT NULL DEFAULT 'pending',   -- pending | implemented | rejected
+    decided_at TEXT,
+    created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+CREATE INDEX IF NOT EXISTS idx_suggestions_created ON suggestions (created_at);
 -- Fast lookup of one customer's orders, newest first (View Orders)
 CREATE INDEX IF NOT EXISTS idx_orders_user ON orders (user_id, created_at);
 -- Owner mobile numbers that receive an SMS when a new order is submitted.
@@ -133,6 +143,12 @@ def init_db():
         fcols = {r[1] for r in db.execute("PRAGMA table_info(favorites)")}
         if "is_usual" not in fcols:   # the one favourite a customer marks as "my usual"
             db.execute("ALTER TABLE favorites ADD COLUMN is_usual INTEGER NOT NULL DEFAULT 0")
+        scols = {r[1] for r in db.execute("PRAGMA table_info(suggestions)")}
+        if "status" not in scols:   # early version of the table had a simple implemented yes/no
+            db.execute("ALTER TABLE suggestions ADD COLUMN status TEXT NOT NULL DEFAULT 'pending'")
+            db.execute("ALTER TABLE suggestions ADD COLUMN decided_at TEXT")
+            if "implemented" in scols:
+                db.execute("UPDATE suggestions SET status='implemented', decided_at=implemented_at WHERE implemented=1")
         # Indexes last: they use columns that the steps above may have just added
         db.executescript("""
             CREATE INDEX IF NOT EXISTS idx_orders_status_completed ON orders (status, completed_at);
@@ -897,6 +913,7 @@ def api_delete_user(user_id):
     if reason:
         return {"error": reason}, 409
     db.execute("DELETE FROM favorites WHERE user_id=?", (user_id,))
+    db.execute("DELETE FROM suggestions WHERE user_id=?", (user_id,))
     db.execute("DELETE FROM users WHERE id=?", (user_id,))
     db.commit()
     return {"ok": True, "deleted": u["username"]}
@@ -906,6 +923,64 @@ def api_delete_user(user_id):
 @admin_required
 def alerts():
     return render_template("alerts.html", active="alerts")
+
+
+SUGGESTION_MAX = 200         # characters allowed in one suggestion
+SUGGESTION_PER_DAY = 5       # per customer, in any 24 hours; stops one customer flooding the box
+
+
+@app.route("/suggestions")
+@login_required
+def suggestions():
+    return render_template("suggestions.html", active="suggestions", max_len=SUGGESTION_MAX)
+
+
+@app.route("/api/suggestions")
+@login_required
+def api_suggestions_list():
+    """Admins see every suggestion; customers see only their own (with whether it has been implemented)."""
+    db = get_db()
+    admin = bool(g.user["is_admin"])
+    sql = ("SELECT s.*, u.name AS author, u.username FROM suggestions s JOIN users u ON u.id = s.user_id "
+           + ("" if admin else "WHERE s.user_id = ? ") + "ORDER BY s.created_at DESC, s.id DESC")
+    rows = db.execute(sql, () if admin else (g.user["id"],)).fetchall()
+    return {"admin": admin, "max": SUGGESTION_MAX,
+            "suggestions": [{"id": r["id"], "text": r["text"], "status": r["status"],
+                             "when": fmt_local(r["created_at"]),
+                             "author": (r["author"] or r["username"]) if admin else None} for r in rows]}
+
+
+@app.route("/api/suggestions", methods=["POST"])
+@login_required
+def api_suggestions_create():
+    data = request.get_json(silent=True) or {}
+    text = " ".join(str(data.get("text") or "").split())
+    if not text:
+        return {"error": "Please type your suggestion."}, 400
+    if len(text) > SUGGESTION_MAX:
+        return {"error": f"Please keep it to {SUGGESTION_MAX} characters or fewer."}, 400
+    db = get_db()
+    recent = db.execute("SELECT COUNT(*) FROM suggestions WHERE user_id=? AND created_at >= datetime('now','-1 day')",
+                        (g.user["id"],)).fetchone()[0]
+    if recent >= SUGGESTION_PER_DAY:
+        return {"error": f"Thanks! You can send up to {SUGGESTION_PER_DAY} suggestions a day. Please try again tomorrow."}, 429
+    sid = db.execute("INSERT INTO suggestions (user_id, text) VALUES (?,?)", (g.user["id"], text)).lastrowid
+    db.commit()
+    return {"id": sid}, 201
+
+
+@app.route("/admin/api/suggestions/<int:sid>/status", methods=["POST"])
+@admin_required
+def api_suggestion_status(sid):
+    """Admins mark a suggestion implemented or rejected (or put it back to pending)."""
+    status = (request.get_json(silent=True) or {}).get("status")
+    if status not in ("pending", "implemented", "rejected"):
+        return {"error": "Unknown status."}, 400
+    db = get_db()
+    n = db.execute("UPDATE suggestions SET status=?, decided_at=CASE WHEN ?='pending' THEN NULL ELSE CURRENT_TIMESTAMP END "
+                   "WHERE id=?", (status, status, sid)).rowcount
+    db.commit()
+    return {"status": status} if n else ({"error": "Suggestion not found."}, 404)
 
 
 ADMIN_DONE_PER_PAGE = 20   # Completed tab shows this many orders per page
@@ -1208,8 +1283,24 @@ def bootstrap_admin():
                        (generate_password_hash(password, method="pbkdf2:sha256:600000"),))
 
 
+def announce_database():
+    """Say which database this app is using, so a wrong one is obvious in the terminal / Cloud Run logs."""
+    with sqlite3.connect(DB_PATH) as db:
+        users = db.execute("SELECT COUNT(*) FROM users").fetchone()[0]
+        orders = db.execute("SELECT COUNT(*) FROM orders").fetchone()[0]
+    print(f"[prego] database: {DB_PATH} ({users} users, {orders} orders)", flush=True)
+    # /app/data is where the live container keeps its database; the default is this folder's data/.
+    # Anything else (usually a leftover PREGO_DATA_DIR from testing) means this is NOT your real data.
+    if DATA_DIR not in (os.path.join(BASE_DIR, "data"), "/app/data"):
+        bar = "!" * 70
+        print(f"{bar}\n[prego] WARNING: using a NON-STANDARD data folder: {DATA_DIR}\n"
+              f"[prego] This is not your real database. If that is not on purpose, stop and run: unset PREGO_DATA_DIR\n{bar}",
+              flush=True)
+
+
 init_db()
 bootstrap_admin()
+announce_database()
 
 if __name__ == "__main__":
     app.run(host="0.0.0.0", port=int(os.environ.get("PORT", 8006)), debug=True)

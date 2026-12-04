@@ -395,3 +395,22 @@ input.invalid{border-color:#b3392b;background:#fdf1ef}
 .temp-pw{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:1.7rem;font-weight:700;letter-spacing:.12em;margin:6px 0;word-break:break-all;user-select:all}
 .temp-note{font-size:13px;margin:0 0 10px;color:#4a3a00}
 .pw-must{background:#fff3cd;border:1px solid #e0a800;border-radius:10px;padding:10px 12px;margin:0 0 12px;color:#4a3a00}
+
+/* ---- Suggestion Box ---- */
+.sug-form{margin-bottom:18px}
+.sug-row{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.sug-row .muted{margin:0}
+.sug-head{margin:6px 0 10px}
+.sug .fav-name{margin-bottom:2px}
+.sug-implemented{border-left-color:#3d9a54}
+.sug-rejected{border-left-color:#c9605b}
+.sug-rejected .fav-name{color:#7a6552}
+.sug-seg{display:flex;gap:10px;margin-top:10px}
+.sug-seg .btn{flex:1;background:var(--white);color:var(--espresso);border:2px solid var(--latte)}
+.sug-seg .sug-implemented[aria-pressed=true]{background:#3d9a54;border-color:#3d9a54;color:#fff}
+.sug-seg .sug-rejected[aria-pressed=true]{background:#c9605b;border-color:#c9605b;color:#fff}
+.sug-tag-implemented{background:#dff0e3;color:#2c6e3c}
+.sug-tag-rejected{background:#f6dcda;color:#8a3a33}
+.sug .usual-tag{margin:8px 0 0}
+.sug-form textarea{display:block;width:100%;margin-top:6px;padding:13px;font:inherit;font-size:16px;line-height:1.4;border:1px solid var(--mocha);border-radius:10px;background:var(--cream);color:var(--text);resize:vertical}
+.sug-form textarea:focus{outline:2px solid var(--coffee);background:var(--white)}
