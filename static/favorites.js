@@ -51,13 +51,18 @@
         });
         row.appendChild(go);
       }
-      var us = h('button', { type: 'button', class: 'btn btn-ghost', text: f.usual ? 'Not my usual' : 'Make this my usual' });
-      us.addEventListener('click', function () {
+      var sw = h('label', { class: 'usual-switch' });
+      var cb = h('input', { type: 'checkbox', class: 'sw-input' }); cb.checked = !!f.usual;
+      sw.appendChild(h('span', { text: 'My usual' }));
+      sw.appendChild(cb); sw.appendChild(h('span', { class: 'sw-track' }));
+      cb.addEventListener('change', function () {
+        cb.disabled = true;
         api('POST', '/api/favorites/' + f.id + '/usual').then(function (res) {
-          if (res.ok) { flash(res.d.usual ? '\u201c' + res.d.name + '\u201d is now your usual' : 'Usual cleared'); load(); } else flash(res.d.error || 'Could not update');
-        });
+          if (res.ok) { flash(res.d.usual ? '\u201c' + res.d.name + '\u201d is now your usual' : 'Usual cleared'); load(); }
+          else { cb.disabled = false; cb.checked = !cb.checked; flash(res.d.error || 'Could not update'); }
+        }).catch(function () { cb.disabled = false; cb.checked = !cb.checked; flash('Network error \u2013 please try again'); });
       });
-      row.appendChild(us);
+      c.appendChild(sw);
       var del = h('button', { type: 'button', class: 'btn btn-ghost', text: 'Delete' });
       del.addEventListener('click', function () {
         if (!window.confirm('Delete “' + f.name + '”?')) return;
