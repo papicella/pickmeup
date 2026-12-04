@@ -1,16 +1,23 @@
 """Prego Cafe - mobile-first order taking web app."""
+import base64
 import calendar
+import ipaddress
 import json
 import os
 import re
 import secrets
 import sqlite3
+import threading
+from contextlib import closing
 from datetime import date, datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
 from functools import wraps
 
+from cryptography.hazmat.primitives import serialization
 from flask import (Flask, abort, flash, g, redirect, render_template,
-                   request, session, url_for)
+                   request, send_from_directory, session, url_for)
+from py_vapid import Vapid
+from pywebpush import WebPushException, webpush
 import menu
 import segno
 from werkzeug.middleware.proxy_fix import ProxyFix
@@ -86,6 +93,15 @@ CREATE TABLE IF NOT EXISTS suggestions (
     created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 CREATE INDEX IF NOT EXISTS idx_suggestions_created ON suggestions (created_at);
+-- Admin phones that get a push notification (even when locked) when an order comes in.
+CREATE TABLE IF NOT EXISTS push_subscriptions (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id INTEGER NOT NULL REFERENCES users(id),
+    endpoint TEXT NOT NULL UNIQUE,
+    p256dh TEXT NOT NULL,
+    auth TEXT NOT NULL,
+    created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
 -- Fast lookup of one customer's orders, newest first (View Orders)
 CREATE INDEX IF NOT EXISTS idx_orders_user ON orders (user_id, created_at);
 -- Owner mobile numbers that receive an SMS when a new order is submitted.
@@ -194,7 +210,7 @@ def force_password_change():
     """After a staff reset the customer must choose their own password before using anything else."""
     if not g.user or not g.user["must_change_password"]:
         return None
-    if request.endpoint in ("change_password", "logout", "static", "web_manifest"):
+    if request.endpoint in ("change_password", "logout", "static", "web_manifest", "service_worker"):
         return None
     if request.path.startswith(("/api/", "/admin/api/")):
         return {"error": "Please choose a new password first.", "must_change_password": True}, 403
@@ -560,6 +576,11 @@ def save_order(db, user_id, lines, comments=""):
             db.execute("INSERT INTO order_item_extras (order_item_id, extra_id, extra_name) VALUES (?,?,?)",
                        (item_id, e["id"], e["name"]))
     db.commit()
+    who = db.execute("SELECT name FROM users WHERE id=?", (user_id,)).fetchone()
+    note = f"{who['name'] if who else 'A customer'}: {summary}"
+    if comments:
+        note += f" (Note: {comments})"
+    notify_admins_async(f"New order #{order_id}", note[:180], tag=f"order-{order_id}")
     return order_id, summary
 
 
@@ -914,6 +935,7 @@ def api_delete_user(user_id):
         return {"error": reason}, 409
     db.execute("DELETE FROM favorites WHERE user_id=?", (user_id,))
     db.execute("DELETE FROM suggestions WHERE user_id=?", (user_id,))
+    db.execute("DELETE FROM push_subscriptions WHERE user_id=?", (user_id,))
     db.execute("DELETE FROM users WHERE id=?", (user_id,))
     db.commit()
     return {"ok": True, "deleted": u["username"]}
@@ -923,6 +945,155 @@ def api_delete_user(user_id):
 @admin_required
 def alerts():
     return render_template("alerts.html", active="alerts")
+
+
+# ---------------------------------------------------------------------------
+# Phone push notifications for admins (Web Push). Free: Apple/Google deliver them, so an admin's
+# locked iPhone gets a normal notification with the phone's alert sound when an order comes in.
+# ---------------------------------------------------------------------------
+def push_keys(db):
+    """The site's push signing key (made once, kept in settings so it survives restarts and redeploys).
+    Returns (Vapid object, public key as the browser wants it)."""
+    row = db.execute("SELECT value FROM settings WHERE key='vapid_private_pem'").fetchone()
+    if not row:
+        v = Vapid()
+        v.generate_keys()
+        db.execute("INSERT OR IGNORE INTO settings (key, value) VALUES ('vapid_private_pem', ?)",
+                   (v.private_pem().decode(),))
+        db.commit()
+        row = db.execute("SELECT value FROM settings WHERE key='vapid_private_pem'").fetchone()
+    vapid = Vapid.from_pem(row[0].encode())
+    raw = vapid.public_key.public_bytes(serialization.Encoding.X962, serialization.PublicFormat.UncompressedPoint)
+    return vapid, base64.urlsafe_b64encode(raw).rstrip(b"=").decode()
+
+
+def send_push(db, subs, payload):
+    """Send one notification to each subscription row. Dead phones (gone / unsubscribed) are removed.
+    Returns (sent, failed, last_error)."""
+    vapid, _pub = push_keys(db)
+    subj = db.execute("SELECT value FROM settings WHERE key='push_subject'").fetchone()
+    claims = {"sub": subj[0] if subj else "https://prego-cafe.example"}
+    sent = failed = 0
+    err = ""
+    body = json.dumps(payload)
+    for sub in subs:
+        try:
+            webpush(subscription_info={"endpoint": sub["endpoint"], "keys": {"p256dh": sub["p256dh"], "auth": sub["auth"]}},
+                    data=body, vapid_private_key=vapid, vapid_claims=dict(claims), ttl=3600,
+                    headers={"Urgency": "high"}, timeout=10)
+            sent += 1
+        except WebPushException as e:
+            failed += 1
+            code = getattr(e.response, "status_code", None)
+            err = f"push service said {code}" if code else str(e)[:120]
+            if code in (404, 410):      # the phone removed the subscription: forget it
+                db.execute("DELETE FROM push_subscriptions WHERE id=?", (sub["id"],))
+                db.commit()
+        except Exception as e:           # network trouble etc. - never let a notification problem affect an order
+            failed += 1
+            err = str(e)[:120]
+    return sent, failed, err
+
+
+def _notify_admins(title, body, tag):
+    try:
+        with closing(sqlite3.connect(DB_PATH)) as db:
+            db.row_factory = sqlite3.Row
+            subs = db.execute("SELECT s.* FROM push_subscriptions s JOIN users u ON u.id = s.user_id "
+                              "WHERE u.is_admin = 1 AND u.alerts_enabled = 1").fetchall()
+            if subs:
+                sent, failed, err = send_push(db, subs, {"title": title, "body": body, "url": "/admin", "tag": tag})
+                if failed:
+                    print(f"[prego] push: {sent} sent, {failed} failed ({err})", flush=True)
+    except Exception as e:
+        print(f"[prego] push error: {e}", flush=True)
+
+
+def notify_admins_async(title, body, tag=None):
+    """Tell every subscribed admin phone, in the background so placing an order is never slowed down."""
+    threading.Thread(target=_notify_admins, args=(title, body, tag), daemon=True).start()
+
+
+@app.route("/sw.js")
+def service_worker():
+    """The small background script that lets the phone show the notification. It must be served from the
+    site root so it covers every page."""
+    resp = send_from_directory(app.static_folder, "sw.js", mimetype="application/javascript", max_age=0)
+    resp.headers["Service-Worker-Allowed"] = "/"
+    return resp
+
+
+@app.route("/admin/api/push/key")
+@admin_required
+def api_push_key():
+    db = get_db()
+    n = db.execute("SELECT COUNT(*) FROM push_subscriptions WHERE user_id=?", (g.user["id"],)).fetchone()[0]
+    return {"key": push_keys(db)[1], "devices": n}
+
+
+def push_endpoint_problem(endpoint):
+    """Only real push services over https (never an address inside our own network)."""
+    from urllib.parse import urlparse
+    u = urlparse(endpoint or "")
+    host = (u.hostname or "").lower()
+    if u.scheme != "https" or not host or "." not in host or host == "localhost" or len(endpoint) > 1000:
+        return "That does not look like a phone push address."
+    try:
+        ipaddress.ip_address(host)
+        return "That does not look like a phone push address."
+    except ValueError:
+        return None
+
+
+@app.route("/admin/api/push/subscribe", methods=["POST"])
+@admin_required
+def api_push_subscribe():
+    d = request.get_json(silent=True) or {}
+    keys = d.get("keys") or {}
+    endpoint, p256dh, auth = d.get("endpoint"), keys.get("p256dh"), keys.get("auth")
+    if not (isinstance(endpoint, str) and isinstance(p256dh, str) and isinstance(auth, str)
+            and 0 < len(p256dh) <= 200 and 0 < len(auth) <= 100):
+        return {"error": "Incomplete subscription."}, 400
+    bad = push_endpoint_problem(endpoint)
+    if bad:
+        return {"error": bad}, 400
+    db = get_db()
+    db.execute("INSERT INTO push_subscriptions (user_id, endpoint, p256dh, auth) VALUES (?,?,?,?) "
+               "ON CONFLICT(endpoint) DO UPDATE SET user_id=excluded.user_id, p256dh=excluded.p256dh, auth=excluded.auth",
+               (g.user["id"], endpoint, p256dh, auth))
+    # keep at most 10 phones per admin (newest win)
+    db.execute("DELETE FROM push_subscriptions WHERE user_id=? AND id NOT IN "
+               "(SELECT id FROM push_subscriptions WHERE user_id=? ORDER BY id DESC LIMIT 10)", (g.user["id"], g.user["id"]))
+    if request.host_url.startswith("https://"):      # the push services want a contact address for the site
+        db.execute("INSERT INTO settings (key, value) VALUES ('push_subject', ?) "
+                   "ON CONFLICT(key) DO UPDATE SET value=excluded.value", (request.host_url.rstrip("/"),))
+    db.commit()
+    n = db.execute("SELECT COUNT(*) FROM push_subscriptions WHERE user_id=?", (g.user["id"],)).fetchone()[0]
+    return {"ok": True, "devices": n}
+
+
+@app.route("/admin/api/push/unsubscribe", methods=["POST"])
+@admin_required
+def api_push_unsubscribe():
+    endpoint = (request.get_json(silent=True) or {}).get("endpoint")
+    db = get_db()
+    db.execute("DELETE FROM push_subscriptions WHERE endpoint=? AND user_id=?", (endpoint, g.user["id"]))
+    db.commit()
+    n = db.execute("SELECT COUNT(*) FROM push_subscriptions WHERE user_id=?", (g.user["id"],)).fetchone()[0]
+    return {"ok": True, "devices": n}
+
+
+@app.route("/admin/api/push/test", methods=["POST"])
+@admin_required
+def api_push_test():
+    """Send a test notification to this admin's own phones and say how it went."""
+    db = get_db()
+    subs = db.execute("SELECT * FROM push_subscriptions WHERE user_id=?", (g.user["id"],)).fetchall()
+    if not subs:
+        return {"error": "No phone is set up yet. Tap \u201cTurn on phone notifications\u201d first."}, 400
+    sent, failed, err = send_push(db, subs, {"title": "Test notification",
+                                             "body": "Prego order notifications are working.", "url": "/alerts", "tag": "test"})
+    return {"sent": sent, "failed": failed, "error": err}
 
 
 SUGGESTION_MAX = 200         # characters allowed in one suggestion

@@ -1,0 +1,100 @@
+(function () {
+  /* Phone notifications for admins. Runs on every admin page: it registers the background script and
+     quietly keeps this phone's address up to date. The buttons only exist on the Alerts page. */
+  var $ = function (id) { return document.getElementById(id); };
+  var statusEl = $('pushStatus'), onBtn = $('pushEnable'), testBtn = $('pushTest'), offBtn = $('pushOff'), helpEl = $('pushHelp');
+  var ua = navigator.userAgent || '';
+  var ios = /iPhone|iPad|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  var standalone = (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true;
+  var supported = 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+
+  function say(msg) { if (statusEl) statusEl.textContent = msg; }
+  function show(el, on) { if (el) el.hidden = !on; }
+  function api(method, url, body) {
+    return fetch(url, { method: method, credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: body ? JSON.stringify(body) : undefined })
+      .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, d: d }; }); });
+  }
+  function b64ToBytes(s) {
+    var p = '='.repeat((4 - s.length % 4) % 4), b = (s + p).replace(/-/g, '+').replace(/_/g, '/'), raw = atob(b), out = new Uint8Array(raw.length);
+    for (var i = 0; i < raw.length; i++) out[i] = raw.charCodeAt(i);
+    return out;
+  }
+  function send(sub) { return api('POST', '/admin/api/push/subscribe', sub.toJSON()); }
+
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js', { scope: '/' }).catch(function () {});
+  if (!supported) {
+    if (!statusEl) return;
+    if (ios && !standalone) {
+      say('To get notifications on an iPhone, first add this site to your Home Screen: tap the Share button, then “Add to Home Screen”. Open Prego from the new Home Screen icon, sign in, and come back to this page.');
+    } else {
+      say('This browser cannot show phone notifications. On an iPhone use Safari and add the site to the Home Screen (iOS 16.4 or newer).');
+    }
+    show(onBtn, false); show(testBtn, false); show(offBtn, false);
+    return;
+  }
+
+  function current() { return navigator.serviceWorker.ready.then(function (reg) { return reg.pushManager.getSubscription().then(function (sub) { return { reg: reg, sub: sub }; }); }); }
+
+  function paint() {
+    if (!statusEl) return Promise.resolve();
+    return current().then(function (c) {
+      var perm = Notification.permission;
+      if (perm === 'denied') {
+        say('Notifications are blocked for Prego on this phone. Open the iPhone Settings app → Notifications → Prego and turn Allow Notifications on, then come back here.');
+        show(onBtn, false); show(testBtn, false); show(offBtn, false); return;
+      }
+      var on = perm === 'granted' && !!c.sub;
+      say(on ? 'On – this phone will get a notification (with the phone’s alert sound) for every new order, even when the screen is locked.'
+             : 'Off – tap “Turn on phone notifications” to get an alert on this phone when an order comes in, even when it is locked.');
+      show(onBtn, !on); show(testBtn, on); show(offBtn, on);
+    });
+  }
+
+  function enable() {
+    onBtn.disabled = true; say('Setting up…');
+    // permission must be asked straight from the tap
+    Notification.requestPermission().then(function (perm) {
+      if (perm !== 'granted') { onBtn.disabled = false; return paint(); }
+      return api('GET', '/admin/api/push/key').then(function (k) {
+        if (!k.ok) throw new Error(k.d.error || 'Could not get the site key');
+        return navigator.serviceWorker.ready.then(function (reg) {
+          return reg.pushManager.getSubscription().then(function (old) {
+            return old || reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64ToBytes(k.d.key) });
+          });
+        });
+      }).then(function (sub) { return send(sub); }).then(function (res) {
+        onBtn.disabled = false;
+        if (!res.ok) throw new Error(res.d.error || 'The site could not save this phone');
+        return paint();
+      });
+    }).catch(function (e) { onBtn.disabled = false; paint().then(function () { say('Could not turn notifications on: ' + (e && e.message ? e.message : e)); }); });
+  }
+
+  function test() {
+    testBtn.disabled = true; var old = testBtn.textContent; testBtn.textContent = 'Sending…';
+    api('POST', '/admin/api/push/test').then(function (res) {
+      testBtn.disabled = false; testBtn.textContent = old;
+      if (!res.ok) { say(res.d.error || 'Test failed'); return; }
+      say(res.d.sent ? 'Test sent – lock the phone and it should arrive in a few seconds. If nothing shows, check the Focus / silent settings.'
+                     : 'The test could not be delivered (' + (res.d.error || 'unknown') + '). Try turning notifications off and on again.');
+    }).catch(function () { testBtn.disabled = false; testBtn.textContent = old; say('Network error – please try again.'); });
+  }
+
+  function disable() {
+    current().then(function (c) {
+      if (!c.sub) return paint();
+      var endpoint = c.sub.endpoint;
+      return api('POST', '/admin/api/push/unsubscribe', { endpoint: endpoint }).then(function () { return c.sub.unsubscribe(); }).then(paint);
+    });
+  }
+
+  if (onBtn) onBtn.addEventListener('click', enable);
+  if (testBtn) testBtn.addEventListener('click', test);
+  if (offBtn) offBtn.addEventListener('click', disable);
+
+  // On every admin page: if this phone is already set up, tell the site its current address (it can change).
+  if (Notification.permission === 'granted') {
+    current().then(function (c) { if (c.sub) send(c.sub).catch(function () {}); }).catch(function () {});
+  }
+  paint();
+})();

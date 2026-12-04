@@ -414,3 +414,5 @@ input.invalid{border-color:#b3392b;background:#fdf1ef}
 .sug .usual-tag{margin:8px 0 0}
 .sug-form textarea{display:block;width:100%;margin-top:6px;padding:13px;font:inherit;font-size:16px;line-height:1.4;border:1px solid var(--mocha);border-radius:10px;background:var(--cream);color:var(--text);resize:vertical}
 .sug-form textarea:focus{outline:2px solid var(--coffee);background:var(--white)}
+.push-card{margin:14px 0}.push-card h2{margin:0 0 6px}.push-card .alert-btns{margin-top:10px}
+.push-card .alert-btns{flex-wrap:wrap}

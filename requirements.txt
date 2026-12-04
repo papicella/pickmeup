@@ -2,3 +2,4 @@ Flask>=3.0
 gunicorn>=22.0
 tzdata
 segno>=1.6
+pywebpush>=2.0
