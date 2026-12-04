@@ -10,6 +10,11 @@
     <a class="btn" href="{{ url_for('place_order') }}">Start an order</a>
     <a class="btn btn-alt" href="{{ url_for('favorites') }}">&#9829; My Favourites</a>
   </div>
+  {% if usual %}
+  <div class="welcome-actions usual-row">
+    <button class="btn" id="orderUsual" type="button" data-id="{{ usual['id'] }}" data-name="{{ usual['name'] }}">&#9733; Order my usual: {{ usual['name'] }}</button>
+  </div>
+  {% endif %}
 </section>
 
 <section class="a2hs" id="a2hs" hidden>

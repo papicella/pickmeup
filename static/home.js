@@ -1,4 +1,25 @@
 (function () {
+  /* One-tap "Order my usual" button on the welcome page (only shown when the customer has set a usual favourite). */
+  var ub = document.getElementById('orderUsual');
+  if (ub) {
+    var toast = document.createElement('div'); toast.className = 'toast'; toast.hidden = true; document.body.appendChild(toast);
+    var tt, flash = function (m) { toast.textContent = m; toast.hidden = false; clearTimeout(tt); tt = setTimeout(function () { toast.hidden = true; }, 3000); };
+    var label = ub.textContent;
+    ub.addEventListener('click', function () {
+      if (!window.confirm('Order your usual, \u201c' + ub.getAttribute('data-name') + '\u201d, now?')) return;
+      ub.disabled = true; ub.textContent = 'Sending\u2026';
+      fetch('/api/favorites/' + ub.getAttribute('data-id') + '/order', { method: 'POST', credentials: 'same-origin' })
+        .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, d: d }; }); })
+        .then(function (res) {
+          ub.disabled = false; ub.textContent = label;
+          flash(res.ok ? 'Order #' + res.d.order_id + ' sent! See it in View Orders.' : (res.d.error || 'Could not place order'));
+          if (res.ok) document.dispatchEvent(new CustomEvent('prego:order-placed'));
+        })
+        .catch(function () { ub.disabled = false; ub.textContent = label; flash('Network error \u2013 please try again'); });
+    });
+  }
+})();
+(function () {
   /* "Save to your phone" tip on the welcome page: shows the right steps for the visitor's phone,
      and goes away once the app is saved/opened from the Home Screen or the visitor dismisses it. */
   var card = document.getElementById('a2hs'); if (!card) return;

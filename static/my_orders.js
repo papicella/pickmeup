@@ -30,7 +30,8 @@
     if (o.comments) { var nt = h('div', 'order-note'); nt.appendChild(h('strong', null, 'Your note: ')); nt.appendChild(document.createTextNode(o.comments)); c.appendChild(nt); }
     c.appendChild(h('div', 'order-state', o.done
       ? 'Your order is ready – completed at ' + o.completed_at + '.'
-      : 'We’ve got your order and are making it now.'));
+      : 'We’ve got your order and are making it now.' + (o.ahead == null ? '' : o.ahead === 0 ? ' You’re next up!'
+        : ' There ' + (o.ahead === 1 ? 'is 1 order' : 'are ' + o.ahead + ' orders') + ' ahead of yours.')));
     if (o.done) {
       var rb = h('button', 'btn reorder', 'Re-order');
       rb.type = 'button';

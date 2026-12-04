@@ -121,6 +121,9 @@ def init_db():
         if "customer_seen" not in cols:   # has the customer been told their order is ready?
             db.execute("ALTER TABLE orders ADD COLUMN customer_seen INTEGER NOT NULL DEFAULT 0")
             db.execute("UPDATE orders SET customer_seen = 1 WHERE status = 'done'")   # old orders: nothing to announce
+        fcols = {r[1] for r in db.execute("PRAGMA table_info(favorites)")}
+        if "is_usual" not in fcols:   # the one favourite a customer marks as "my usual"
+            db.execute("ALTER TABLE favorites ADD COLUMN is_usual INTEGER NOT NULL DEFAULT 0")
         # Indexes last: they use columns that the steps above may have just added
         db.executescript("""
             CREATE INDEX IF NOT EXISTS idx_orders_status_completed ON orders (status, completed_at);
@@ -316,7 +319,8 @@ def index():
 @app.route("/home")
 @login_required
 def home():
-    return render_template("home.html", active="home")
+    usual = get_db().execute("SELECT id, name FROM favorites WHERE user_id=? AND is_usual=1", (g.user["id"],)).fetchone()
+    return render_template("home.html", active="home", usual=usual)
 
 
 @app.route("/api/menu")
@@ -521,10 +525,10 @@ def favorites_old_address():
 def api_favorites_list():
     db = get_db()
     out = []
-    for f in db.execute("SELECT * FROM favorites WHERE user_id=? ORDER BY name COLLATE NOCASE",
+    for f in db.execute("SELECT * FROM favorites WHERE user_id=? ORDER BY is_usual DESC, name COLLATE NOCASE",
                         (g.user["id"],)):
         lines, err = build_order_lines(db, json.loads(f["items_json"]))
-        out.append({"id": f["id"], "name": f["name"], "available": err is None,
+        out.append({"id": f["id"], "name": f["name"], "usual": bool(f["is_usual"]), "available": err is None,
                     "items": [{"qty": l["qty"], "name": l["p"]["name"], "options": line_options(l)}
                               for l in lines] if lines else []})
     return {"favorites": out, "max": FAV_MAX}
@@ -561,6 +565,22 @@ def api_favorites_delete(fid):
     n = db.execute("DELETE FROM favorites WHERE id=? AND user_id=?", (fid, g.user["id"])).rowcount
     db.commit()
     return ({"ok": True}, 200) if n else ({"error": "Favourite not found."}, 404)
+
+
+@app.route("/api/favorites/<int:fid>/usual", methods=["POST"])
+@login_required
+def api_favorites_usual(fid):
+    """Mark this favourite as the customer's usual (only one at a time), or clear it if it already is."""
+    db = get_db()
+    f = get_favorite(db, fid)
+    if not f:
+        return {"error": "Favourite not found."}, 404
+    make = not f["is_usual"]
+    db.execute("UPDATE favorites SET is_usual=0 WHERE user_id=?", (g.user["id"],))
+    if make:
+        db.execute("UPDATE favorites SET is_usual=1 WHERE id=?", (fid,))
+    db.commit()
+    return {"usual": make, "name": f["name"]}
 
 
 @app.route("/api/favorites/<int:fid>/order", methods=["POST"])
@@ -837,8 +857,12 @@ def api_my_orders():
         "SELECT * FROM orders WHERE user_id=? ORDER BY created_at DESC, id DESC LIMIT ? OFFSET ?",
         (g.user["id"], MY_ORDERS_PER_PAGE, (page - 1) * MY_ORDERS_PER_PAGE)).fetchall()
     today = datetime.now(LOCAL_TZ).date()
+    # Pending orders are made oldest first, so "ahead of you" = pending orders with a lower number (anyone's)
+    ahead = lambda r: db.execute("SELECT COUNT(*) FROM orders WHERE status='new' AND id < ?", (r["id"],)).fetchone()[0] \
+        if r["status"] == "new" else None
     orders = [{
         "id": r["id"],
+        "ahead": ahead(r),
         "today": to_local(r["created_at"]).date() == today,
         "done": r["status"] == "done",
         "placed_at": fmt_local(r["created_at"]),

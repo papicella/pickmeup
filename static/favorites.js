@@ -25,7 +25,7 @@
     }
     data.favorites.forEach(function (f) {
       var c = h('article', { class: 'fav' + (f.available ? '' : ' fav-bad') });
-      c.appendChild(h('div', { class: 'fav-name', text: f.name }));
+      c.appendChild(h('div', { class: 'fav-name', text: (f.usual ? '\u2605 ' : '') + f.name }, f.usual ? [h('span', { class: 'usual-tag', text: 'My usual' })] : []));
       if (f.available) {
         var ul = h('ul', { class: 'order-items' });
         f.items.forEach(function (it) {
@@ -51,6 +51,13 @@
         });
         row.appendChild(go);
       }
+      var us = h('button', { type: 'button', class: 'btn btn-ghost', text: f.usual ? 'Not my usual' : 'Make this my usual' });
+      us.addEventListener('click', function () {
+        api('POST', '/api/favorites/' + f.id + '/usual').then(function (res) {
+          if (res.ok) { flash(res.d.usual ? '\u201c' + res.d.name + '\u201d is now your usual' : 'Usual cleared'); load(); } else flash(res.d.error || 'Could not update');
+        });
+      });
+      row.appendChild(us);
       var del = h('button', { type: 'button', class: 'btn btn-ghost', text: 'Delete' });
       del.addEventListener('click', function () {
         if (!window.confirm('Delete “' + f.name + '”?')) return;

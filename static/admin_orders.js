@@ -1,5 +1,5 @@
 (function () {
-  var REFRESH_MS = 60000;
+  var REFRESH_MS = 20000;
   var tab = 'new', busy = 0, page = 1, q = '';   // page only matters on the Completed tab (1 = newest)
   var list = document.getElementById('orders'), updated = document.getElementById('updated');
   var pagers = [].slice.call(document.querySelectorAll('.pager'));   // one above the list, one below - always the same
@@ -45,7 +45,7 @@
     document.getElementById('cntDone').textContent = data.counts.done_today;
     page = data.page;      // the server keeps this inside the real range
     renderPager(data);
-    updated.textContent = 'Updated ' + data.now + ' · refreshes every minute';
+    updated.textContent = 'Updated ' + data.now + ' · refreshes automatically';
     list.textContent = '';
     if (!data.orders.length) {
       list.appendChild(h('div', 'card empty-msg', tab === 'new' ? 'All caught up – no pending orders.' : (data.q ? 'No completed orders match \u201c' + data.q + '\u201d.' : 'No completed orders yet.')));
