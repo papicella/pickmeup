@@ -56,9 +56,16 @@
       .then(function (res) { flash(res.ok ? 'Saved \u201c' + res.d.name + '\u201d to Favourites' : (res.d.error || 'Could not save favourite')); })
       .catch(function () { flash('Network error \u2013 please try again'); });
   }
+  var pauseNote = document.getElementById('pauseNote'), sending = false;
+  function syncPause() {      // while ordering is paused: say why, keep the cart, and hold the Submit button
+    var b = window.Prego && Prego.blocked;
+    pauseNote.hidden = !b; if (b) pauseNote.textContent = Prego.message + ' Your order is saved \u2013 you can send it when we\u2019re back.';
+    if (!sending && !sSubmit.hidden) sSubmit.disabled = !!b;
+  }
+  document.addEventListener('prego:ordering', syncPause);
   function openSheet() {
     toast.hidden = true; sTitle.textContent = 'Your order'; sSubmit.hidden = false; sSubmit.disabled = false;
-    sClose.textContent = 'Keep ordering'; renderSheet(); sheet.hidden = false;
+    sClose.textContent = 'Keep ordering'; renderSheet(); sheet.hidden = false; syncPause();
   }
   function closeSheet() { sheet.hidden = true; }
   document.getElementById('cartOpen').addEventListener('click', openSheet);
@@ -66,13 +73,15 @@
   sheet.addEventListener('click', function (e) { if (e.target === sheet) closeSheet(); });
 
   sSubmit.addEventListener('click', function () {
-    sSubmit.disabled = true; sSubmit.textContent = 'Sending…';
+    if (Prego.blocked) { syncPause(); Prego.say(Prego.message); return; }
+    sending = true; sSubmit.disabled = true; sSubmit.textContent = 'Sending…';
     fetch('/api/orders', {
       method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ comments: note.value, items: cart.map(B.toPayload) })
     }).then(function (r) { return r.json().then(function (d) { return { ok: r.ok, d: d }; }); })
       .then(function (res) {
-        sSubmit.textContent = 'Submit order';
+        sSubmit.textContent = 'Submit order'; sending = false;
+        if (Prego.handle(res)) { sSubmit.disabled = true; syncPause(); return; }    // paused: cart and note are kept
         if (!res.ok) { sSubmit.disabled = false; flash(res.d.error || 'Could not send order'); return; }
         cart = []; save(); renderCart(); note.value = ''; syncNote();
         document.dispatchEvent(new CustomEvent('prego:order-placed'));
@@ -83,7 +92,7 @@
         if (res.d.comments) sBody.appendChild(h('p', { class: 'muted', text: 'Your note: ' + res.d.comments }));
         sSubmit.hidden = true; sClose.textContent = 'Done';
       })
-      .catch(function () { sSubmit.disabled = false; sSubmit.textContent = 'Submit order'; flash('Network error – please try again'); });
+      .catch(function () { sending = false; sSubmit.disabled = false; sSubmit.textContent = 'Submit order'; flash('Network error – please try again'); });
   });
 
   // ---------- load menu ----------

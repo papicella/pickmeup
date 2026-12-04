@@ -33,14 +33,16 @@
       : 'We’ve got your order and are making it now.' + (o.ahead == null ? '' : o.ahead === 0 ? ' You’re next up!'
         : ' There ' + (o.ahead === 1 ? 'is 1 order' : 'are ' + o.ahead + ' orders') + ' ahead of yours.')));
     if (o.done) {
-      var rb = h('button', 'btn reorder', 'Re-order');
+      var rb = h('button', 'btn reorder needs-ordering', 'Re-order');
       rb.type = 'button';
       rb.addEventListener('click', function () {
+        if (Prego.blocked) { Prego.say(Prego.message); return; }
         if (!window.confirm('Send this order again?')) return;
         rb.disabled = true; rb.textContent = 'Sending\u2026';
         fetch('/api/orders/' + o.id + '/reorder', { method: 'POST', credentials: 'same-origin' })
           .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, d: d }; }); })
           .then(function (res) {
+            if (Prego.handle(res)) { rb.disabled = false; rb.textContent = 'Re-order'; return; }
             if (!res.ok) { rb.disabled = false; rb.textContent = 'Re-order'; flash(res.d.error || 'Could not re-order'); return; }
             flash('Order #' + res.d.order_id + ' sent!'); page = 1; load();
             document.dispatchEvent(new CustomEvent('prego:order-placed'));

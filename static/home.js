@@ -6,12 +6,14 @@
     var tt, flash = function (m) { toast.textContent = m; toast.hidden = false; clearTimeout(tt); tt = setTimeout(function () { toast.hidden = true; }, 3000); };
     var label = ub.textContent;
     ub.addEventListener('click', function () {
+      if (Prego.blocked) { Prego.say(Prego.message); return; }
       if (!window.confirm('Order your usual, \u201c' + ub.getAttribute('data-name') + '\u201d, now?')) return;
       ub.disabled = true; ub.textContent = 'Sending\u2026';
       fetch('/api/favorites/' + ub.getAttribute('data-id') + '/order', { method: 'POST', credentials: 'same-origin' })
         .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, d: d }; }); })
         .then(function (res) {
           ub.disabled = false; ub.textContent = label;
+          if (Prego.handle(res)) return;
           flash(res.ok ? 'Order #' + res.d.order_id + ' sent! See it in View Orders.' : (res.d.error || 'Could not place order'));
           if (res.ok) document.dispatchEvent(new CustomEvent('prego:order-placed'));
         })

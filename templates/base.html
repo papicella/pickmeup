@@ -70,6 +70,49 @@
     {% with msgs = get_flashed_messages(with_categories=true) %}
       {% for cat, m in msgs %}<div class="flash {{ cat }}">{{ m }}</div>{% endfor %}
     {% endwith %}
+    {% if g.user %}
+    <div id="pauseBanner" class="pause-banner" role="status" hidden></div>
+    <script>
+    /* Ordering pause: every page learns straight away (and every 20s) if the cafe has paused ordering, so customers
+       are told up front, and a late "paused" reply from the server is shown kindly instead of as an error. */
+    window.Prego = (function () {
+      var st = {{ ordering|tojson }}, bn = document.getElementById('pauseBanner'), toast, tt;
+      function paint() {
+        document.body.classList.toggle('ordering-paused', !!st.blocked);
+        bn.hidden = !st.paused;
+        bn.textContent = '';
+        if (!st.paused) return;
+        var t = document.createElement('strong'); t.textContent = st.staff ? 'Ordering is paused for customers' : 'Ordering is paused'; bn.appendChild(t);
+        var m = document.createElement('div'); m.textContent = st.message; bn.appendChild(m);
+        if (st.staff) { var s = document.createElement('div'); s.className = 'pause-staff'; s.textContent = 'Staff can still place orders.'; bn.appendChild(s); }
+      }
+      function set(n) {
+        var changed = !!n.paused !== !!st.paused || n.message !== st.message || !!n.blocked !== !!st.blocked;
+        st = { paused: !!n.paused, message: n.message, blocked: !!n.blocked, staff: n.staff === undefined ? st.staff : !!n.staff };
+        paint();
+        if (changed) document.dispatchEvent(new CustomEvent('prego:ordering'));
+      }
+      function refresh() {
+        return fetch('/api/ordering-status', { credentials: 'same-origin', cache: 'no-store' })
+          .then(function (r) { if (!r.ok) throw 0; return r.json(); }).then(set).catch(function () {});
+      }
+      function say(msg) {      // a toast that stays long enough to read
+        if (!toast) { toast = document.createElement('div'); toast.className = 'toast'; toast.hidden = true; document.body.appendChild(toast); }
+        toast.textContent = msg; toast.hidden = false; clearTimeout(tt); tt = setTimeout(function () { toast.hidden = true; }, 6000);
+      }
+      // a reply from the server that says "paused": update everything and tell the customer, never show it as a failure
+      function handle(res) {
+        if (res && res.d && res.d.paused) { set({ paused: true, blocked: true, message: res.d.message }); say(res.d.message); return true; }
+        return false;
+      }
+      document.addEventListener('visibilitychange', function () { if (!document.hidden) refresh(); });
+      setInterval(refresh, 20000);
+      paint();
+      return { get paused() { return st.paused; }, get blocked() { return st.blocked; }, get message() { return st.message; },
+               set: set, refresh: refresh, say: say, handle: handle };
+    })();
+    </script>
+    {% endif %}
     {% block body %}{% endblock %}
     {% block footer %}{% endblock %}
   </main>

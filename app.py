@@ -71,6 +71,11 @@ CREATE TABLE IF NOT EXISTS favorites (
     created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
     UNIQUE (user_id, name)
 );
+-- Small on/off switches and messages set by the owner (e.g. ordering_paused).
+CREATE TABLE IF NOT EXISTS settings (
+    key TEXT PRIMARY KEY,
+    value TEXT NOT NULL
+);
 -- Fast lookup of one customer's orders, newest first (View Orders)
 CREATE INDEX IF NOT EXISTS idx_orders_user ON orders (user_id, created_at);
 -- Owner mobile numbers that receive an SMS when a new order is submitted.
@@ -190,6 +195,54 @@ def ordinal(n):
 def inject_today():
     d = datetime.now(LOCAL_TZ)
     return {"today": f"{d:%A} {ordinal(d.day)} of {d:%B %Y}"}
+
+
+# ---------- pause ordering ----------
+PAUSE_DEFAULT_MSG = "We’re not taking orders right now. Please check back soon."
+PAUSE_MSG_MAX = 140
+
+
+def get_ordering(db):
+    """Is ordering paused, and what should customers be told? Staff (admins) can still order."""
+    rows = dict(db.execute("SELECT key, value FROM settings WHERE key IN ('ordering_paused','pause_message')").fetchall())
+    msg = (rows.get("pause_message") or "").strip() or PAUSE_DEFAULT_MSG
+    paused = rows.get("ordering_paused") == "1"
+    return {"paused": paused, "message": msg,
+            "blocked": paused and not (g.user and g.user["is_admin"]),   # blocked = this person cannot order right now
+            "staff": bool(g.user and g.user["is_admin"])}
+
+
+def ordering_blocked(db):
+    """Call first in every endpoint that places an order: a friendly 'paused' reply, or None to carry on."""
+    st = get_ordering(db)
+    if st["blocked"]:
+        return {"error": st["message"], "paused": True, "message": st["message"]}, 503
+    return None
+
+
+@app.context_processor
+def inject_ordering():
+    if not g.get("user"):
+        return {}
+    return {"ordering": get_ordering(get_db())}
+
+
+@app.route("/api/ordering-status")
+@login_required
+def api_ordering_status():
+    return get_ordering(get_db())
+
+
+@app.route("/admin/api/ordering", methods=["POST"])
+@admin_required
+def admin_set_ordering():
+    data = request.get_json(silent=True) or {}
+    msg = " ".join(str(data.get("message") or "").split())[:PAUSE_MSG_MAX]
+    db = get_db()
+    db.execute("INSERT OR REPLACE INTO settings (key, value) VALUES ('ordering_paused', ?)", ("1" if data.get("paused") else "0",))
+    db.execute("INSERT OR REPLACE INTO settings (key, value) VALUES ('pause_message', ?)", (msg,))
+    db.commit()
+    return get_ordering(db)
 
 
 @app.after_request
@@ -451,6 +504,9 @@ def save_order(db, user_id, lines, comments=""):
 def api_place_order():
     data = request.get_json(silent=True) or {}
     db = get_db()
+    paused = ordering_blocked(db)
+    if paused:
+        return paused
     lines, err = build_order_lines(db, data.get("items"))
     if err:
         return {"error": err}, 400
@@ -466,6 +522,9 @@ def api_place_order():
 def api_reorder(order_id):
     """Place a new order identical to one of the customer's own COMPLETED orders."""
     db = get_db()
+    paused = ordering_blocked(db)
+    if paused:
+        return paused
     old = db.execute("SELECT * FROM orders WHERE id=? AND user_id=?",
                      (order_id, g.user["id"])).fetchone()
     if not old:
@@ -588,6 +647,9 @@ def api_favorites_usual(fid):
 def api_favorites_order(fid):
     """Place a new order straight from a saved favourite."""
     db = get_db()
+    paused = ordering_blocked(db)
+    if paused:
+        return paused
     f = get_favorite(db, fid)
     if not f:
         return {"error": "Favourite not found."}, 404

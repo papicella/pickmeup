@@ -39,12 +39,14 @@
       }
       var row = h('div', { class: 'fav-actions' });
       if (f.available) {
-        var go = h('button', { type: 'button', class: 'btn', text: 'Order now' });
+        var go = h('button', { type: 'button', class: 'btn needs-ordering', text: 'Order now' });
         go.addEventListener('click', function () {
+          if (Prego.blocked) { Prego.say(Prego.message); return; }
           if (!window.confirm('Order “' + f.name + '” now?')) return;
           go.disabled = true; go.textContent = 'Sending…';
           api('POST', '/api/favorites/' + f.id + '/order').then(function (res) {
             go.disabled = false; go.textContent = 'Order now';
+            if (Prego.handle(res)) return;
             flash(res.ok ? 'Order #' + res.d.order_id + ' sent! See it in View Orders.' : (res.d.error || 'Could not place order'));
             if (res.ok) document.dispatchEvent(new CustomEvent('prego:order-placed'));
           }).catch(function () { go.disabled = false; go.textContent = 'Order now'; flash('Network error – please try again'); });
