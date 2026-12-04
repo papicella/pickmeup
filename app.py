@@ -795,9 +795,13 @@ def api_admin_orders():
         "FROM orders o LEFT JOIN users u ON u.id=o.user_id "
         "LEFT JOIN users c ON c.id=o.completed_by "
         "WHERE " + where + " " + tail, params).fetchall()
+    today = datetime.now(LOCAL_TZ).date()
+    # Group by the day that matters on each tab: when it was completed (Completed) or placed (Pending)
+    is_today = lambda r: to_local(r["completed_at"] if status == "done" and r["completed_at"] else r["created_at"]).date() == today
     orders = [{
         "id": r["id"], "customer": r["customer"], "mobile": show_mobile(r["mobile"]),
-        "placed_at": fmt_local(r["created_at"], with_date=False),
+        "today": is_today(r),
+        "placed_at": fmt_local(r["created_at"], with_date=to_local(r["created_at"]).date() != today),
         "placed_utc": r["created_at"].replace(" ", "T") + "Z",
         "completed_at": fmt_local(r["completed_at"], with_date=False) if r["completed_at"] else None,
         "completed_by": r["completed_by_name"],

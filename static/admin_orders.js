@@ -51,7 +51,12 @@
       list.appendChild(h('div', 'card empty-msg', tab === 'new' ? 'All caught up – no pending orders.' : (data.q ? 'No completed orders match \u201c' + data.q + '\u201d.' : 'No completed orders yet.')));
       return;
     }
-    data.orders.forEach(function (o) { list.appendChild(orderCard(o)); });
+    var group = null;
+    data.orders.forEach(function (o) {
+      var g = o.today ? 'Today' : 'Earlier';
+      if (g !== group) { group = g; list.appendChild(h('h2', 'group-head', g)); }
+      list.appendChild(orderCard(o));
+    });
   }
 
   function orderCard(o) {
