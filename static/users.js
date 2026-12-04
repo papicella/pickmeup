@@ -1,7 +1,7 @@
 (function () {
   var listEl = document.getElementById('users'), countEl = document.getElementById('userCount'),
       search = document.getElementById('userSearch');
-  var all = [];
+  var all = [], temps = {};      // temps: temporary passwords being shown to staff (kept until they tap Done)
   var toast = h('div', 'toast'); toast.hidden = true; document.body.appendChild(toast);
   var tt; function flash(m) { toast.textContent = m; toast.hidden = false; clearTimeout(tt); tt = setTimeout(function () { toast.hidden = true; }, 3000); }
   function h(tag, cls, text) { var n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; }
@@ -30,9 +30,38 @@
       } else { row.appendChild(h('span', 'muted', 'No mobile number')); }
       row.appendChild(h('span', 'muted', 'Joined ' + u.joined));
       c.appendChild(row);
+      c.appendChild(resetRow(u));
       c.appendChild(deleteRow(u));
       listEl.appendChild(c);
     });
+  }
+  function resetRow(u) {
+    var wrap = h('div', 'reset-row');
+    if (temps[u.id]) {
+      var box = h('div', 'temp-box');
+      box.appendChild(h('div', 'muted', 'Temporary password for ' + u.name + ' (@' + u.username + '):'));
+      box.appendChild(h('div', 'temp-pw', temps[u.id]));
+      box.appendChild(h('div', 'temp-note', 'Tell them this now. It will not be shown again. They sign in with it, then choose their own password. Any phone they were signed in on has been signed out.'));
+      var done = h('button', 'btn btn-small', 'Done'); done.type = 'button';
+      done.addEventListener('click', function () { delete temps[u.id]; render(); });
+      box.appendChild(done);
+      wrap.appendChild(box); return wrap;
+    }
+    if (u.reset_block) { wrap.appendChild(h('span', 'muted', u.reset_block)); return wrap; }
+    var b = h('button', 'btn btn-small btn-ghost', 'Reset password'); b.type = 'button';
+    b.addEventListener('click', function () {
+      if (!window.confirm('Reset the password for ' + u.name + ' (@' + u.username + ')?\n\nThey will be signed out everywhere and given a temporary password to use once, then must choose their own.')) return;
+      b.disabled = true; b.textContent = 'Resetting\u2026';
+      fetch('/admin/api/users/' + u.id + '/reset-password', { method: 'POST', credentials: 'same-origin' })
+        .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, d: d }; }); })
+        .then(function (res) {
+          if (res.ok) { temps[u.id] = res.d.temp_password; render(); }
+          else { b.disabled = false; b.textContent = 'Reset password'; flash(res.d.error || 'Could not reset'); }
+        })
+        .catch(function () { b.disabled = false; b.textContent = 'Reset password'; flash('Network error \u2013 please try again'); });
+    });
+    wrap.appendChild(b);
+    return wrap;
   }
   function deleteRow(u) {
     var wrap = h('div', 'del-row');
@@ -63,7 +92,7 @@
   function load() {
     fetch('/admin/api/users', { credentials: 'same-origin', cache: 'no-store' })
       .then(function (r) { if (!r.ok) throw new Error(); return r.json(); })
-      .then(function (d) { all = d.users; render(); })
+      .then(function (d) { all = d.users; render(); })      // render keeps any temporary password on screen
       .catch(function () { countEl.textContent = 'Could not load customers – will retry'; });
   }
   search.addEventListener('input', render);

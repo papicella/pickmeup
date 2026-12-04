@@ -119,6 +119,10 @@ def init_db():
         ucols = {r[1] for r in db.execute("PRAGMA table_info(users)")}
         if "alerts_enabled" not in ucols:   # order alerts default ON for every account
             db.execute("ALTER TABLE users ADD COLUMN alerts_enabled INTEGER NOT NULL DEFAULT 1")
+        if "must_change_password" not in ucols:   # set when staff reset a password: the customer must pick their own
+            db.execute("ALTER TABLE users ADD COLUMN must_change_password INTEGER NOT NULL DEFAULT 0")
+        if "pw_version" not in ucols:             # bumped on every password change/reset; signs out other devices
+            db.execute("ALTER TABLE users ADD COLUMN pw_version INTEGER NOT NULL DEFAULT 0")
         if "comments" not in cols:   # free-text note the customer adds when ordering
             db.execute("ALTER TABLE orders ADD COLUMN comments TEXT NOT NULL DEFAULT ''")
         if "completed_by" not in cols:
@@ -164,8 +168,22 @@ def load_user():
     if uid:
         g.user = get_db().execute(
             "SELECT * FROM users WHERE id = ?", (uid,)).fetchone()
-        if g.user is None:
+        if g.user is None or session.get("pwv", 0) != g.user["pw_version"]:
+            g.user = None          # deleted account, or the password was changed/reset since this device signed in
             session.clear()
+
+
+@app.before_request
+def force_password_change():
+    """After a staff reset the customer must choose their own password before using anything else."""
+    if not g.user or not g.user["must_change_password"]:
+        return None
+    if request.endpoint in ("change_password", "logout", "static", "web_manifest"):
+        return None
+    if request.path.startswith(("/api/", "/admin/api/")):
+        return {"error": "Please choose a new password first.", "must_change_password": True}, 403
+    flash("Please choose your own new password to carry on.", "error")
+    return redirect(url_for("change_password"))
 
 
 # Database timestamps are stored in UTC; everything shown to people is Melbourne time.
@@ -266,6 +284,7 @@ def login():
             session.clear()
             session.permanent = True
             session["user_id"] = user["id"]
+            session["pwv"] = user["pw_version"]
             return redirect(url_for("home"))
         flash("Invalid username or password.", "error")
     return render_template("login.html")
@@ -290,9 +309,11 @@ def change_password():
         elif new != confirm:
             flash("The two new passwords do not match.", "error")
         else:
-            db.execute("UPDATE users SET password_hash=? WHERE id=?",
-                       (generate_password_hash(new, method="pbkdf2:sha256:600000"), g.user["id"]))
+            version = g.user["pw_version"] + 1
+            db.execute("UPDATE users SET password_hash=?, must_change_password=0, pw_version=? WHERE id=?",
+                       (generate_password_hash(new, method="pbkdf2:sha256:600000"), version, g.user["id"]))
             db.commit()
+            session["pwv"] = version      # this device stays signed in; any other device is signed out
             flash("Your password has been changed.", "success")
             return redirect(url_for("change_password"))
     return render_template("change_password.html", active="password")
@@ -814,6 +835,36 @@ def delete_block_reason(user_id, username, pending):
     return None
 
 
+def reset_block_reason(user_id, username):
+    """Why this account's password can't be reset by staff (None = fine). Checked again on the server."""
+    if user_id == g.user["id"]:
+        return "Use Change Passwd for your own password."
+    if username.lower() == "admin":
+        return "The admin account is protected."
+    return None
+
+
+TEMP_PW_ALPHABET = "abcdefghijkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789"    # no 0/O or 1/l/I to misread
+
+
+@app.route("/admin/api/users/<int:user_id>/reset-password", methods=["POST"])
+@admin_required
+def api_reset_password(user_id):
+    """Give a customer who forgot their password a temporary one (shown once). They must choose their own at sign-in."""
+    db = get_db()
+    u = db.execute("SELECT id, username, name, pw_version FROM users WHERE id=?", (user_id,)).fetchone()
+    if not u:
+        return {"error": "Customer not found."}, 404
+    reason = reset_block_reason(u["id"], u["username"])
+    if reason:
+        return {"error": reason}, 409
+    temp = "".join(secrets.choice(TEMP_PW_ALPHABET) for _ in range(8))
+    db.execute("UPDATE users SET password_hash=?, must_change_password=1, pw_version=? WHERE id=?",
+               (generate_password_hash(temp, method="pbkdf2:sha256:600000"), u["pw_version"] + 1, u["id"]))
+    db.commit()       # every device they were signed in on is now signed out
+    return {"username": u["username"], "name": u["name"], "temp_password": temp}
+
+
 @app.route("/admin/api/users")
 @admin_required
 def api_users():
@@ -827,6 +878,7 @@ def api_users():
               "mobile": (r["mobile"] or "").strip(), "is_admin": bool(r["is_admin"]),
               "orders_total": r["orders_total"], "pending": r["pending"],
               "delete_block": delete_block_reason(r["id"], r["username"], r["pending"]),
+              "reset_block": reset_block_reason(r["id"], r["username"]),
               "joined": fmt_local(r["created_at"]).rsplit(",", 1)[0]}   # date only, Melbourne time
              for r in rows]
     return {"users": users, "total": len(users), "admins": sum(u["is_admin"] for u in users)}

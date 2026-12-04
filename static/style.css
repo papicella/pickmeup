@@ -389,3 +389,9 @@ input.invalid{border-color:#b3392b;background:#fdf1ef}
 .pause-note[hidden]{display:none}
 .ordering-paused .needs-ordering{opacity:.55}
 .pause-card .search-box{margin-top:8px}
+
+.reset-row{margin-top:10px;padding-top:10px;border-top:1px solid var(--latte)}
+.temp-box{background:#fff3cd;border:2px solid #e0a800;border-radius:12px;padding:12px 14px}
+.temp-pw{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:1.7rem;font-weight:700;letter-spacing:.12em;margin:6px 0;word-break:break-all;user-select:all}
+.temp-note{font-size:13px;margin:0 0 10px;color:#4a3a00}
+.pw-must{background:#fff3cd;border:1px solid #e0a800;border-radius:10px;padding:10px 12px;margin:0 0 12px;color:#4a3a00}
