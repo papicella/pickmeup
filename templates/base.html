@@ -10,6 +10,7 @@
 {%- elif name=='bell' %}<path d="M6 17V11a6 6 0 0 1 12 0v6l1.5 2h-15L6 17z"/><path d="M10 21a2 2 0 0 0 4 0"/>
 {%- elif name=='key' %}<circle cx="8" cy="15" r="4"/><path d="M11 12l9-9"/><path d="M16 7l3 3"/><path d="M14 9l2 2"/>
 {%- elif name=='bulb' %}<path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"/>
+{%- elif name=='install' %}<rect x="6" y="2.5" width="12" height="19" rx="2.5"/><path d="M12 8v6M9 11h6"/><path d="M10.5 19h3"/>
 {%- elif name=='chart' %}<path d="M4 20V4"/><path d="M4 20h16"/><path d="M8 16v-5M12 16V8M16 16v-3"/>
 {%- endif %}</svg>
 {%- endmacro %}
@@ -37,6 +38,7 @@
   <div class="today">{{ today }}</div>
   {% if g.user %}
   <div class="user">
+    <button id="installBtn" class="hdr-btn" type="button" aria-label="Add Prego Cafe to your Home Screen" title="Add to Home Screen" hidden>{{ icon('install') }}</button>
     {% if g.user['is_admin'] %}<button id="bellBtn" class="bell on" type="button" aria-label="Order alerts on/off" title="Order alerts">{{ icon('bell') }}<span class="dot"></span></button>{% endif %}
     <span class="uname">{{ g.user['username'] }}</span>
     <form method="post" action="{{ url_for('logout') }}"><button class="btn btn-small" type="submit">Logout</button></form>
@@ -130,6 +132,33 @@
 </script>
 {% if g.user %}<script src="{{ url_for('static', filename='ready_alerts.js') }}"></script>{% endif %}
 {% if g.user and g.user['is_admin'] %}<script src="{{ url_for('static', filename='push.js') }}"></script>{% endif %}
+{% if g.user %}
+<div id="installSheet" class="sheet" hidden>
+  <div class="sheet-card" role="dialog" aria-labelledby="installTitle">
+    <h2 id="installTitle">Add Prego Cafe to your Home Screen</h2>
+    <p class="muted">Do this once and you can order in one tap, like an app.</p>
+    <div id="insIos" hidden>
+      <h3>On an iPhone or iPad</h3>
+      <ol class="ins-steps">
+        <li>Open this site in <strong>Safari</strong>, then tap the <strong>Share</strong> button (a square with an arrow pointing up) at the bottom.</li>
+        <li>Scroll down and tap <strong>Add to Home Screen</strong>.</li>
+        <li>Tap <strong>Add</strong>. Prego Cafe now sits on your Home Screen &ndash; open it from there.</li>
+      </ol>
+    </div>
+    <div id="insAndroid" hidden>
+      <h3>On an Android phone</h3>
+      <ol class="ins-steps">
+        <li>Tap the <strong>menu</strong> button (three dots) at the top right of Chrome.</li>
+        <li>Tap <strong>Add to Home screen</strong> (or <strong>Install app</strong>).</li>
+        <li>Tap <strong>Add</strong>. Prego Cafe now sits on your Home screen.</li>
+      </ol>
+      <button class="btn" id="insInstall" type="button" hidden>Add to Home screen now</button>
+    </div>
+    <div class="sheet-btns"><button class="btn btn-ghost" id="insClose" type="button">Close</button></div>
+  </div>
+</div>
+<script src="{{ url_for('static', filename='install.js') }}"></script>
+{% endif %}
 {% if g.user and g.user['is_admin'] %}
 <div id="orderPopup" class="order-popup" role="alert" hidden>
   <div class="op-body"><strong id="opTitle">New order!</strong><div id="opText"></div></div>

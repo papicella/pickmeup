@@ -416,3 +416,12 @@ input.invalid{border-color:#b3392b;background:#fdf1ef}
 .sug-form textarea:focus{outline:2px solid var(--coffee);background:var(--white)}
 .push-card{margin:14px 0}.push-card h2{margin:0 0 6px}.push-card .alert-btns{margin-top:10px}
 .push-card .alert-btns{flex-wrap:wrap}
+
+/* ---- Header: add to Home Screen button ---- */
+.hdr-btn{background:none;border:0;color:#f2b84b;width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;padding:0;flex:none}
+.hdr-btn[hidden]{display:none}
+.hdr-btn .ico{width:24px;height:24px}
+.hdr-btn:active,.hdr-btn:hover{background:rgba(255,255,255,.12)}
+.ins-steps{margin:4px 0 12px;padding-left:22px;display:flex;flex-direction:column;gap:6px;font-size:15px}
+#installSheet h3{margin:12px 0 4px;font-size:1rem;color:var(--coffee)}
+#installSheet .muted{margin:0 0 4px}
