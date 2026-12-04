@@ -271,6 +271,33 @@ def login():
     return render_template("login.html")
 
 
+@app.route("/change-password", methods=["GET", "POST"])
+@login_required
+def change_password():
+    """A signed-in customer (or admin) changes their own password: must give the old one, and the new one must differ."""
+    if request.method == "POST":
+        old = request.form.get("old_password", "")
+        new = request.form.get("new_password", "")
+        confirm = request.form.get("confirm_password", "")
+        db = get_db()
+        row = db.execute("SELECT password_hash FROM users WHERE id=?", (g.user["id"],)).fetchone()
+        if not check_password_hash(row["password_hash"], old):
+            flash("Your current password is not right.", "error")
+        elif len(new) < 6:
+            flash("Your new password must be at least 6 characters.", "error")
+        elif new == old:
+            flash("Your new password must be different from your current password.", "error")
+        elif new != confirm:
+            flash("The two new passwords do not match.", "error")
+        else:
+            db.execute("UPDATE users SET password_hash=? WHERE id=?",
+                       (generate_password_hash(new, method="pbkdf2:sha256:600000"), g.user["id"]))
+            db.commit()
+            flash("Your password has been changed.", "success")
+            return redirect(url_for("change_password"))
+    return render_template("change_password.html", active="password")
+
+
 USERNAME_RE = re.compile(r"[A-Za-z0-9._-]{3,30}")
 TAKEN_MSG = "That username is already taken - please pick a different one."
 
