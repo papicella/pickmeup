@@ -196,6 +196,8 @@
   }
   yearSel.addEventListener('change', load); monthSel.addEventListener('change', load);
   var rt; window.addEventListener('resize', function () { clearTimeout(rt); rt = setTimeout(function () { if (last) render(last); }, 200); });
-  setInterval(load, 60000);
+  // no checking while the page is hidden or the phone is locked; it refreshes as soon as the page is shown again
+  setInterval(function () { if (!document.hidden) load(); }, 60000);
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) load(); });
   load();
 })();

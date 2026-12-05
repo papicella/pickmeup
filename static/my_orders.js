@@ -90,6 +90,6 @@
   document.getElementById('refreshNow').addEventListener('click', load);
   document.addEventListener('prego:order-ready', load);     // an order just turned Complete: update the list right away
   document.addEventListener('visibilitychange', function () { if (!document.hidden) load(); });
-  setInterval(load, REFRESH_MS);
+  setInterval(function () { if (!document.hidden) load(); }, REFRESH_MS);
   load();
 })();

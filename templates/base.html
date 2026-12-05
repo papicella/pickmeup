@@ -113,7 +113,7 @@
         return false;
       }
       document.addEventListener('visibilitychange', function () { if (!document.hidden) refresh(); });
-      setInterval(refresh, 20000);
+      setInterval(function () { if (!document.hidden) refresh(); }, 20000);
       paint();
       return { get paused() { return st.paused; }, get blocked() { return st.blocked; }, get message() { return st.message; },
                set: set, refresh: refresh, say: say, handle: handle };
@@ -268,7 +268,7 @@
   var tgl=document.getElementById('alertsToggle'); if(tgl) tgl.addEventListener('change',function(){ setEnabled(tgl.checked); });
   var bellEl=document.getElementById('bellBtn'); if(bellEl) bellEl.addEventListener('click',function(){ setEnabled(!isEnabled()); });
   document.addEventListener('visibilitychange',function(){ if(!document.hidden){ keepAwake(); poll(); } });
-  ui(); probe(); setInterval(poll,POLL_MS); poll();
+  ui(); probe(); setInterval(function(){ if(!document.hidden) poll(); },POLL_MS); poll();   // no checking while hidden / locked: push notifications cover that
 })();
 </script>
 {% endif %}

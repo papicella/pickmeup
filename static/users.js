@@ -98,6 +98,6 @@
   search.addEventListener('input', render);
   document.getElementById('refreshUsers').addEventListener('click', load);
   document.addEventListener('visibilitychange', function () { if (!document.hidden) load(); });
-  setInterval(load, 60000);
+  setInterval(function () { if (!document.hidden) load(); }, 60000);
   load();
 })();

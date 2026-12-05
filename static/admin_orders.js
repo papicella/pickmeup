@@ -119,6 +119,6 @@
   document.getElementById('refreshNow').addEventListener('click', load);
   document.addEventListener('prego:new-orders', function () { if (tab === 'new') load(); else load(); });
   document.addEventListener('visibilitychange', function () { if (!document.hidden) load(); });
-  setInterval(load, REFRESH_MS);
+  setInterval(function () { if (!document.hidden) load(); }, REFRESH_MS);   // nothing while hidden / locked (push covers that)
   load();
 })();
