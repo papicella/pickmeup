@@ -425,3 +425,6 @@ input.invalid{border-color:#b3392b;background:#fdf1ef}
 .ins-steps{margin:4px 0 12px;padding-left:22px;display:flex;flex-direction:column;gap:6px;font-size:15px}
 #installSheet h3{margin:12px 0 4px;font-size:1rem;color:var(--coffee)}
 #installSheet .muted{margin:0 0 4px}
+
+/* ---- Signed-out bar (page left open after the session ended) ---- */
+.signed-out-bar{position:fixed;left:0;right:0;bottom:0;z-index:70;background:#b3392b;color:#fff;text-align:center;font-weight:700;padding:16px 14px;padding-bottom:max(16px,env(safe-area-inset-bottom));text-decoration:none}

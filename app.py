@@ -178,6 +178,10 @@ def login_required(view):
     @wraps(view)
     def wrapped(*a, **kw):
         if not g.user:
+            if request.path.startswith(("/api/", "/admin/api/")):
+                # a background check from a page left open after the session ended: say so plainly, so the
+                # page can stop asking (a redirect to the login page just looked like a normal answer)
+                return {"error": "You have been signed out. Please sign in again.", "signed_out": True}, 401
             return redirect(url_for("login"))
         return view(*a, **kw)
     return wrapped
