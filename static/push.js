@@ -19,9 +19,20 @@
     for (var i = 0; i < raw.length; i++) out[i] = raw.charCodeAt(i);
     return out;
   }
-  function send(sub) { return api('POST', '/admin/api/push/subscribe', sub.toJSON()); }
+  function send(sub) {
+    return api('POST', '/admin/api/push/subscribe', sub.toJSON()).then(function (res) {
+      if (res.ok) { try { sessionStorage.setItem(SYNCED, sub.endpoint); } catch (e) {} }
+      return res;
+    });
+  }
+  var SYNCED = 'pregoPushSynced';   // the phone address the site already has, so pages do not keep re-sending it
 
-  if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js', { scope: '/' }).catch(function () {});
+  // register the background script only if it is not already registered (the browser re-checks it for updates itself)
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.getRegistration('/').then(function (reg) {
+      if (!reg) return navigator.serviceWorker.register('/sw.js', { scope: '/' });
+    }).catch(function () {});
+  }
   if (!supported) {
     if (!statusEl) return;
     if (ios && !standalone) {
@@ -84,6 +95,7 @@
     current().then(function (c) {
       if (!c.sub) return paint();
       var endpoint = c.sub.endpoint;
+      try { sessionStorage.removeItem(SYNCED); } catch (e) {}
       return api('POST', '/admin/api/push/unsubscribe', { endpoint: endpoint }).then(function () { return c.sub.unsubscribe(); }).then(paint);
     });
   }
@@ -92,9 +104,12 @@
   if (testBtn) testBtn.addEventListener('click', test);
   if (offBtn) offBtn.addEventListener('click', disable);
 
-  // On every admin page: if this phone is already set up, tell the site its current address (it can change).
+  // If this phone is already set up, tell the site its current address - once per app session, or when it changes.
   if (Notification.permission === 'granted') {
-    current().then(function (c) { if (c.sub) send(c.sub).catch(function () {}); }).catch(function () {});
+    current().then(function (c) {
+      var known = null; try { known = sessionStorage.getItem(SYNCED); } catch (e) {}
+      if (c.sub && known !== c.sub.endpoint) send(c.sub).catch(function () {});
+    }).catch(function () {});
   }
   paint();
 })();
