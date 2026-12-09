@@ -29,6 +29,43 @@ DB_PATH = os.path.join(DATA_DIR, "prego.db")
 KEY_PATH = os.path.join(DATA_DIR, "secret.key")
 os.makedirs(DATA_DIR, exist_ok=True)
 
+# ---------------------------------------------------------------------------
+# Which shop this is. Everything shop-specific that is not code (name, logo, welcome text, footer) lives in
+# shops/<SHOP>.json, and the shop's images in static/<static_dir>/. A new shop = a new settings file, a new
+# image folder and SHOP=<name> when deploying; no code changes.
+# ---------------------------------------------------------------------------
+SHOP = os.environ.get("SHOP", "pregocafe").strip()
+
+
+def load_shop(name):
+    """Read and check shops/<name>.json; stop with a clear message if it is wrong (never run as the wrong shop)."""
+    if not re.fullmatch(r"[a-z0-9_-]{1,40}", name):
+        raise SystemExit(f"SHOP={name!r} is not a valid shop name (lower-case letters, numbers, - and _ only).")
+    path = os.path.join(BASE_DIR, "shops", f"{name}.json")
+    try:
+        with open(path, encoding="utf-8") as f:
+            s = json.load(f)
+    except FileNotFoundError:
+        raise SystemExit(f"No settings file for shop {name!r}: expected {path}")
+    except ValueError as e:
+        raise SystemExit(f"The settings file {path} is not valid JSON: {e}")
+    missing = [k for k in ("name", "full_name", "static_dir", "logo", "welcome", "footer") if k not in s]
+    for k, parts in (("welcome", ("greeting", "title", "question")), ("footer", ("address_lines", "phone"))):
+        missing += [f"{k}.{p}" for p in parts if p not in (s.get(k) or {})]
+    if missing:
+        raise SystemExit(f"The settings file {path} is missing: {', '.join(missing)}")
+    if not re.fullmatch(r"[A-Za-z0-9_-]{1,40}", s["static_dir"]) or not re.fullmatch(r"[A-Za-z0-9._-]{1,80}", s["logo"]):
+        raise SystemExit(f"{path}: static_dir / logo may only use letters, numbers, . - and _")
+    if not os.path.isfile(os.path.join(BASE_DIR, "static", s["static_dir"], s["logo"])):
+        raise SystemExit(f"{path}: the logo static/{s['static_dir']}/{s['logo']} does not exist")
+    s["logo_file"] = f"{s['static_dir']}/{s['logo']}"                         # as url_for('static', filename=...) wants it
+    s["footer"]["phone_tel"] = re.sub(r"[^+\d]", "", s["footer"]["phone"])   # +61456444211 for the tap-to-call link
+    s["key"] = name
+    return s
+
+
+SHOP_SETTINGS = load_shop(SHOP)
+
 
 def load_secret_key():
     """Session signing key. In the cloud it comes from the SECRET_KEY environment variable
@@ -250,6 +287,11 @@ app.jinja_env.filters["localdt"] = fmt_local
 
 def ordinal(n):
     return "%d%s" % (n, "th" if 11 <= n % 100 <= 13 else {1: "st", 2: "nd", 3: "rd"}.get(n % 10, "th"))
+
+
+@app.context_processor
+def inject_shop():
+    return {"shop": SHOP_SETTINGS}
 
 
 @app.context_processor
@@ -1574,7 +1616,7 @@ def announce_database():
     with sqlite3.connect(DB_PATH) as db:
         users = db.execute("SELECT COUNT(*) FROM users").fetchone()[0]
         orders = db.execute("SELECT COUNT(*) FROM orders").fetchone()[0]
-    print(f"[prego] database: {DB_PATH} ({users} users, {orders} orders)", flush=True)
+    print(f"[prego] shop: {SHOP} | database: {DB_PATH} ({users} users, {orders} orders)", flush=True)
     # /app/data is where the live container keeps its database; the default is this folder's data/.
     # Anything else (usually a leftover PREGO_DATA_DIR from testing) means this is NOT your real data.
     if DATA_DIR not in (os.path.join(BASE_DIR, "data"), "/app/data"):

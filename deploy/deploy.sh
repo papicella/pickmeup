@@ -13,6 +13,7 @@ trap 'rc=$?; echo; echo "!! deploy.sh stopped at line $LINENO (exit code $rc). N
 PROJECT_ID="${PROJECT_ID:-my-project-for-pas}"
 REGION="${REGION:-australia-southeast2}"            # Melbourne
 SERVICE="${SERVICE:-prego-cafe}"
+SHOP="${SHOP:-pregocafe}"                            # which shops/<name>.json settings file to use (name, logo, welcome, footer)
 BUCKET="${BUCKET:-${PROJECT_ID}-prego-data}"        # holds the database copy (Litestream)
 SA_NAME="prego-cafe-run"
 SA_EMAIL="${SA_NAME}@${PROJECT_ID}.iam.gserviceaccount.com"
@@ -28,6 +29,7 @@ echo "About to deploy Prego Cafe"
 echo "  Google project : $PROJECT_ID"
 echo "  Region         : $REGION"
 echo "  Service name   : $SERVICE"
+echo "  Shop settings  : shops/${SHOP}.json"
 echo "  Data bucket    : gs://$BUCKET"
 echo "  Signed in as   : $ACCOUNT"
 if [ "${1:-}" != "--yes" ]; then
@@ -117,7 +119,7 @@ g run deploy "$SERVICE" --source . --region "$REGION" \
   --service-account "$SA_EMAIL" --allow-unauthenticated \
   --min-instances 0 --max-instances 1 --no-cpu-throttling --cpu-boost \
   --cpu 1 --memory 512Mi --timeout 300 \
-  --set-env-vars "COOKIE_SECURE=1,REPLICA_URL=gcs://${BUCKET}/prego" \
+  --set-env-vars "COOKIE_SECURE=1,REPLICA_URL=gcs://${BUCKET}/prego,SHOP=${SHOP}" \
   --set-secrets "SECRET_KEY=${KEY_SECRET}:latest,ADMIN_PASSWORD=${ADMIN_SECRET}:latest" \
   --quiet
 

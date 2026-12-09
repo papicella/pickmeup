@@ -1,7 +1,6 @@
 <footer class="site-footer">
   <address>
-    25&ndash;31 Plenty Road<br>
-    Bundoora VIC 3083<br>
-    <a href="tel:+61456444211">+61 456 444 211</a>
+    {% for line in shop.footer.address_lines %}{{ line }}<br>
+    {% endfor %}<a href="tel:{{ shop.footer.phone_tel }}">{{ shop.footer.phone }}</a>
   </address>
 </footer>

@@ -64,6 +64,23 @@ script is missing or fails. You can also run the backup by itself any time befor
 
 `deploy/undeploy.sh` removes the service (it has a safety lock).
 
+## Adding another shop
+
+Everything that is specific to one shop and is not code lives in a settings file and an image folder:
+
+- `shops/<shop>.json` - the shop's name, the welcome text on the home page, and the footer (address and phone).
+  Copy `shops/pregocafe.json` and change the values.
+- `static/<static_dir>/` - the shop's images. The settings file names the folder (`static_dir`) and the
+  logo file (`logo`).
+
+Choose the shop with the `SHOP` setting: `SHOP=<shop> deploy/deploy.sh` (default `pregocafe`). The app checks the
+settings file when it starts and refuses to run, with a clear message, if it is missing or incomplete. The start-up
+line shows which shop it is running (`[prego] shop: ...`).
+
+Not yet in the settings file (still written into the code): the app name in page titles and the Home Screen
+manifest, the Home Screen icons in `static/icons/`, the drink menu in `menu.py`, and the Melbourne time zone.
+A new shop also needs its own Google Cloud project (or a different `SERVICE`, `BUCKET` and secret names).
+
 ## Notes
 
 - Database timestamps are UTC; everything shown to people is Melbourne time.

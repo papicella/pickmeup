@@ -34,7 +34,7 @@
   {% if g.user %}
   <button class="menu-btn" id="menuBtn" aria-label="Menu" aria-expanded="false">&#9776;</button>
   {% endif %}
-  <img class="logo" src="{{ url_for('static', filename='pregocafe/prego-cafe-header.png') }}" alt="Prego Espresso Bar">
+  <img class="logo" src="{{ url_for('static', filename=shop.logo_file) }}" alt="{{ shop.full_name }}">
   <div class="today">{{ today }}</div>
   {% if g.user %}
   <div class="user">

@@ -3,9 +3,9 @@
 {% block body %}
 <section class="welcome">
   <div class="welcome-ico">{{ icon('cup') }}</div>
-  <p class="hi">Hi {{ g.user['name'].split()[0] }}, welcome to</p>
-  <h1>Prego Cafe Order Page</h1>
-  <p class="ask">What are we having today?</p>
+  <p class="hi">{{ shop.welcome.greeting|replace('{first_name}', g.user['name'].split()[0]) }}</p>
+  <h1>{{ shop.welcome.title }}</h1>
+  <p class="ask">{{ shop.welcome.question }}</p>
   <div class="welcome-actions">
     <a class="btn" href="{{ url_for('place_order') }}">Start an order</a>
     <a class="btn btn-alt" href="{{ url_for('favorites') }}">&#9829; My Favourites</a>

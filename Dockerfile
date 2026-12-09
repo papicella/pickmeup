@@ -12,6 +12,7 @@ RUN pip install --no-cache-dir -r requirements.txt
 COPY --from=litestream /usr/local/bin/litestream /usr/local/bin/litestream
 COPY app.py menu.py ./
 COPY templates ./templates
+COPY shops ./shops
 COPY static ./static
 COPY deploy/container-start.sh /app/container-start.sh
 RUN chmod +x /app/container-start.sh && mkdir -p /app/data
