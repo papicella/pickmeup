@@ -98,11 +98,11 @@ for s in "$KEY_SECRET" "$ADMIN_SECRET"; do
 done
 
 echo "==> Backing up the live database first"
-# Every deploy to an EXISTING site takes a backup first (scripts/backup-db.sh keeps one copy, backups/latest).
+# Every deploy to an EXISTING site takes a backup first (deploy/backup-db.sh keeps one copy, backups/latest).
 # If the backup fails, set -e stops the deploy here, before anything changes. A brand-new site has nothing to back up.
 if g run services describe "$SERVICE" --region "$REGION" >/dev/null 2>&1; then
-  [ -x scripts/backup-db.sh ] || { echo "scripts/backup-db.sh is missing, so I will not deploy without a backup." >&2; exit 1; }
-  PROJECT_ID="$PROJECT_ID" BUCKET="$BUCKET" scripts/backup-db.sh
+  [ -x deploy/backup-db.sh ] || { echo "deploy/backup-db.sh is missing or not executable, so I will not deploy without a backup." >&2; exit 1; }
+  PROJECT_ID="$PROJECT_ID" BUCKET="$BUCKET" deploy/backup-db.sh
 else
   echo "    first deploy - no live database yet, nothing to back up"
 fi

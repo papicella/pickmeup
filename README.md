@@ -1,2 +1,71 @@
 # pickmeup
-Preg Cafe Order taking Web Page
+
+Order-taking web app for **Prego Espresso Bar** (the customer-facing name is *Prego Cafe*).
+Customers register at the store, build their drinks on their phone and place orders; staff see
+orders arrive, get alerted, and mark them done.
+
+Mobile-first, installable to the phone's Home Screen.
+
+## What it does
+
+**Customers**
+- Register and sign in, change their own password.
+- Build a drink (size, milk, sugar, flavour, extras), place an order, re-order past orders.
+- Favourites, including one marked "my usual" with a one-tap order button on the welcome page.
+- See their orders and get an "your order is ready" notice.
+- Suggestion Box (200 characters, 5 a day); staff mark each Implemented or Rejected.
+
+**Staff (admin accounts)**
+- Live order list with mark-as-done, an on-screen pop-up and chime, and **phone push
+  notifications** (work when the phone is locked; Android, and iPhone from the Home Screen icon).
+- Pause ordering (with a message customers see), customers list with temporary-password reset,
+  analytics, a QR-code poster for the shop.
+
+**Safety**
+- Passwords are hashed (PBKDF2), minimum 8 characters, common passwords refused.
+- Too many wrong passwords from one address blocks it for 15 minutes.
+- One customer can have 3 orders waiting and 10 an hour (staff are exempt).
+- Browser safety headers, HTTPS-only cookies, admin pages require an admin.
+
+## How it is built
+
+- Python / Flask, a single SQLite database, plain JavaScript (no build step).
+- Runs on Google Cloud Run (one instance, scales to zero). Litestream copies the database to a
+  Cloud Storage bucket continuously and restores it on start-up, so orders and users survive
+  restarts and deploys.
+- Phone notifications use Web Push (free, no SMS service). The signing key is created on first use
+  and stored in the database's `settings` table.
+
+## Run it on your computer
+
+```
+python3 -m venv .venv
+.venv/bin/pip install -r requirements.txt
+.venv/bin/python app.py          # http://localhost:8006
+```
+
+The database and session key live in `data/` (not in git). To get a first admin account, start the app
+once with `ADMIN_PASSWORD=<something>` set; it creates the user `admin` if there is none yet.
+
+Do not leave `PREGO_DATA_DIR` set in your shell. It points the app at a different database. On start-up
+the app prints which database it is using (`[prego] database: ... (N users, N orders)`) and warns loudly
+if the folder is not the standard one.
+
+## Deploy
+
+```
+deploy/deploy.sh
+```
+
+Needs the `gcloud` command-line tool, signed in. It is safe to run again: it updates the existing service
+and keeps the data. It first takes a backup of the live database copy by running
+`deploy/backup-db.sh` (one copy, kept in the bucket as `backups/latest`) and refuses to deploy if that
+script is missing or fails. You can also run the backup by itself any time before a risky change.
+
+`deploy/undeploy.sh` removes the service (it has a safety lock).
+
+## Notes
+
+- Database timestamps are UTC; everything shown to people is Melbourne time.
+- Cloud Run logs are in UTC (Melbourne is UTC+11 in summer).
+- Single writer: the service is limited to one instance because SQLite has one writer.
