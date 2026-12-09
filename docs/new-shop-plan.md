@@ -15,7 +15,9 @@ Prego keeps its current project and names and must keep working unchanged.
    and there is no admin screen to edit the menu. Plan: move the starting menu into `shops/<shop>.menu.json`
    (categories, products, sizes, milk types/amounts, flavours, sugar, prices if any) and have `seed_menu` read the
    file for the chosen `SHOP`. A shop with a different menu then only needs its own menu file. Keep Prego's menu
-   as `shops/pregocafe.menu.json` so Prego's behaviour is identical. Seeding only runs on an empty database, so
+   as `shops/pregocafe.menu.json` so Prego's behaviour is identical.
+     (`shops/pregocafe.menu.json` already exists as a reference snapshot of Prego's menu, not used by the app yet;
+     copy it as the template for a new shop.) Seeding only runs on an empty database, so
    it never touches a live menu.
    - Menu changes later on a live shop: edit the tables (or add a small admin screen if it becomes a regular need).
 2. **Colours** (`theme_color`, `background_color`, brand colours in `static/style.css`): move into the shop file.

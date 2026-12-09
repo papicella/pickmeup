@@ -1,0 +1,365 @@
+{
+  "_about": "Reference menu for shops/pregocafe.json (SHOP=pregocafe). NOT USED by the app yet: today a new empty database is seeded from menu.py. When shop menus become files, a new shop copies this file and changes it; it is only read on first start with an empty database. Exported from the local menu on 2026-12-09.",
+  "sizes": [
+    {
+      "code": "S",
+      "name": "Small"
+    },
+    {
+      "code": "M",
+      "name": "Medium"
+    },
+    {
+      "code": "L",
+      "name": "Large"
+    },
+    {
+      "code": "R",
+      "name": "Regular"
+    }
+  ],
+  "milk_types": [
+    "Cow's Milk (Full)",
+    "Cow's Milk (Low Fat)",
+    "Almond milk",
+    "Soy milk",
+    "Oat milk",
+    "Lactose free milk"
+  ],
+  "milk_amounts": [
+    "Standard",
+    "1/2 milk",
+    "3/4 milk",
+    "Full cup of milk"
+  ],
+  "flavours": [
+    "None",
+    "Vanilla",
+    "Hazelnut",
+    "Caramel"
+  ],
+  "sugars": [
+    "No sugar",
+    "1/2 sugar",
+    "1 sugar",
+    "2 sugars",
+    "3 sugars",
+    "4 sugars",
+    "5 sugars",
+    "6 sugars"
+  ],
+  "categories": [
+    {
+      "name": "Espresso & Coffee",
+      "products": [
+        {
+          "name": "Latte",
+          "milk": "required",
+          "milk_amount": true,
+          "sugar": true,
+          "flavour": true,
+          "sizes": [
+            "S",
+            "M",
+            "L"
+          ],
+          "default_size": "S",
+          "extras": [
+            "Extra hot",
+            "Extra shot",
+            "Weak"
+          ]
+        },
+        {
+          "name": "Cappuccino",
+          "milk": "required",
+          "milk_amount": true,
+          "sugar": true,
+          "flavour": true,
+          "sizes": [
+            "S",
+            "M",
+            "L"
+          ],
+          "default_size": "S",
+          "extras": [
+            "Extra hot",
+            "Extra shot",
+            "Weak"
+          ]
+        },
+        {
+          "name": "Flat White",
+          "milk": "required",
+          "milk_amount": true,
+          "sugar": true,
+          "flavour": true,
+          "sizes": [
+            "S",
+            "M",
+            "L"
+          ],
+          "default_size": "S",
+          "extras": [
+            "Extra hot",
+            "Extra shot",
+            "Weak"
+          ]
+        },
+        {
+          "name": "Iced Mocha",
+          "milk": "required",
+          "milk_amount": true,
+          "sugar": true,
+          "flavour": true,
+          "sizes": [
+            "S",
+            "M",
+            "L"
+          ],
+          "default_size": "S",
+          "extras": [
+            "Extra shot",
+            "Weak"
+          ]
+        },
+        {
+          "name": "Macchiato",
+          "milk": "optional",
+          "milk_amount": false,
+          "sugar": true,
+          "flavour": true,
+          "sizes": [
+            "R"
+          ],
+          "default_size": "R",
+          "extras": [
+            "Extra hot",
+            "Extra shot",
+            "Weak"
+          ]
+        },
+        {
+          "name": "Hot Chocolate",
+          "milk": "required",
+          "milk_amount": true,
+          "sugar": true,
+          "flavour": true,
+          "sizes": [
+            "S",
+            "M",
+            "L"
+          ],
+          "default_size": "S",
+          "extras": [
+            "Extra hot"
+          ]
+        },
+        {
+          "name": "Chai Latte",
+          "milk": "required",
+          "milk_amount": true,
+          "sugar": true,
+          "flavour": true,
+          "sizes": [
+            "S",
+            "M",
+            "L"
+          ],
+          "default_size": "S",
+          "extras": [
+            "Extra hot"
+          ]
+        },
+        {
+          "name": "Short black",
+          "milk": "none",
+          "milk_amount": false,
+          "sugar": true,
+          "flavour": true,
+          "sizes": [
+            "R"
+          ],
+          "default_size": "R",
+          "extras": [
+            "Extra hot",
+            "Extra shot",
+            "Weak"
+          ]
+        },
+        {
+          "name": "Long black",
+          "milk": "none",
+          "milk_amount": false,
+          "sugar": true,
+          "flavour": true,
+          "sizes": [
+            "S",
+            "M",
+            "L"
+          ],
+          "default_size": "S",
+          "extras": [
+            "Extra hot",
+            "Extra shot",
+            "Weak"
+          ]
+        },
+        {
+          "name": "Double espresso",
+          "milk": "none",
+          "milk_amount": false,
+          "sugar": true,
+          "flavour": true,
+          "sizes": [
+            "R"
+          ],
+          "default_size": "R",
+          "extras": [
+            "Extra hot",
+            "Extra shot",
+            "Weak"
+          ]
+        },
+        {
+          "name": "Majic",
+          "milk": "required",
+          "milk_amount": false,
+          "sugar": true,
+          "flavour": true,
+          "sizes": [
+            "R"
+          ],
+          "default_size": "R",
+          "extras": [
+            "Extra hot",
+            "Extra shot",
+            "Weak"
+          ]
+        },
+        {
+          "name": "Long macchiato",
+          "milk": "optional",
+          "milk_amount": false,
+          "sugar": true,
+          "flavour": true,
+          "sizes": [
+            "R"
+          ],
+          "default_size": "R",
+          "extras": [
+            "Extra hot",
+            "Extra shot",
+            "Weak"
+          ]
+        },
+        {
+          "name": "Short macchiato",
+          "milk": "optional",
+          "milk_amount": false,
+          "sugar": true,
+          "flavour": true,
+          "sizes": [
+            "R"
+          ],
+          "default_size": "R",
+          "extras": [
+            "Extra hot",
+            "Extra shot",
+            "Weak"
+          ]
+        },
+        {
+          "name": "Iced Coffee",
+          "milk": "required",
+          "milk_amount": true,
+          "sugar": true,
+          "flavour": true,
+          "sizes": [
+            "S",
+            "M",
+            "L"
+          ],
+          "default_size": "S",
+          "extras": [
+            "Extra shot",
+            "Weak"
+          ]
+        },
+        {
+          "name": "Iced Chocolate",
+          "milk": "required",
+          "milk_amount": true,
+          "sugar": true,
+          "flavour": true,
+          "sizes": [
+            "S",
+            "M",
+            "L"
+          ],
+          "default_size": "S",
+          "extras": []
+        },
+        {
+          "name": "Iced Chai",
+          "milk": "required",
+          "milk_amount": true,
+          "sugar": true,
+          "flavour": true,
+          "sizes": [
+            "S",
+            "M",
+            "L"
+          ],
+          "default_size": "S",
+          "extras": []
+        },
+        {
+          "name": "Iced Chai Vanilla",
+          "milk": "required",
+          "milk_amount": true,
+          "sugar": true,
+          "flavour": false,
+          "sizes": [
+            "S",
+            "M",
+            "L"
+          ],
+          "default_size": "S",
+          "extras": []
+        },
+        {
+          "name": "Iced Dirty Chai",
+          "milk": "required",
+          "milk_amount": true,
+          "sugar": true,
+          "flavour": true,
+          "sizes": [
+            "S",
+            "M",
+            "L"
+          ],
+          "default_size": "S",
+          "extras": [
+            "Extra shot",
+            "Weak"
+          ]
+        },
+        {
+          "name": "Iced Matcha",
+          "milk": "required",
+          "milk_amount": true,
+          "sugar": true,
+          "flavour": true,
+          "sizes": [
+            "S",
+            "M",
+            "L"
+          ],
+          "default_size": "S",
+          "extras": []
+        }
+      ]
+    }
+  ]
+}
