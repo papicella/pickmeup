@@ -178,6 +178,7 @@
   var ON='pregoAlertsOn', ACK='pregoAcked', POLL_MS=15000, TITLE=document.title;
   var snd=null, soundOK=false, repeat=null, flashT=null, shown=[], wl=null, CHIMES=3, chimesLeft=0;   // chime 3 times per new order, then stay silent
   var acked=[]; try{ acked=JSON.parse(localStorage.getItem(ACK)||'[]'); }catch(e){}
+  var chimed=[]; try{ chimed=JSON.parse(sessionStorage.getItem('pregoChimed')||'[]'); }catch(e){}   // orders already chimed for, kept across page changes
   function saveAcked(){ try{ localStorage.setItem(ACK,JSON.stringify(acked.slice(-300))); }catch(e){} }
   function setOn(){ try{ localStorage.setItem(ON,'1'); }catch(e){} }
 
@@ -233,7 +234,7 @@
   function keepAwake(){ try{ if(!navigator.wakeLock||document.hidden||wl) return;
     navigator.wakeLock.request('screen').then(function(l){ wl=l; l.addEventListener('release',function(){ wl=null; }); }).catch(function(){}); }catch(e){} }
 
-  function showPopup(orders, isNew){
+  function showPopup(orders, isNew, loud){
     var p=document.getElementById('orderPopup');
     document.getElementById('opTitle').textContent= orders.length>1 ? orders.length+' new orders!' : 'New order!';
     var list=orders.slice(0,3), more=orders.length-list.length;   // keep the pop-up small on phones
@@ -241,7 +242,7 @@
       return '#'+o.id+' – '+o.name+' ('+o.mobile+') at '+o.placed_at+(o.items?': '+o.items:'')+(o.comments?'\nNote: '+o.comments:''); }).join('\n\n')
       +(more>0?'\n\n…and '+more+' more – tap View':'');
     p.hidden=false;
-    if(isNew){ chime(); chimesLeft=CHIMES-1; document.dispatchEvent(new CustomEvent('prego:new-orders')); }
+    if(isNew){ if(loud){ chime(); chimesLeft=CHIMES-1; } document.dispatchEvent(new CustomEvent('prego:new-orders')); }
     if(!repeat) repeat=setInterval(function(){ if(chimesLeft>0){ chimesLeft--; chime(); } },5000);   // the pop-up stays until Got it, but only chimes a few times
     if(!flashT){ var on=false; flashT=setInterval(function(){ on=!on; document.title= on ? '** NEW ORDER **' : TITLE; },900); }
   }
@@ -257,7 +258,9 @@
       if(!fresh.length){ if(shown.length) hidePopup(); return; }
       var ids=fresh.map(function(o){return o.id;});
       var isNew=ids.some(function(id){ return shown.indexOf(id)<0; });
-      shown=ids; showPopup(fresh,isNew); }).catch(function(){}); }
+      var loud=ids.some(function(id){ return chimed.indexOf(id)<0; });   // chime only for orders not yet chimed for
+      if(loud){ ids.forEach(function(id){ if(chimed.indexOf(id)<0) chimed.push(id); }); try{ sessionStorage.setItem('pregoChimed',JSON.stringify(chimed.slice(-300))); }catch(e){} }
+      shown=ids; showPopup(fresh,isNew,loud); }).catch(function(){}); }
 
   // Browsers only allow sound after a tap, and forget that on each page load.
   function onTap(){ if(soundOK) return; if(shown.length){ play().then(function(ok){ if(ok){ setOn(); keepAwake(); } }); } else { quietUnlock(); } }
