@@ -11,6 +11,10 @@
     "question": "What are we having today?",
     "note": "Pay at pick up only"
   },
+  "reminders": {
+    "time": "08:00",
+    "days": ["Mon", "Tue", "Wed", "Thu", "Fri"]
+  },
   "footer": {
     "address_lines": [
       "25\u201331 Plenty Road",

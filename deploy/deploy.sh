@@ -19,6 +19,7 @@ SA_NAME="prego-cafe-run"
 SA_EMAIL="${SA_NAME}@${PROJECT_ID}.iam.gserviceaccount.com"
 KEY_SECRET="prego-secret-key"                       # session signing key
 ADMIN_SECRET="prego-admin-password"                 # password for the 'admin' account
+REMINDER_SECRET="prego-reminder-token"              # shared secret between Cloud Scheduler and the morning-reminder address
 
 cd "$(dirname "$0")/.."
 command -v gcloud >/dev/null || { echo "gcloud is not installed. See https://cloud.google.com/sdk/docs/install"; exit 1; }
@@ -89,12 +90,15 @@ random_password() {
 if ! g secrets describe "$KEY_SECRET" >/dev/null 2>&1; then
   random_hex | g secrets create "$KEY_SECRET" --replication-policy=automatic --data-file=-
 fi
+if ! g secrets describe "$REMINDER_SECRET" >/dev/null 2>&1; then
+  random_hex | g secrets create "$REMINDER_SECRET" --replication-policy=automatic --data-file=-
+fi
 NEW_ADMIN_PASSWORD=""
 if ! g secrets describe "$ADMIN_SECRET" >/dev/null 2>&1; then
   NEW_ADMIN_PASSWORD="$(random_password)"
   printf %s "$NEW_ADMIN_PASSWORD" | g secrets create "$ADMIN_SECRET" --replication-policy=automatic --data-file=-
 fi
-for s in "$KEY_SECRET" "$ADMIN_SECRET"; do
+for s in "$KEY_SECRET" "$ADMIN_SECRET" "$REMINDER_SECRET"; do
   g secrets add-iam-policy-binding "$s" --member "serviceAccount:$SA_EMAIL" \
     --role roles/secretmanager.secretAccessor >/dev/null
 done
@@ -120,7 +124,7 @@ g run deploy "$SERVICE" --source . --region "$REGION" \
   --min-instances 0 --max-instances 1 --no-cpu-throttling --cpu-boost \
   --cpu 1 --memory 512Mi --timeout 300 \
   --set-env-vars "COOKIE_SECURE=1,REPLICA_URL=gcs://${BUCKET}/prego,SHOP=${SHOP}" \
-  --set-secrets "SECRET_KEY=${KEY_SECRET}:latest,ADMIN_PASSWORD=${ADMIN_SECRET}:latest" \
+  --set-secrets "SECRET_KEY=${KEY_SECRET}:latest,ADMIN_PASSWORD=${ADMIN_SECRET}:latest,REMINDER_TOKEN=${REMINDER_SECRET}:latest" \
   --quiet
 
 URL="$(g run services describe "$SERVICE" --region "$REGION" --format='value(status.url)')"

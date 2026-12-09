@@ -2,6 +2,8 @@
 {% block title %}Alerts - {{ shop.name }}{% endblock %}
 {% block body %}
 <h1>Alerts</h1>
+{% if not g.user['is_admin'] %}{% include '_reminders_card.html' %}{% endif %}
+{% if g.user['is_admin'] %}
 <div class="card alerts">
   <label class="done-switch alert-toggle"><span class="done-label" id="alertToggleLabel">Alerts are ON</span><input type="checkbox" class="sw-input" id="alertsToggle" checked><span class="sw-track"></span></label>
   <div>
@@ -23,6 +25,7 @@
     <button class="btn btn-small btn-ghost" id="pushOff" type="button" hidden>Turn off on this phone</button>
   </div>
 </div>
+{% include '_reminders_card.html' %}
 <div class="card help">
   <h2>How order alerts work</h2>
   <ul>
@@ -49,4 +52,6 @@
     <div class="tab-chip" aria-hidden="true">** NEW ORDER **</div>
     <div class="ex-note">The tab title flashes so you notice it even if you are on another tab.</div></div>
 </div>
+{% endif %}
+<script src="{{ url_for('static', filename='reminders.js') }}"></script>
 {% endblock %}

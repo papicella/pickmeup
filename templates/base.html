@@ -64,8 +64,8 @@
     <a href="{{ url_for('admin') }}" class="{{ 'active' if active=='admin' }}">{{ icon('shield') }}<span>Admin</span></a>
     {% endif %}
     <a href="{{ url_for('analytics') }}" class="{{ 'active' if active=='analytics' }}">{{ icon('chart') }}<span>Analytics</span></a>
-    {% if g.user['is_admin'] %}
     <a href="{{ url_for('alerts') }}" class="{{ 'active' if active=='alerts' }}">{{ icon('bell') }}<span>Alerts</span></a>
+    {% if g.user['is_admin'] %}
     <a href="{{ url_for('users_page') }}" class="{{ 'active' if active=='customers' }}">{{ icon('users') }}<span>Customers</span></a>
     <a href="{{ url_for('poster') }}" class="{{ 'active' if active=='poster' }}">{{ icon('qr') }}<span>QR Poster</span></a>
     {% endif %}

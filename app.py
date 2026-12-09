@@ -37,6 +37,31 @@ os.makedirs(DATA_DIR, exist_ok=True)
 SHOP = os.environ.get("SHOP", "pregocafe").strip()
 
 
+WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
+WEEKDAY_NAMES = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"]
+
+
+def load_reminder_settings(path, r):
+    """Optional "reminders" block in the shop file: {"time": "08:00", "days": ["Mon", ...]} (Melbourne time)."""
+    r = r if isinstance(r, dict) else {}
+    t = r.get("time", "08:00")
+    if not isinstance(t, str) or not re.fullmatch(r"([01]\d|2[0-3]):[0-5]\d", t):
+        raise SystemExit(f"{path}: reminders.time must look like 08:00 (24-hour clock, Melbourne time)")
+    days = r.get("days", ["Mon", "Tue", "Wed", "Thu", "Fri"])
+    if not isinstance(days, list) or not days or any(d not in WEEKDAYS for d in days):
+        raise SystemExit(f"{path}: reminders.days must be a list of {', '.join(WEEKDAYS)}")
+    idx = sorted({WEEKDAYS.index(d) for d in days})
+    hh, mm = int(t[:2]), int(t[3:])
+    if idx == [0, 1, 2, 3, 4]:
+        text = "on weekdays"
+    elif len(idx) == 7:
+        text = "every day"
+    else:
+        text = "on " + ", ".join(WEEKDAY_NAMES[i] + "s" for i in idx)
+    return {"time": t, "hour": hh, "minute": mm, "weekdays": idx, "days_text": text,
+            "time_text": f"{hh % 12 or 12}:{mm:02d} {'am' if hh < 12 else 'pm'}"}
+
+
 def load_shop(name):
     """Read and check shops/<name>.json; stop with a clear message if it is wrong (never run as the wrong shop)."""
     if not re.fullmatch(r"[a-z0-9_-]{1,40}", name):
@@ -61,6 +86,7 @@ def load_shop(name):
     for icon in ("icon-192.png", "icon-512.png", "apple-touch-icon.png"):    # the Home Screen / notification icons
         if not os.path.isfile(os.path.join(BASE_DIR, "static", s["static_dir"], "icons", icon)):
             raise SystemExit(f"{path}: the icon static/{s['static_dir']}/icons/{icon} does not exist")
+    s["reminders"] = load_reminder_settings(path, s.get("reminders"))
     s["icons_dir"] = f"{s['static_dir']}/icons"
     s["logo_file"] = f"{s['static_dir']}/{s['logo']}"                         # as url_for('static', filename=...) wants it
     s["footer"]["phone_tel"] = re.sub(r"[^+\d]", "", s["footer"]["phone"])   # +61456444211 for the tap-to-call link
@@ -197,6 +223,10 @@ def init_db():
             db.execute("ALTER TABLE users ADD COLUMN must_change_password INTEGER NOT NULL DEFAULT 0")
         if "pw_version" not in ucols:             # bumped on every password change/reset; signs out other devices
             db.execute("ALTER TABLE users ADD COLUMN pw_version INTEGER NOT NULL DEFAULT 0")
+        if "reminder_on" not in ucols:            # customer morning reminder: OFF until the customer turns it on
+            db.execute("ALTER TABLE users ADD COLUMN reminder_on INTEGER NOT NULL DEFAULT 0")
+        if "reminder_last" not in ucols:          # Melbourne date of the last reminder sent (never twice a day)
+            db.execute("ALTER TABLE users ADD COLUMN reminder_last TEXT")
         if "comments" not in cols:   # free-text note the customer adds when ordering
             db.execute("ALTER TABLE orders ADD COLUMN comments TEXT NOT NULL DEFAULT ''")
         if "completed_by" not in cols:
@@ -1103,7 +1133,7 @@ def api_delete_user(user_id):
 
 
 @app.route("/alerts")
-@admin_required
+@login_required
 def alerts():
     return render_template("alerts.html", active="alerts")
 
@@ -1189,8 +1219,9 @@ def service_worker():
     return resp
 
 
-@app.route("/admin/api/push/key")
-@admin_required
+@app.route("/api/push/key")
+@app.route("/admin/api/push/key")          # old address, kept for pages still open from before
+@login_required
 def api_push_key():
     db = get_db()
     n = db.execute("SELECT COUNT(*) FROM push_subscriptions WHERE user_id=?", (g.user["id"],)).fetchone()[0]
@@ -1211,8 +1242,9 @@ def push_endpoint_problem(endpoint):
         return None
 
 
+@app.route("/api/push/subscribe", methods=["POST"])
 @app.route("/admin/api/push/subscribe", methods=["POST"])
-@admin_required
+@login_required
 def api_push_subscribe():
     d = request.get_json(silent=True) or {}
     keys = d.get("keys") or {}
@@ -1227,7 +1259,7 @@ def api_push_subscribe():
     db.execute("INSERT INTO push_subscriptions (user_id, endpoint, p256dh, auth) VALUES (?,?,?,?) "
                "ON CONFLICT(endpoint) DO UPDATE SET user_id=excluded.user_id, p256dh=excluded.p256dh, auth=excluded.auth",
                (g.user["id"], endpoint, p256dh, auth))
-    # keep at most 10 phones per admin (newest win)
+    # keep at most 10 phones per person (newest win)
     db.execute("DELETE FROM push_subscriptions WHERE user_id=? AND id NOT IN "
                "(SELECT id FROM push_subscriptions WHERE user_id=? ORDER BY id DESC LIMIT 10)", (g.user["id"], g.user["id"]))
     if request.host_url.startswith("https://"):      # the push services want a contact address for the site
@@ -1238,8 +1270,9 @@ def api_push_subscribe():
     return {"ok": True, "devices": n}
 
 
+@app.route("/api/push/unsubscribe", methods=["POST"])
 @app.route("/admin/api/push/unsubscribe", methods=["POST"])
-@admin_required
+@login_required
 def api_push_unsubscribe():
     endpoint = (request.get_json(silent=True) or {}).get("endpoint")
     db = get_db()
@@ -1261,6 +1294,131 @@ def api_push_test():
                                              "body": SHOP_SETTINGS["name"] + " order notifications are working.",
                                              "url": "/alerts", "tag": "test", "icon": push_icon()})
     return {"sent": sent, "failed": failed, "error": err}
+
+
+# ---------------------------------------------------------------------------
+# Morning reminders: a customer who opts in (OFF by default) gets one notification at the shop's reminder
+# time telling them to order their usual. Google Cloud Scheduler calls /internal/send-reminders each morning.
+# ---------------------------------------------------------------------------
+def usual_summary(db, user_id):
+    """(favourite name, short drink text) for this customer's usual, or None if there is none that still works."""
+    f = db.execute("SELECT name, items_json FROM favorites WHERE user_id=? AND is_usual=1", (user_id,)).fetchone()
+    if not f:
+        return None
+    lines, err = build_order_lines(db, json.loads(f["items_json"]))
+    if err or not lines:
+        return None
+    names = [l["p"]["name"] for l in lines]
+    text = " + ".join(names[:2]) + (f" + {len(names) - 2} more" if len(names) > 2 else "")
+    return f["name"], text
+
+
+def reminder_state(db, user):
+    r = SHOP_SETTINGS["reminders"]
+    usual = usual_summary(db, user["id"])
+    devices = db.execute("SELECT COUNT(*) FROM push_subscriptions WHERE user_id=?", (user["id"],)).fetchone()[0]
+    return {"on": bool(user["reminder_on"]) and devices > 0, "devices": devices, "has_usual": bool(usual),
+            "usual": usual[1] if usual else None, "time_text": r["time_text"], "days_text": r["days_text"]}
+
+
+@app.route("/api/reminders")
+@login_required
+def api_reminders():
+    return reminder_state(get_db(), g.user)
+
+
+@app.route("/api/reminders", methods=["POST"])
+@login_required
+def api_reminders_set():
+    on = (request.get_json(silent=True) or {}).get("on")
+    if not isinstance(on, bool):
+        return {"error": "Invalid value."}, 400
+    db = get_db()
+    if on and not db.execute("SELECT 1 FROM push_subscriptions WHERE user_id=?", (g.user["id"],)).fetchone():
+        return {"error": "Turn on notifications on this phone first."}, 400
+    db.execute("UPDATE users SET reminder_on=? WHERE id=?", (int(on), g.user["id"]))
+    db.commit()
+    return reminder_state(db, db.execute("SELECT * FROM users WHERE id=?", (g.user["id"],)).fetchone())
+
+
+def reminder_payload(first, usual):
+    text = usual[1] if usual else None
+    body = f"Hi {first}! Ready for your usual? {text}" if text else f"Hi {first}! Ready to order your coffee?"
+    return {"title": SHOP_SETTINGS["name"], "body": body[:180], "url": "/", "tag": "reminder", "icon": push_icon()}
+
+
+@app.route("/api/reminders/test", methods=["POST"])
+@login_required
+def api_reminders_test():
+    """Send this customer's own phones a sample reminder right now (does not count as today's reminder)."""
+    db = get_db()
+    subs = db.execute("SELECT * FROM push_subscriptions WHERE user_id=?", (g.user["id"],)).fetchall()
+    if not subs:
+        return {"error": "Turn on notifications on this phone first."}, 400
+    first = (g.user["name"] or g.user["username"]).split()[0]
+    sent, failed, err = send_push(db, subs, reminder_payload(first, usual_summary(db, g.user["id"])))
+    return {"sent": sent, "failed": failed, "error": err}
+
+
+REMINDER_TOKEN = os.environ.get("REMINDER_TOKEN", "")      # shared secret with Cloud Scheduler (from Secret Manager)
+REMINDER_WINDOW_HOURS = 3        # a reminder is only sent within this long after the reminder time
+
+
+def run_reminders(force=False, dry=False):
+    """Send today's reminders. Returns counts only (no names). Safe to call more than once: nobody gets two a day."""
+    r = SHOP_SETTINGS["reminders"]
+    now = datetime.now(LOCAL_TZ)
+    out = {"sent": 0, "failed": 0, "eligible": 0, "skipped": ""}
+    if not force:
+        start = now.replace(hour=r["hour"], minute=r["minute"], second=0, microsecond=0)
+        if now.weekday() not in r["weekdays"]:
+            out["skipped"] = "not a reminder day"
+            return out
+        if not (start <= now < start + timedelta(hours=REMINDER_WINDOW_HOURS)):
+            out["skipped"] = "outside the reminder time window"
+            return out
+    today = now.date().isoformat()
+    midnight_utc = now.replace(hour=0, minute=0, second=0, microsecond=0).astimezone(timezone.utc).strftime("%Y-%m-%d %H:%M:%S")
+    with closing(sqlite3.connect(DB_PATH)) as db:
+        db.row_factory = sqlite3.Row
+        paused = db.execute("SELECT value FROM settings WHERE key='ordering_paused'").fetchone()
+        if paused and paused[0] == "1":
+            out["skipped"] = "ordering is paused"
+            return out
+        users = db.execute(
+            "SELECT id, name, username FROM users WHERE reminder_on=1 AND COALESCE(reminder_last,'') != ? "
+            "AND id IN (SELECT user_id FROM push_subscriptions) "
+            "AND id NOT IN (SELECT user_id FROM orders WHERE created_at >= ?)", (today, midnight_utc)).fetchall()
+        for u in users:
+            usual = usual_summary(db, u["id"])
+            if not usual:                      # a reminder needs a usual that still works
+                continue
+            out["eligible"] += 1
+            if dry:
+                continue
+            subs = db.execute("SELECT * FROM push_subscriptions WHERE user_id=?", (u["id"],)).fetchall()
+            first = (u["name"] or u["username"]).split()[0]
+            sent, failed, _err = send_push(db, subs, reminder_payload(first, usual))
+            out["sent"] += 1 if sent else 0
+            out["failed"] += 0 if sent else 1
+            if sent:
+                db.execute("UPDATE users SET reminder_last=? WHERE id=?", (today, u["id"]))
+                db.commit()
+    return out
+
+
+@app.route("/internal/send-reminders", methods=["POST"])
+def internal_send_reminders():
+    """Called each morning by Cloud Scheduler with the shared secret. ?dry=1 only counts; ?force=1 ignores the clock."""
+    got = request.headers.get("X-Reminder-Token", "")
+    if not REMINDER_TOKEN:
+        abort(404)                              # not switched on (no secret configured)
+    if not secrets.compare_digest(got.encode(), REMINDER_TOKEN.encode()):
+        abort(403)
+    res = run_reminders(force=request.args.get("force") == "1", dry=request.args.get("dry") == "1")
+    print(f"[prego] reminders: {res['sent']} sent, {res['failed']} failed, {res['eligible']} eligible"
+          + (f" ({res['skipped']})" if res["skipped"] else ""), flush=True)
+    return res
 
 
 SUGGESTION_MAX = 200         # characters allowed in one suggestion
