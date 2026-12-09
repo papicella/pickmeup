@@ -23,6 +23,8 @@ Mobile-first, installable to the phone's Home Screen.
 **Staff (admin accounts)**
 - Live order list with mark-as-done, an on-screen pop-up and chime, and **phone push
   notifications** (work when the phone is locked; Android, and iPhone from the Home Screen icon).
+  If notifications are blocked in the browser, the Alerts page explains how to allow them on that device
+  (iPhone, Android or computer); private / Incognito windows never allow them.
 - Pause ordering (with a message customers see), customers list with temporary-password reset,
   analytics, a QR-code poster for the shop.
 

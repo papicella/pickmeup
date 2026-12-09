@@ -6,6 +6,14 @@
   var ua = navigator.userAgent || '';
   var ios = /iPhone|iPad|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   var standalone = (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true;
+  var android = /Android/.test(ua);
+  var shopName = (statusEl && statusEl.getAttribute('data-shop')) || 'this site';
+  // What to do when the browser says notifications are blocked (the steps differ by device)
+  function blockedHelp() {
+    if (ios) return 'Notifications are blocked for ' + shopName + ' on this phone. Open the iPhone Settings app → Notifications → ' + shopName + ' and turn Allow Notifications on, then come back here.';
+    if (android) return 'Notifications are blocked for ' + shopName + ' on this phone. In Chrome tap the ⋮ menu → Settings → Site settings → Notifications (or tap the padlock next to the address, then Permissions) and allow this site, then reload this page. If you are in a private (Incognito) tab, open the site in a normal tab instead.';
+    return 'Notifications are blocked for this site in this browser. Click the icon at the left of the address bar (a padlock or sliders), set Notifications to Allow, then reload this page. Private / Incognito windows never allow notifications, so use a normal window. Also check your computer’s notification settings for the browser.';
+  }
   var supported = 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
 
   function say(msg) { if (statusEl) statusEl.textContent = msg; }
@@ -36,7 +44,7 @@
   if (!supported) {
     if (!statusEl) return;
     if (ios && !standalone) {
-      say('To get notifications on an iPhone, first add this site to your Home Screen: tap the Share button, then “Add to Home Screen”. Open Prego from the new Home Screen icon, sign in, and come back to this page.');
+      say('To get notifications on an iPhone, first add this site to your Home Screen: tap the Share button, then “Add to Home Screen”. Open ' + shopName + ' from the new Home Screen icon, sign in, and come back to this page.');
     } else {
       say('This browser cannot show phone notifications. On an iPhone use Safari and add the site to the Home Screen (iOS 16.4 or newer).');
     }
@@ -51,7 +59,7 @@
     return current().then(function (c) {
       var perm = Notification.permission;
       if (perm === 'denied') {
-        say('Notifications are blocked for Prego on this phone. Open the iPhone Settings app → Notifications → Prego and turn Allow Notifications on, then come back here.');
+        say(blockedHelp());
         show(onBtn, false); show(testBtn, false); show(offBtn, false); return;
       }
       var on = perm === 'granted' && !!c.sub;
