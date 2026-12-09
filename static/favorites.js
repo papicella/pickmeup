@@ -24,7 +24,7 @@
       return;
     }
     data.favorites.forEach(function (f) {
-      var c = h('article', { class: 'fav' + (f.available ? '' : ' fav-bad') });
+      var c = h('article', { class: 'fav' + (f.available ? '' : ' fav-bad') + (f.usual ? ' fav-usual' : '') });
       c.appendChild(h('div', { class: 'fav-name', text: (f.usual ? '\u2605 ' : '') + f.name }, f.usual ? [h('span', { class: 'usual-tag', text: 'My usual' })] : []));
       if (f.available) {
         var ul = h('ul', { class: 'order-items' });

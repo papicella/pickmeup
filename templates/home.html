@@ -2,6 +2,7 @@
 {% block mainclass %} has-footer{% endblock %}
 {% block body %}
 <section class="welcome">
+  {% if g.user['is_admin'] %}<span class="admin-badge" title="You are signed in as an admin">Admin</span>{% endif %}
   <div class="welcome-ico">{{ icon('cup') }}</div>
   <p class="hi">{{ shop.welcome.greeting|replace('{first_name}', g.user['name'].split()[0]) }}</p>
   <h1>{{ shop.welcome.title }}</h1>

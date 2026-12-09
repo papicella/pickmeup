@@ -42,7 +42,7 @@ a{color:var(--coffee)}
 .crumbs{list-style:none;padding:0;margin:0 0 14px;display:flex;gap:8px}
 .crumbs li{background:var(--latte);border-radius:20px;padding:8px 16px;font-weight:600;font-size:14px}
 .crumbs li.current{background:var(--coffee);color:var(--white)}
-.welcome{text-align:center;padding:34px 22px;border-radius:20px;color:var(--white);background:linear-gradient(145deg,#8a6144,#6b4a34);box-shadow:0 8px 24px rgba(59,42,32,.25);border:1px solid rgba(255,255,255,.08)}
+.welcome{position:relative;text-align:center;padding:34px 22px;border-radius:20px;color:var(--white);background:linear-gradient(145deg,#8a6144,#6b4a34);box-shadow:0 8px 24px rgba(59,42,32,.25);border:1px solid rgba(255,255,255,.08)}
 .welcome-ico{width:68px;height:68px;margin:0 auto 14px;border-radius:50%;background:rgba(255,255,255,.12);display:flex;align-items:center;justify-content:center;color:#f2b84b}
 .welcome-ico .ico{width:36px;height:36px}
 .welcome .hi{margin:0;color:var(--latte)}
@@ -433,3 +433,6 @@ input.invalid{border-color:#b3392b;background:#fdf1ef}
 .order-note{margin:0 0 12px;text-align:left}
 .site-footer .powered{margin:0;flex:none;display:flex;flex-direction:column;align-items:center;gap:2px;color:#6a5646;font-size:11px;letter-spacing:.04em;text-transform:uppercase;opacity:.9}
 .site-footer .powered img{display:block;width:96px;height:auto}
+.admin-badge{position:absolute;top:10px;right:10px;background:#f2b84b;color:#3b2a1d;font-weight:800;font-size:.8rem;letter-spacing:.08em;text-transform:uppercase;padding:4px 12px;border-radius:999px}
+.fav-usual{background:#fff1cf;border-color:#f2b84b;border-left-color:#e0a02a;box-shadow:0 2px 10px rgba(224,160,42,.28)}
+.fav-usual .usual-tag{background:#e0a02a;color:#fff}
