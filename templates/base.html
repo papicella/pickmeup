@@ -43,6 +43,10 @@
     <span class="uname">{{ g.user['username'] }}</span>
     <form method="post" action="{{ url_for('logout') }}"><button class="btn btn-small" type="submit">Logout</button></form>
   </div>
+  {% else %}
+  <div class="user">
+    <button id="installBtn" class="hdr-btn" type="button" aria-label="Add {{ shop.name }} to your Home Screen" title="Add to Home Screen" hidden>{{ icon('install') }}</button>
+  </div>
   {% endif %}
 </header>
 {% if g.user and g.user['is_admin'] %}
@@ -133,7 +137,6 @@
 </script>
 {% if g.user %}<script src="{{ url_for('static', filename='ready_alerts.js') }}"></script>{% endif %}
 {% if g.user and g.user['is_admin'] %}<script src="{{ url_for('static', filename='push.js') }}"></script>{% endif %}
-{% if g.user %}
 <div id="installSheet" class="sheet" hidden>
   <div class="sheet-card" role="dialog" aria-labelledby="installTitle">
     <h2 id="installTitle">Add {{ shop.name }} to your Home Screen</h2>
@@ -159,7 +162,6 @@
   </div>
 </div>
 <script src="{{ url_for('static', filename='install.js') }}"></script>
-{% endif %}
 {% if g.user and g.user['is_admin'] %}
 <div id="orderPopup" class="order-popup" role="alert" hidden>
   <div class="op-body"><strong id="opTitle">New order!</strong><div id="opText"></div></div>
