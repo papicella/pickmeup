@@ -1,4 +1,4 @@
-/* Prego Cafe background script. It lets an admin's phone show "New order" notifications
+/* Background script for order notifications. It lets an admin's phone show "New order" notifications
    even when the screen is locked and the site is closed. */
 self.addEventListener('install', function () { self.skipWaiting(); });
 self.addEventListener('activate', function (e) { e.waitUntil(self.clients.claim()); });
@@ -10,8 +10,8 @@ self.addEventListener('push', function (e) {
   e.waitUntil(self.registration.showNotification(d.title || 'New order', {
     body: d.body || '',
     tag: d.tag || undefined,
-    icon: '/static/icons/icon-192.png',
-    badge: '/static/icons/icon-192.png',
+    icon: d.icon || undefined,     // the shop's icon, sent with the message (this script cannot read the shop settings)
+    badge: d.icon || undefined,
     data: { url: d.url || '/admin' }
   }));
 });

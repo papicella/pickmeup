@@ -1,6 +1,8 @@
 {
   "name": "Prego Cafe",
   "full_name": "Prego Espresso Bar",
+  "short_name": "Prego",
+  "description": "Order your coffee from Prego Espresso Bar",
   "static_dir": "pregocafe",
   "logo": "prego-cafe-header.png",
   "welcome": {
@@ -9,7 +11,10 @@
     "question": "What are we having today?"
   },
   "footer": {
-    "address_lines": ["25–31 Plenty Road", "Bundoora VIC 3083"],
+    "address_lines": [
+      "25\u201331 Plenty Road",
+      "Bundoora VIC 3083"
+    ],
     "phone": "+61 456 444 211"
   }
 }

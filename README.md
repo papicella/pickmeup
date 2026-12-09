@@ -71,14 +71,16 @@ Everything that is specific to one shop and is not code lives in a settings file
 - `shops/<shop>.json` - the shop's name, the welcome text on the home page, and the footer (address and phone).
   Copy `shops/pregocafe.json` and change the values.
 - `static/<static_dir>/` - the shop's images. The settings file names the folder (`static_dir`) and the
-  logo file (`logo`).
+  logo file (`logo`). The Home Screen and notification icons go in `static/<static_dir>/icons/` as
+  `icon-192.png`, `icon-512.png` and `apple-touch-icon.png`.
 
 Choose the shop with the `SHOP` setting: `SHOP=<shop> deploy/deploy.sh` (default `pregocafe`). The app checks the
 settings file when it starts and refuses to run, with a clear message, if it is missing or incomplete. The start-up
 line shows which shop it is running (`[prego] shop: ...`).
 
-Not yet in the settings file (still written into the code): the app name in page titles and the Home Screen
-manifest, the Home Screen icons in `static/icons/`, the drink menu in `menu.py`, and the Melbourne time zone.
+The settings file also sets the page titles, the Home Screen app name (`name`, `short_name`, `description`) and
+the icons. Not yet in it (still written into the code): the colours (`theme_color` / `background_color`), the
+drink menu in `menu.py`, and the Melbourne time zone.
 A new shop also needs its own Google Cloud project (or a different `SERVICE`, `BUCKET` and secret names).
 
 ## Notes

@@ -49,7 +49,7 @@ def load_shop(name):
         raise SystemExit(f"No settings file for shop {name!r}: expected {path}")
     except ValueError as e:
         raise SystemExit(f"The settings file {path} is not valid JSON: {e}")
-    missing = [k for k in ("name", "full_name", "static_dir", "logo", "welcome", "footer") if k not in s]
+    missing = [k for k in ("name", "short_name", "full_name", "description", "static_dir", "logo", "welcome", "footer") if k not in s]
     for k, parts in (("welcome", ("greeting", "title", "question")), ("footer", ("address_lines", "phone"))):
         missing += [f"{k}.{p}" for p in parts if p not in (s.get(k) or {})]
     if missing:
@@ -58,6 +58,10 @@ def load_shop(name):
         raise SystemExit(f"{path}: static_dir / logo may only use letters, numbers, . - and _")
     if not os.path.isfile(os.path.join(BASE_DIR, "static", s["static_dir"], s["logo"])):
         raise SystemExit(f"{path}: the logo static/{s['static_dir']}/{s['logo']} does not exist")
+    for icon in ("icon-192.png", "icon-512.png", "apple-touch-icon.png"):    # the Home Screen / notification icons
+        if not os.path.isfile(os.path.join(BASE_DIR, "static", s["static_dir"], "icons", icon)):
+            raise SystemExit(f"{path}: the icon static/{s['static_dir']}/icons/{icon} does not exist")
+    s["icons_dir"] = f"{s['static_dir']}/icons"
     s["logo_file"] = f"{s['static_dir']}/{s['logo']}"                         # as url_for('static', filename=...) wants it
     s["footer"]["phone_tel"] = re.sub(r"[^+\d]", "", s["footer"]["phone"])   # +61456444211 for the tap-to-call link
     s["key"] = name
@@ -975,10 +979,10 @@ def order_item_rows(db, order):
 @app.route("/manifest.webmanifest")
 def web_manifest():
     """Tells phones how to show the app when it is saved to the Home Screen."""
-    icon = lambda f, size, purpose: {"src": url_for("static", filename="icons/" + f), "sizes": f"{size}x{size}",
+    icon = lambda f, size, purpose: {"src": url_for("static", filename=SHOP_SETTINGS["icons_dir"] + "/" + f), "sizes": f"{size}x{size}",
                                      "type": "image/png", "purpose": purpose}
     return app.response_class(json.dumps({
-        "name": "Prego Cafe", "short_name": "Prego", "description": "Order your coffee from Prego Espresso Bar",
+        "name": SHOP_SETTINGS["name"], "short_name": SHOP_SETTINGS["short_name"], "description": SHOP_SETTINGS["description"],
         "start_url": "/", "scope": "/", "display": "standalone", "orientation": "portrait",
         "background_color": "#3b2a20", "theme_color": "#3b2a20",
         "icons": [icon("icon-192.png", 192, "any"), icon("icon-512.png", 512, "any"),
@@ -1152,6 +1156,11 @@ def send_push(db, subs, payload):
     return sent, failed, err
 
 
+def push_icon():
+    """Where this shop's notification icon is (the phone's background script cannot read our settings itself)."""
+    return f"/static/{SHOP_SETTINGS['icons_dir']}/icon-192.png"
+
+
 def _notify_admins(title, body, tag):
     try:
         with closing(sqlite3.connect(DB_PATH)) as db:
@@ -1159,7 +1168,7 @@ def _notify_admins(title, body, tag):
             subs = db.execute("SELECT s.* FROM push_subscriptions s JOIN users u ON u.id = s.user_id "
                               "WHERE u.is_admin = 1 AND u.alerts_enabled = 1").fetchall()
             if subs:
-                sent, failed, err = send_push(db, subs, {"title": title, "body": body, "url": "/admin", "tag": tag})
+                sent, failed, err = send_push(db, subs, {"title": title, "body": body, "url": "/admin", "tag": tag, "icon": push_icon()})
                 if failed:
                     print(f"[prego] push: {sent} sent, {failed} failed ({err})", flush=True)
     except Exception as e:
@@ -1249,7 +1258,8 @@ def api_push_test():
     if not subs:
         return {"error": "No phone is set up yet. Tap \u201cTurn on phone notifications\u201d first."}, 400
     sent, failed, err = send_push(db, subs, {"title": "Test notification",
-                                             "body": "Prego order notifications are working.", "url": "/alerts", "tag": "test"})
+                                             "body": SHOP_SETTINGS["name"] + " order notifications are working.",
+                                             "url": "/alerts", "tag": "test", "icon": push_icon()})
     return {"sent": sent, "failed": failed, "error": err}
 
 
