@@ -83,10 +83,32 @@ script is missing or fails. You can also run the backup by itself any time befor
 ### Morning reminders (one-off setup after a deploy)
 
 Reminders are sent by a Google Cloud Scheduler job that calls a protected address on the app each morning
-(`/internal/send-reminders`, which needs the secret `prego-reminder-token` that `deploy.sh` creates). Run
-`deploy/reminder-job.sh` once after deploying to create or update the job; it reads the time and days from the
-shop's settings file, and `--pause`, `--resume` and `--delete` stop, restart or remove it. Until the job exists
-nobody is sent a reminder. Cost: Cloud Scheduler gives 3 free jobs per billing account, then about $0.10 a job a month.
+(`/internal/send-reminders`, which needs the secret `prego-reminder-token` that `deploy.sh` creates). The job lives
+in Sydney (`australia-southeast1`, because Cloud Scheduler is not offered in Melbourne) and calls the Melbourne app.
+Until the job exists, nobody is sent a reminder. Customers only get one if they switched it on themselves.
+
+**Set up, change the time, pause, resume, remove** (run from the project folder):
+
+```
+deploy/reminder-job.sh            # create the job, or update it after changing shops/<shop>.json (time/days)
+deploy/reminder-job.sh --pause    # stop sending reminders (customers' settings are kept)
+deploy/reminder-job.sh --resume   # start sending again
+deploy/reminder-job.sh --delete   # remove the job completely (run it without options to create it again)
+```
+
+Check it or run it now (a run only sends inside the reminder window after the set time, and nobody gets
+more than one a day):
+
+```
+gcloud scheduler jobs describe prego-cafe-morning-reminders --location australia-southeast1 --project my-project-for-pas
+gcloud scheduler jobs run      prego-cafe-morning-reminders --location australia-southeast1 --project my-project-for-pas
+gcloud run services logs read prego-cafe --region australia-southeast2 --project my-project-for-pas | grep "reminders:"
+```
+
+The log line reads `[prego] reminders: N sent, N failed, N eligible`. A paused job still counts as one of the 3 free
+jobs. Cost: Cloud Scheduler gives 3 free jobs per billing account, then about $0.10 a job a month.
+To stop reminders for one customer, they switch it off on their Alerts page. To stop them for everyone
+straight away, use `--pause`.
 
 ## Adding another shop
 
