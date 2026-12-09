@@ -1,3 +1,5 @@
+<p align="center"><img src="pick-me-up.jpeg" alt="Pick Me Up" width="200"></p>
+
 # pickmeup
 
 Order-taking web app for **Prego Espresso Bar** (the customer-facing name is *Prego Cafe*).
