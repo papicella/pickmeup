@@ -16,6 +16,10 @@ Mobile-first, installable to the phone's Home Screen.
 - Favourites, including one marked "my usual" with a one-tap order button on the welcome page.
 - See their orders and get an "your order is ready" notice.
 - Suggestion Box (200 characters, 5 a day); staff mark each Implemented or Rejected.
+- Optional morning reminder (**off until the customer turns it on**, on the Alerts page): a phone notification at
+  the shop's reminder time to order their usual. Only sent to customers who opted in, have a usual set and have
+  not ordered today; never more than one a day, and none while ordering is paused. iPhones need the Home Screen
+  app first (the page explains how).
 - An "Add to Home Screen" button in the header (also on the sign-in and register pages) with steps for
   iPhone and Android; it hides itself once the site is opened from the Home Screen.
 - No online payment: the home and Place Order pages say "Pay at pick up only".
@@ -76,6 +80,14 @@ script is missing or fails. You can also run the backup by itself any time befor
 
 `deploy/undeploy.sh` removes the service (it has a safety lock).
 
+### Morning reminders (one-off setup after a deploy)
+
+Reminders are sent by a Google Cloud Scheduler job that calls a protected address on the app each morning
+(`/internal/send-reminders`, which needs the secret `prego-reminder-token` that `deploy.sh` creates). Run
+`deploy/reminder-job.sh` once after deploying to create or update the job; it reads the time and days from the
+shop's settings file, and `--pause`, `--resume` and `--delete` stop, restart or remove it. Until the job exists
+nobody is sent a reminder. Cost: Cloud Scheduler gives 3 free jobs per billing account, then about $0.10 a job a month.
+
 ## Adding another shop
 
 Everything that is specific to one shop and is not code lives in a settings file and an image folder:
@@ -89,6 +101,9 @@ Everything that is specific to one shop and is not code lives in a settings file
 Choose the shop with the `SHOP` setting: `SHOP=<shop> deploy/deploy.sh` (default `pregocafe`). The app checks the
 settings file when it starts and refuses to run, with a clear message, if it is missing or incomplete. The start-up
 line shows which shop it is running (`[prego] shop: ...`).
+
+Optional: `reminders` (`time` such as `"08:00"` and `days` such as `["Mon", "Tue", "Wed", "Thu", "Fri"]`,
+Melbourne time; defaults to 8:00 on weekdays) sets when the morning reminder goes out.
 
 Optional lines: `welcome.note` (the short note under the welcome buttons and on Place Order, e.g.
 "Pay at pick up only") and `footer.powered_by` (`true` shows the small "Powered by Pick Me Up" logo
