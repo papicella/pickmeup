@@ -43,6 +43,11 @@
     searchInfo.textContent = (tab === 'done' && data.q && data.total) ? data.total + (data.total === 1 ? ' order' : ' orders') + ' for \u201c' + data.q + '\u201d, newest first' : '';
     document.getElementById('cntNew').textContent = data.counts.pending;
     document.getElementById('cntDone').textContent = data.counts.done_today;
+    if (data.today) {
+      document.getElementById('tdOrders').textContent = data.today.orders;
+      document.getElementById('tdDrinks').textContent = data.today.drinks;
+      document.getElementById('tdNew').textContent = data.today.new_customers;
+    }
     page = data.page;      // the server keeps this inside the real range
     renderPager(data);
     updated.textContent = 'Updated ' + data.now + ' · refreshes automatically';

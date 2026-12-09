@@ -32,8 +32,9 @@ Mobile-first, installable to the phone's Home Screen.
   notifications** (work when the phone is locked; Android, and iPhone from the Home Screen icon).
   If notifications are blocked in the browser, the Alerts page explains how to allow them on that device
   (iPhone, Android or computer); private / Incognito windows never allow them.
-- Pause ordering (with a message customers see), customers list with temporary-password reset,
-  analytics, a QR-code poster for the shop.
+- Today so far on the Admin page: orders, drinks and new customers.
+- Pause ordering (with a message customers see), customers list (newest first, with joined and last-order dates)
+  with temporary-password reset, analytics, a QR-code poster for the shop.
 
 **Safety**
 - Passwords are hashed (PBKDF2), minimum 8 characters, common passwords refused.

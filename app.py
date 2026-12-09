@@ -1107,14 +1107,16 @@ def api_users():
     rows = get_db().execute(
         "SELECT u.id, u.username, u.name, u.mobile, u.is_admin, u.created_at, "
         "(SELECT COUNT(*) FROM orders o WHERE o.user_id = u.id) AS orders_total, "
-        "(SELECT COUNT(*) FROM orders o WHERE o.user_id = u.id AND o.status = 'new') AS pending "
+        "(SELECT COUNT(*) FROM orders o WHERE o.user_id = u.id AND o.status = 'new') AS pending, "
+        "(SELECT MAX(o.created_at) FROM orders o WHERE o.user_id = u.id) AS last_order "
         "FROM users u ORDER BY u.created_at DESC, u.id DESC").fetchall()
     users = [{"id": r["id"], "username": r["username"], "name": r["name"],
               "mobile": (r["mobile"] or "").strip(), "is_admin": bool(r["is_admin"]),
               "orders_total": r["orders_total"], "pending": r["pending"],
               "delete_block": delete_block_reason(r["id"], r["username"], r["pending"]),
               "reset_block": reset_block_reason(r["id"], r["username"]),
-              "joined": fmt_local(r["created_at"]).rsplit(",", 1)[0]}   # date only, Melbourne time
+              "joined": fmt_local(r["created_at"]).rsplit(",", 1)[0],   # date only, Melbourne time
+              "last_order": fmt_local(r["last_order"]).rsplit(",", 1)[0] if r["last_order"] else None}
              for r in rows]
     return {"users": users, "total": len(users), "admins": sum(u["is_admin"] for u in users)}
 
@@ -1616,9 +1618,15 @@ def api_admin_orders():
     done_today = db.execute("SELECT COUNT(*) FROM orders WHERE status='done' AND completed_at >= ? AND completed_at < ?",
                             (utc(start), utc(start + timedelta(days=1)))).fetchone()[0]
     pending = db.execute("SELECT COUNT(*) FROM orders WHERE status='new'").fetchone()[0]
+    day = (utc(start), utc(start + timedelta(days=1)))      # today so far, Melbourne time
+    orders_today = db.execute("SELECT COUNT(*) FROM orders WHERE created_at >= ? AND created_at < ?", day).fetchone()[0]
+    drinks_today = db.execute("SELECT COALESCE(SUM(oi.quantity), 0) FROM order_items oi JOIN orders o ON o.id = oi.order_id "
+                              "WHERE o.created_at >= ? AND o.created_at < ?", day).fetchone()[0]
+    new_customers_today = db.execute("SELECT COUNT(*) FROM users WHERE created_at >= ? AND created_at < ?", day).fetchone()[0]
     return {"orders": orders, "page": page, "pages": pages if status == "done" else 1,
             "total": matches if status == "done" else pending, "per_page": ADMIN_DONE_PER_PAGE, "q": q,
             "counts": {"pending": pending, "done_today": done_today, "done_total": done_total},
+            "today": {"orders": orders_today, "drinks": drinks_today, "new_customers": new_customers_today},
             "now": fmt_local(datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S"), with_date=False)}
 
 

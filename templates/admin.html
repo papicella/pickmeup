@@ -2,6 +2,11 @@
 {% block title %}Admin - {{ shop.name }}{% endblock %}
 {% block body %}
 <h1>Orders</h1>
+<div class="today-strip" aria-label="Today so far">
+  <div><strong id="tdOrders">&ndash;</strong><span>Orders today</span></div>
+  <div><strong id="tdDrinks">&ndash;</strong><span>Drinks today</span></div>
+  <div><strong id="tdNew">&ndash;</strong><span>New customers</span></div>
+</div>
 <ul class="crumbs" id="tabs">
   <li><button type="button" class="crumb current" data-tab="new">Pending <span class="count" id="cntNew">0</span></button></li>
   <li><button type="button" class="crumb" data-tab="done">Completed <span class="count" id="cntDone">0</span> <span class="count-note">today</span></button></li>

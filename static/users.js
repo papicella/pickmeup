@@ -29,6 +29,7 @@
         row.appendChild(a);
       } else { row.appendChild(h('span', 'muted', 'No mobile number')); }
       row.appendChild(h('span', 'muted', 'Joined ' + u.joined));
+      row.appendChild(h('span', 'muted', u.last_order ? 'Last order ' + u.last_order : 'No orders yet'));
       c.appendChild(row);
       c.appendChild(resetRow(u));
       c.appendChild(deleteRow(u));
