@@ -1071,7 +1071,7 @@ def api_users():
         "SELECT u.id, u.username, u.name, u.mobile, u.is_admin, u.created_at, "
         "(SELECT COUNT(*) FROM orders o WHERE o.user_id = u.id) AS orders_total, "
         "(SELECT COUNT(*) FROM orders o WHERE o.user_id = u.id AND o.status = 'new') AS pending "
-        "FROM users u ORDER BY u.username COLLATE NOCASE").fetchall()
+        "FROM users u ORDER BY u.created_at DESC, u.id DESC").fetchall()
     users = [{"id": r["id"], "username": r["username"], "name": r["name"],
               "mobile": (r["mobile"] or "").strip(), "is_admin": bool(r["is_admin"]),
               "orders_total": r["orders_total"], "pending": r["pending"],
