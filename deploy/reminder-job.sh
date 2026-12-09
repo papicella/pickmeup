@@ -6,12 +6,12 @@
 #   deploy/reminder-job.sh --resume   start them again
 #   deploy/reminder-job.sh --delete   remove the job
 #
-# Same overrides as deploy.sh: PROJECT_ID, REGION, SERVICE, SHOP. SCHED_REGION if Cloud Scheduler is not
-# offered in REGION. Cost: Cloud Scheduler gives 3 free jobs per billing account, then $0.10 a job a month.
+# Same overrides as deploy.sh: PROJECT_ID, REGION, SERVICE, SHOP. SCHED_REGION is where the job itself lives
+# (default Sydney, because Cloud Scheduler is not offered in Melbourne). Cost: Cloud Scheduler gives 3 free jobs per billing account, then $0.10 a job a month.
 set -Eeuo pipefail
 PROJECT_ID="${PROJECT_ID:-my-project-for-pas}"
 REGION="${REGION:-australia-southeast2}"
-SCHED_REGION="${SCHED_REGION:-$REGION}"
+SCHED_REGION="${SCHED_REGION:-australia-southeast1}"   # Cloud Scheduler is not offered in Melbourne (southeast2); Sydney is the nearest. It still calls the Melbourne app.
 SERVICE="${SERVICE:-prego-cafe}"
 SHOP="${SHOP:-pregocafe}"
 REMINDER_SECRET="prego-reminder-token"
@@ -54,9 +54,10 @@ ARGS=(--location "$SCHED_REGION" --schedule "$CRON" --time-zone "Australia/Melbo
       --uri "$URL/internal/send-reminders" --http-method POST --headers "X-Reminder-Token=$TOKEN"
       --attempt-deadline 180s --max-retry-attempts 0)
 if g scheduler jobs describe "$JOB" --location "$SCHED_REGION" >/dev/null 2>&1; then
-  echo "==> Updating the job"; g scheduler jobs update http "$JOB" "${ARGS[@]}"
+  echo "==> Updating the job"; g scheduler jobs update http "$JOB" "${ARGS[@]}" >/dev/null
 else
-  echo "==> Creating the job"; g scheduler jobs create http "$JOB" "${ARGS[@]}"
+  echo "==> Creating the job"; g scheduler jobs create http "$JOB" "${ARGS[@]}" >/dev/null
 fi
+echo "(The job details are not printed because they include the secret token.)"
 echo "Done. Reminders go out at the time in shops/$SHOP.json. To run the job now (it only sends inside the reminder window):"
 echo "  gcloud scheduler jobs run $JOB --location $SCHED_REGION --project $PROJECT_ID"
