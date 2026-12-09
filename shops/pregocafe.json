@@ -8,7 +8,8 @@
   "welcome": {
     "greeting": "Hi {first_name}, welcome to",
     "title": "Prego Cafe Order Page",
-    "question": "What are we having today?"
+    "question": "What are we having today?",
+    "note": "Pay at pick up only"
   },
   "footer": {
     "address_lines": [

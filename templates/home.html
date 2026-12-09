@@ -15,6 +15,7 @@
     <button class="btn needs-ordering" id="orderUsual" type="button" data-id="{{ usual['id'] }}" data-name="{{ usual['name'] }}">&#9733; Order my usual: {{ usual['name'] }}</button>
   </div>
   {% endif %}
+  {% if shop.welcome.note %}<p class="welcome-note">{{ shop.welcome.note }}</p>{% endif %}
 </section>
 
 <section class="a2hs" id="a2hs" hidden>

@@ -428,3 +428,4 @@ input.invalid{border-color:#b3392b;background:#fdf1ef}
 
 /* ---- Signed-out bar (page left open after the session ended) ---- */
 .signed-out-bar{position:fixed;left:0;right:0;bottom:0;z-index:70;background:#b3392b;color:#fff;text-align:center;font-weight:700;padding:16px 14px;padding-bottom:max(16px,env(safe-area-inset-bottom));text-decoration:none}
+.welcome-note{margin:18px 0 0;font-size:.95rem;font-weight:600;color:#f2b84b;text-align:center}
