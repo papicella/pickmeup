@@ -8,6 +8,7 @@ import re
 import secrets
 import sqlite3
 import threading
+import time
 from contextlib import closing
 from datetime import date, datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
@@ -1255,10 +1256,14 @@ def _notify_admins(title, body, tag):
             db.row_factory = sqlite3.Row
             subs = db.execute("SELECT s.* FROM push_subscriptions s JOIN users u ON u.id = s.user_id "
                               "WHERE u.is_admin = 1 AND u.alerts_enabled = 1").fetchall()
-            if subs:
+            if not subs:
+                print(f"[prego] push {tag}: no admin phone is subscribed, nothing sent", flush=True)
+            else:
+                t0 = time.monotonic()
                 sent, failed, err = send_push(db, subs, {"title": title, "body": body, "url": "/admin", "tag": tag, "icon": push_icon()})
-                if failed:
-                    print(f"[prego] push: {sent} sent, {failed} failed ({err})", flush=True)
+                ms = int((time.monotonic() - t0) * 1000)
+                print(f"[prego] push {tag}: {len(subs)} admin phone(s), {sent} accepted by the push service, {failed} failed"
+                      + (f" ({err})" if failed else "") + f", {ms} ms", flush=True)
     except Exception as e:
         print(f"[prego] push error: {e}", flush=True)
 
@@ -1348,6 +1353,25 @@ def api_push_test():
     subs = db.execute("SELECT * FROM push_subscriptions WHERE user_id=?", (g.user["id"],)).fetchall()
     if not subs:
         return {"error": "No phone is set up yet. Tap \u201cTurn on phone notifications\u201d first."}, 400
+    delay = (request.get_json(silent=True) or {}).get("delay")
+    if isinstance(delay, int) and 1 <= delay <= 60:
+        # "send it in N seconds" so the phone can be locked first: tests the real locked-phone path
+        uid = g.user["id"]
+        def later():
+            time.sleep(delay)
+            try:
+                with closing(sqlite3.connect(DB_PATH)) as d2:
+                    d2.row_factory = sqlite3.Row
+                    ss = d2.execute("SELECT * FROM push_subscriptions WHERE user_id=?", (uid,)).fetchall()
+                    sent, failed, err = send_push(d2, ss, {"title": "Test notification",
+                                                           "body": SHOP_SETTINGS["name"] + " order notifications are working.",
+                                                           "url": "/alerts", "tag": "test", "icon": push_icon()})
+                    print(f"[prego] push test (delayed {delay}s): {len(ss)} phone(s), {sent} accepted by the push service, {failed} failed"
+                          + (f" ({err})" if failed else ""), flush=True)
+            except Exception as e:
+                print(f"[prego] push test error: {e}", flush=True)
+        threading.Thread(target=later, daemon=True).start()
+        return {"scheduled": delay, "phones": len(subs)}
     sent, failed, err = send_push(db, subs, {"title": "Test notification",
                                              "body": SHOP_SETTINGS["name"] + " order notifications are working.",
                                              "url": "/alerts", "tag": "test", "icon": push_icon()})

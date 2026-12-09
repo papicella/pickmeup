@@ -2,7 +2,7 @@
   /* Phone notifications for admins. Runs on every admin page: it registers the background script and
      quietly keeps this phone's address up to date. The buttons only exist on the Alerts page. */
   var $ = function (id) { return document.getElementById(id); };
-  var statusEl = $('pushStatus'), onBtn = $('pushEnable'), testBtn = $('pushTest'), offBtn = $('pushOff'), helpEl = $('pushHelp');
+  var statusEl = $('pushStatus'), onBtn = $('pushEnable'), testBtn = $('pushTest'), laterBtn = $('pushTestLater'), offBtn = $('pushOff'), helpEl = $('pushHelp');
   var ua = navigator.userAgent || '';
   var ios = /iPhone|iPad|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   var standalone = (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true;
@@ -48,7 +48,7 @@
     } else {
       say('This browser cannot show phone notifications. On an iPhone use Safari and add the site to the Home Screen (iOS 16.4 or newer).');
     }
-    show(onBtn, false); show(testBtn, false); show(offBtn, false);
+    show(onBtn, false); show(testBtn, false); show(laterBtn, false); show(offBtn, false);
     return;
   }
 
@@ -60,12 +60,12 @@
       var perm = Notification.permission;
       if (perm === 'denied') {
         say(blockedHelp());
-        show(onBtn, false); show(testBtn, false); show(offBtn, false); return;
+        show(onBtn, false); show(testBtn, false); show(laterBtn, false); show(offBtn, false); return;
       }
       var on = perm === 'granted' && !!c.sub;
       say(on ? 'On – this phone will get a notification (with the phone’s alert sound) for every new order, even when the screen is locked.'
              : 'Off – tap “Turn on phone notifications” to get an alert on this phone when an order comes in, even when it is locked.');
-      show(onBtn, !on); show(testBtn, on); show(offBtn, on);
+      show(onBtn, !on); show(testBtn, on); show(laterBtn, on); show(offBtn, on);
     });
   }
 
@@ -99,6 +99,15 @@
     }).catch(function () { testBtn.disabled = false; testBtn.textContent = old; say('Network error – please try again.'); });
   }
 
+  function testLater() {
+    laterBtn.disabled = true;
+    api('POST', '/admin/api/push/test', { delay: 20 }).then(function (res) {
+      if (!res.ok) { laterBtn.disabled = false; say(res.d.error || 'Test failed'); return; }
+      say('Lock the phone now. A test notification will be sent in 20 seconds. If it appears on the locked screen, order notifications will too.');
+      setTimeout(function () { laterBtn.disabled = false; }, 25000);
+    }).catch(function () { laterBtn.disabled = false; say('Network error – please try again.'); });
+  }
+
   function disable() {
     current().then(function (c) {
       if (!c.sub) return paint();
@@ -110,6 +119,7 @@
 
   if (onBtn) onBtn.addEventListener('click', enable);
   if (testBtn) testBtn.addEventListener('click', test);
+  if (laterBtn) laterBtn.addEventListener('click', testLater);
   if (offBtn) offBtn.addEventListener('click', disable);
 
   // If this phone is already set up, tell the site its current address - once per app session, or when it changes.
