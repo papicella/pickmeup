@@ -3,6 +3,7 @@
 {% block body %}
 <h1>Place Order</h1>
 <ul class="crumbs"><li class="current">Espresso &amp; Coffee</li></ul>
+{% if shop.welcome.note %}<p class="welcome-note order-note">{{ shop.welcome.note }}</p>{% endif %}
 <input id="drinkSearch" class="search-box" type="search" placeholder="Search drinks (e.g. latte, iced, chai)" autocomplete="off" aria-label="Search drinks">
 <div id="menu" class="menu-list"><p class="muted">Loading menu&hellip;</p></div>
 
