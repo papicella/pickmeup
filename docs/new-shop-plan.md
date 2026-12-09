@@ -22,8 +22,12 @@ Prego keeps its current project and names and must keep working unchanged.
    - Menu changes later on a live shop: edit the tables (or add a small admin screen if it becomes a regular need).
 2. **Colours** (`theme_color`, `background_color`, brand colours in `static/style.css`): move into the shop file.
 3. **Time zone** (Melbourne): move into the shop file if a shop is outside Victoria.
-4. **deploy.sh names** (bucket, secrets, service account derive from the project): make them derive from the shop
-   name, or just use a fresh project per shop (then no clash).
+4. **deploy.sh names and a safety guard** (agreed 2026-12-09: fix this when the second shop starts, not before).
+   Today `deploy/deploy.sh` defaults to Prego for project, service, bucket and `SHOP`, and the service account and secret
+   names are fixed. Risk: running it for a new shop and forgetting `PROJECT_ID`/`SERVICE` would replace Prego's live site.
+   Fix: per-shop deploy settings in `shops/<shop>.deploy.env` (project, service, bucket), run as `deploy/deploy.sh <shop>`,
+   refuse to run without a shop name, and derive the service account and secret names from the shop.
+   Keep `deploy/deploy.sh pregocafe` behaving exactly as today. Test against the new project before relying on it.
 
 ## Steps when the new shop starts
 1. Shop owner supplies: shop name, logo, address, phone, menu (drinks, flavours, milks, sizes), opening details.

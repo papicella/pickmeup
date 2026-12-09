@@ -16,6 +16,9 @@ Mobile-first, installable to the phone's Home Screen.
 - Favourites, including one marked "my usual" with a one-tap order button on the welcome page.
 - See their orders and get an "your order is ready" notice.
 - Suggestion Box (200 characters, 5 a day); staff mark each Implemented or Rejected.
+- An "Add to Home Screen" button in the header (also on the sign-in and register pages) with steps for
+  iPhone and Android; it hides itself once the site is opened from the Home Screen.
+- No online payment: the home and Place Order pages say "Pay at pick up only".
 
 **Staff (admin accounts)**
 - Live order list with mark-as-done, an on-screen pop-up and chime, and **phone push
@@ -49,8 +52,13 @@ python3 -m venv .venv
 The database and session key live in `data/` (not in git). To get a first admin account, start the app
 once with `ADMIN_PASSWORD=<something>` set; it creates the user `admin` if there is none yet.
 
+Helper scripts in `scripts/`: `start.sh` / `stop.sh` run the app in the background on port 8006 (use these,
+they also make sure the real database is used), `create-admin.sh` creates or resets the `admin` account with a
+random password, `make_admin.sh <user>` grants or removes admin, `backup-db.sh` runs the backup, and
+`PregoCafe/monthly_cost.py` estimates the month's Google Cloud cost.
+
 Do not leave `PREGO_DATA_DIR` set in your shell. It points the app at a different database. On start-up
-the app prints which database it is using (`[prego] database: ... (N users, N orders)`) and warns loudly
+the app prints which shop and database it is using (`[prego] shop: ... | database: ... (N users, N orders)`) and warns loudly
 if the folder is not the standard one.
 
 ## Deploy
@@ -80,10 +88,16 @@ Choose the shop with the `SHOP` setting: `SHOP=<shop> deploy/deploy.sh` (default
 settings file when it starts and refuses to run, with a clear message, if it is missing or incomplete. The start-up
 line shows which shop it is running (`[prego] shop: ...`).
 
+Optional lines: `welcome.note` (the short note under the welcome buttons and on Place Order, e.g.
+"Pay at pick up only") and `footer.powered_by` (`true` shows the small "Powered by Pick Me Up" logo
+in the footer).
+
 The settings file also sets the page titles, the Home Screen app name (`name`, `short_name`, `description`) and
 the icons. Not yet in it (still written into the code): the colours (`theme_color` / `background_color`), the
-drink menu in `menu.py`, and the Melbourne time zone.
+drink menu (still seeded from `menu.py`; `shops/pregocafe.menu.json` is a reference copy of Prego's menu
+for the future, not read by the app yet), and the Melbourne time zone.
 A new shop also needs its own Google Cloud project (or a different `SERVICE`, `BUCKET` and secret names).
+The full plan, including what to change in `deploy.sh` for a second shop, is in `docs/new-shop-plan.md`.
 
 ## Notes
 
