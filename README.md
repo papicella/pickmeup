@@ -16,6 +16,8 @@ Mobile-first, installable to the phone's Home Screen.
 - Favourites, including one marked "my usual" with a one-tap order button on the welcome page.
 - See their orders and get an "your order is ready" notice.
 - Suggestion Box (200 characters, 5 a day); staff mark each Implemented or Rejected.
+- Opening hours: outside the hours set in the shop's settings file, customers cannot order (a "We are closed"
+  banner shows and the server refuses orders); staff can still order. Prego: 4:30 am to 4:30 pm.
 - Optional morning reminder (**off until the customer turns it on**, on the Alerts page): a phone notification at
   the shop's reminder time to order their usual. Only sent to customers who opted in, have a usual set and have
   not ordered today; never more than one a day, and none while ordering is paused. iPhones need the Home Screen
@@ -129,6 +131,9 @@ Everything that is specific to one shop and is not code lives in a settings file
 Choose the shop with the `SHOP` setting: `SHOP=<shop> deploy/deploy.sh` (default `pregocafe`). The app checks the
 settings file when it starts and refuses to run, with a clear message, if it is missing or incomplete. The start-up
 line shows which shop it is running (`[prego] shop: ...`).
+
+Optional: `hours` (`open` and `close` such as `"04:30"` and `"16:30"`, Melbourne time, same day; optional `days`)
+stops customers ordering outside those hours. Leave it out and the shop is always open.
 
 Optional: `reminders` (`time` such as `"08:00"` and `days` such as `["Mon", "Tue", "Wed", "Thu", "Fri"]`,
 Melbourne time; defaults to 8:00 on weekdays) sets when the morning reminder goes out.

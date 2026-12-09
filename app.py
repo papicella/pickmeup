@@ -62,6 +62,36 @@ def load_reminder_settings(path, r):
             "time_text": f"{hh % 12 or 12}:{mm:02d} {'am' if hh < 12 else 'pm'}"}
 
 
+def clock_text(h, m):
+    return f"{h % 12 or 12}:{m:02d} {'am' if h < 12 else 'pm'}"
+
+
+def load_hours_settings(path, h):
+    """Optional "hours" block: {"open": "04:30", "close": "16:30", "days": [...]} (Melbourne time).
+    Leave it out and the shop can take orders at any time. Customers cannot order outside the hours (staff can)."""
+    if h is None:
+        return None
+    if not isinstance(h, dict):
+        raise SystemExit(f"{path}: hours must be like {{\"open\": \"04:30\", \"close\": \"16:30\"}}")
+    out = {}
+    for k in ("open", "close"):
+        v = h.get(k)
+        if not isinstance(v, str) or not re.fullmatch(r"([01]\d|2[0-3]):[0-5]\d", v):
+            raise SystemExit(f"{path}: hours.{k} must look like 04:30 (24-hour clock, Melbourne time)")
+        out[k + "_min"] = int(v[:2]) * 60 + int(v[3:])
+    if out["open_min"] >= out["close_min"]:
+        raise SystemExit(f"{path}: hours.open must be earlier than hours.close (same day)")
+    days = h.get("days", WEEKDAYS)
+    if not isinstance(days, list) or not days or any(d not in WEEKDAYS for d in days):
+        raise SystemExit(f"{path}: hours.days must be a list of {', '.join(WEEKDAYS)}")
+    out["weekdays"] = sorted({WEEKDAYS.index(d) for d in days})
+    text = f"{clock_text(*divmod(out['open_min'], 60))} to {clock_text(*divmod(out['close_min'], 60))}"
+    if len(out["weekdays"]) < 7:
+        text += " on " + ", ".join(WEEKDAY_NAMES[i] + "s" for i in out["weekdays"])
+    out["text"] = text
+    return out
+
+
 def load_shop(name):
     """Read and check shops/<name>.json; stop with a clear message if it is wrong (never run as the wrong shop)."""
     if not re.fullmatch(r"[a-z0-9_-]{1,40}", name):
@@ -87,6 +117,7 @@ def load_shop(name):
         if not os.path.isfile(os.path.join(BASE_DIR, "static", s["static_dir"], "icons", icon)):
             raise SystemExit(f"{path}: the icon static/{s['static_dir']}/icons/{icon} does not exist")
     s["reminders"] = load_reminder_settings(path, s.get("reminders"))
+    s["hours"] = load_hours_settings(path, s.get("hours"))
     s["icons_dir"] = f"{s['static_dir']}/icons"
     s["logo_file"] = f"{s['static_dir']}/{s['logo']}"                         # as url_for('static', filename=...) wants it
     s["footer"]["phone_tel"] = re.sub(r"[^+\d]", "", s["footer"]["phone"])   # +61456444211 for the tap-to-call link
@@ -341,13 +372,31 @@ PAUSE_DEFAULT_MSG = "We’re not taking orders right now. Please check back soon
 PAUSE_MSG_MAX = 140
 
 
+def shop_closed(now=None):
+    """True when the shop's opening hours (shops/<shop>.json "hours", Melbourne time) say it is closed right now."""
+    h = SHOP_SETTINGS.get("hours")
+    if not h:
+        return False
+    now = now or datetime.now(LOCAL_TZ)
+    minutes = now.hour * 60 + now.minute
+    return not (now.weekday() in h["weekdays"] and h["open_min"] <= minutes < h["close_min"])
+
+
 def get_ordering(db):
-    """Is ordering paused, and what should customers be told? Staff (admins) can still order."""
+    """Can this person order right now? Customers cannot while ordering is paused by staff or outside opening
+    hours; staff (admins) always can. 'paused' is the staff switch, 'closed' is the opening hours."""
     rows = dict(db.execute("SELECT key, value FROM settings WHERE key IN ('ordering_paused','pause_message')").fetchall())
-    msg = (rows.get("pause_message") or "").strip() or PAUSE_DEFAULT_MSG
     paused = rows.get("ordering_paused") == "1"
-    return {"paused": paused, "message": msg,
-            "blocked": paused and not (g.user and g.user["is_admin"]),   # blocked = this person cannot order right now
+    closed = shop_closed()
+    hours = SHOP_SETTINGS.get("hours")
+    if paused:
+        msg = (rows.get("pause_message") or "").strip() or PAUSE_DEFAULT_MSG
+    elif closed:
+        msg = f"We\u2019re closed right now. We take orders {hours['text']}."
+    else:
+        msg = (rows.get("pause_message") or "").strip() or PAUSE_DEFAULT_MSG
+    return {"paused": paused, "closed": closed, "message": msg,
+            "blocked": (paused or closed) and not (g.user and g.user["is_admin"]),   # blocked = this person cannot order right now
             "staff": bool(g.user and g.user["is_admin"])}
 
 
@@ -374,7 +423,7 @@ def ordering_blocked(db):
     """Call first in every endpoint that places an order: a friendly 'paused' reply, or None to carry on."""
     st = get_ordering(db)
     if st["blocked"]:
-        return {"error": st["message"], "paused": True, "message": st["message"]}, 503
+        return {"error": st["message"], "paused": st["paused"], "closed": st["closed"], "message": st["message"]}, 503
     return order_limit_reply(db)
 
 
@@ -1445,6 +1494,9 @@ def run_reminders(force=False, dry=False):
         start = now.replace(hour=r["hour"], minute=r["minute"], second=0, microsecond=0)
         if now.weekday() not in r["weekdays"]:
             out["skipped"] = "not a reminder day"
+            return out
+        if shop_closed(now):
+            out["skipped"] = "the shop is closed"
             return out
         if not (start <= now < start + timedelta(hours=REMINDER_WINDOW_HOURS)):
             out["skipped"] = "outside the reminder time window"

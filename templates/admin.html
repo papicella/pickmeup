@@ -47,6 +47,7 @@
   <div>
     <strong>Pause ordering</strong> <span class="muted">(closed or too busy)</span>
     <div class="muted">While paused, customers see your message and can&rsquo;t send orders. Staff can still order. Orders already sent are not affected.</div>
+    {% if shop.hours %}<div class="muted">Opening hours: <strong>{{ shop.hours.text }}</strong>. Outside them customers can&rsquo;t order either, whether or not this is paused.</div>{% endif %}
     <input id="pauseMsg" class="search-box" maxlength="140" placeholder="Message customers will see (optional)" autocomplete="off" aria-label="Pause message">
     <div id="pauseStatus" class="muted"></div>
   </div>

@@ -90,16 +90,18 @@
       var st = {{ ordering|tojson }}, bn = document.getElementById('pauseBanner'), toast, tt;
       function paint() {
         document.body.classList.toggle('ordering-paused', !!st.blocked);
-        bn.hidden = !st.paused;
+        var off = !!(st.paused || st.closed);
+        bn.hidden = !off;
         bn.textContent = '';
-        if (!st.paused) return;
-        var t = document.createElement('strong'); t.textContent = st.staff ? 'Ordering is paused for customers' : 'Ordering is paused'; bn.appendChild(t);
+        if (!off) return;
+        var what = st.paused ? 'Ordering is paused' : 'We are closed';
+        var t = document.createElement('strong'); t.textContent = st.staff ? what + ' for customers' : what; bn.appendChild(t);
         var m = document.createElement('div'); m.textContent = st.message; bn.appendChild(m);
         if (st.staff) { var s = document.createElement('div'); s.className = 'pause-staff'; s.textContent = 'Staff can still place orders.'; bn.appendChild(s); }
       }
       function set(n) {
-        var changed = !!n.paused !== !!st.paused || n.message !== st.message || !!n.blocked !== !!st.blocked;
-        st = { paused: !!n.paused, message: n.message, blocked: !!n.blocked, staff: n.staff === undefined ? st.staff : !!n.staff };
+        var changed = !!n.paused !== !!st.paused || !!n.closed !== !!st.closed || n.message !== st.message || !!n.blocked !== !!st.blocked;
+        st = { paused: !!n.paused, closed: !!n.closed, message: n.message, blocked: !!n.blocked, staff: n.staff === undefined ? st.staff : !!n.staff };
         paint();
         if (changed) document.dispatchEvent(new CustomEvent('prego:ordering'));
       }
@@ -113,13 +115,13 @@
       }
       // a reply from the server that says "paused": update everything and tell the customer, never show it as a failure
       function handle(res) {
-        if (res && res.d && res.d.paused) { set({ paused: true, blocked: true, message: res.d.message }); say(res.d.message); return true; }
+        if (res && res.d && (res.d.paused || res.d.closed)) { set({ paused: !!res.d.paused, closed: !!res.d.closed, blocked: true, message: res.d.message }); say(res.d.message); return true; }
         return false;
       }
       document.addEventListener('visibilitychange', function () { if (!document.hidden) refresh(); });
       setInterval(function () { if (!document.hidden) refresh(); }, 20000);
       paint();
-      return { get paused() { return st.paused; }, get blocked() { return st.blocked; }, get message() { return st.message; },
+      return { get paused() { return st.paused; }, get closed() { return st.closed; }, get blocked() { return st.blocked; }, get message() { return st.message; },
                set: set, refresh: refresh, say: say, handle: handle };
     })();
     </script>
