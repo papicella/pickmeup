@@ -9,9 +9,6 @@ data/
 *.key
 .env
 
-# Local helper scripts (not published)
-scripts/
-
 # Local admin credentials / notes
 admin.txt
 notes.txt
