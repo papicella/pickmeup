@@ -176,7 +176,7 @@
      Sound uses a normal <audio> element (plays even with an iPhone's silent switch on,
      unlike Web Audio) built from an in-page WAV, so no sound file is needed. */
   var ON='pregoAlertsOn', ACK='pregoAcked', POLL_MS=15000, TITLE=document.title;
-  var snd=null, soundOK=false, repeat=null, flashT=null, shown=[], wl=null;
+  var snd=null, soundOK=false, repeat=null, flashT=null, shown=[], wl=null, CHIMES=3, chimesLeft=0;   // chime 3 times per new order, then stay silent
   var acked=[]; try{ acked=JSON.parse(localStorage.getItem(ACK)||'[]'); }catch(e){}
   function saveAcked(){ try{ localStorage.setItem(ACK,JSON.stringify(acked.slice(-300))); }catch(e){} }
   function setOn(){ try{ localStorage.setItem(ON,'1'); }catch(e){} }
@@ -241,11 +241,11 @@
       return '#'+o.id+' – '+o.name+' ('+o.mobile+') at '+o.placed_at+(o.items?': '+o.items:'')+(o.comments?'\nNote: '+o.comments:''); }).join('\n\n')
       +(more>0?'\n\n…and '+more+' more – tap View':'');
     p.hidden=false;
-    if(isNew){ chime(); document.dispatchEvent(new CustomEvent('prego:new-orders')); }
-    if(!repeat) repeat=setInterval(chime,5000);
+    if(isNew){ chime(); chimesLeft=CHIMES-1; document.dispatchEvent(new CustomEvent('prego:new-orders')); }
+    if(!repeat) repeat=setInterval(function(){ if(chimesLeft>0){ chimesLeft--; chime(); } },5000);   // the pop-up stays until Got it, but only chimes a few times
     if(!flashT){ var on=false; flashT=setInterval(function(){ on=!on; document.title= on ? '** NEW ORDER **' : TITLE; },900); }
   }
-  function hidePopup(){ document.getElementById('orderPopup').hidden=true; clearInterval(repeat); repeat=null;
+  function hidePopup(){ document.getElementById('orderPopup').hidden=true; clearInterval(repeat); repeat=null; chimesLeft=0;
     clearInterval(flashT); flashT=null; document.title=TITLE; shown=[]; }
   function dismiss(){ shown.forEach(function(id){ if(acked.indexOf(id)<0) acked.push(id); }); saveAcked(); hidePopup(); }
 
