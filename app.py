@@ -225,6 +225,8 @@ def init_db():
             db.execute("ALTER TABLE users ADD COLUMN pw_version INTEGER NOT NULL DEFAULT 0")
         if "reminder_on" not in ucols:            # customer morning reminder: OFF until the customer turns it on
             db.execute("ALTER TABLE users ADD COLUMN reminder_on INTEGER NOT NULL DEFAULT 0")
+        if "ready_push_on" not in ucols:          # "your order is ready" phone notification: OFF until the customer turns it on
+            db.execute("ALTER TABLE users ADD COLUMN ready_push_on INTEGER NOT NULL DEFAULT 0")
         if "reminder_last" not in ucols:          # Melbourne date of the last reminder sent (never twice a day)
             db.execute("ALTER TABLE users ADD COLUMN reminder_last TEXT")
         if "comments" not in cols:   # free-text note the customer adds when ordering
@@ -1040,6 +1042,11 @@ def poster():
                            shown_url=re.sub(r"^https?://", "", url))
 
 
+@app.route("/privacy")
+def privacy():
+    return render_template("privacy.html", active="privacy")
+
+
 @app.route("/customers")
 @admin_required
 def users_page():
@@ -1360,6 +1367,69 @@ def api_reminders_test():
     return {"sent": sent, "failed": failed, "error": err}
 
 
+@app.route("/api/ready-push")
+@login_required
+def api_ready_push():
+    db = get_db()
+    n = db.execute("SELECT COUNT(*) FROM push_subscriptions WHERE user_id=?", (g.user["id"],)).fetchone()[0]
+    return {"on": bool(g.user["ready_push_on"]) and n > 0, "devices": n}
+
+
+@app.route("/api/ready-push", methods=["POST"])
+@login_required
+def api_ready_push_set():
+    on = (request.get_json(silent=True) or {}).get("on")
+    if not isinstance(on, bool):
+        return {"error": "Invalid value."}, 400
+    db = get_db()
+    n = db.execute("SELECT COUNT(*) FROM push_subscriptions WHERE user_id=?", (g.user["id"],)).fetchone()[0]
+    if on and not n:
+        return {"error": "Turn on notifications on this phone first."}, 400
+    db.execute("UPDATE users SET ready_push_on=? WHERE id=?", (int(on), g.user["id"]))
+    db.commit()
+    return {"on": on and n > 0, "devices": n}
+
+
+def ready_payload(order_id, items):
+    return {"title": SHOP_SETTINGS["name"], "body": f"Your order #{order_id} is ready! {items or ''}".strip()[:180],
+            "url": "/orders", "tag": f"ready-{order_id}", "icon": push_icon()}
+
+
+@app.route("/api/ready-push/test", methods=["POST"])
+@login_required
+def api_ready_push_test():
+    db = get_db()
+    subs = db.execute("SELECT * FROM push_subscriptions WHERE user_id=?", (g.user["id"],)).fetchall()
+    if not subs:
+        return {"error": "Turn on notifications on this phone first."}, 400
+    msg = ready_payload(0, "")
+    msg["body"] = "Test: your order is ready! This is how the notification will look."
+    sent, failed, err = send_push(db, subs, msg)
+    return {"sent": sent, "failed": failed, "error": err}
+
+
+def _notify_customer_ready(order_id):
+    try:
+        with closing(sqlite3.connect(DB_PATH)) as db:
+            db.row_factory = sqlite3.Row
+            o = db.execute("SELECT o.user_id, o.items, o.completed_by, u.ready_push_on FROM orders o "
+                           "JOIN users u ON u.id = o.user_id WHERE o.id=?", (order_id,)).fetchone()
+            # only for customers who switched it on, and not for orders they marked done themselves
+            if not o or not o["ready_push_on"] or o["completed_by"] == o["user_id"]:
+                return
+            subs = db.execute("SELECT * FROM push_subscriptions WHERE user_id=?", (o["user_id"],)).fetchall()
+            if subs:
+                sent, failed, err = send_push(db, subs, ready_payload(order_id, o["items"]))
+                if failed:
+                    print(f"[prego] ready push: {sent} sent, {failed} failed ({err})", flush=True)
+    except Exception as e:
+        print(f"[prego] ready push error: {e}", flush=True)
+
+
+def notify_customer_ready_async(order_id):
+    threading.Thread(target=_notify_customer_ready, args=(order_id,), daemon=True).start()
+
+
 REMINDER_TOKEN = os.environ.get("REMINDER_TOKEN", "")      # shared secret with Cloud Scheduler (from Secret Manager)
 REMINDER_WINDOW_HOURS = 3        # a reminder is only sent within this long after the reminder time
 
@@ -1626,6 +1696,7 @@ def api_set_order_status(order_id):
     if status not in ("new", "done"):
         return {"error": "Invalid status."}, 400
     db = get_db()
+    was = db.execute("SELECT status FROM orders WHERE id=?", (order_id,)).fetchone()
     if status == "done":
         n = db.execute("UPDATE orders SET status='done', completed_at=CURRENT_TIMESTAMP, completed_by=?, "
                        "customer_seen=0 WHERE id=?", (g.user["id"], order_id)).rowcount
@@ -1633,6 +1704,8 @@ def api_set_order_status(order_id):
         n = db.execute("UPDATE orders SET status='new', completed_at=NULL, completed_by=NULL, customer_seen=0 "
                        "WHERE id=?", (order_id,)).rowcount
     db.commit()
+    if n and status == "done" and was and was["status"] == "new":    # tell the customer once, when it first becomes ready
+        notify_customer_ready_async(order_id)
     return ({"ok": True}, 200) if n else ({"error": "Order not found."}, 404)
 
 

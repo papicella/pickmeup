@@ -20,6 +20,9 @@ Mobile-first, installable to the phone's Home Screen.
   the shop's reminder time to order their usual. Only sent to customers who opted in, have a usual set and have
   not ordered today; never more than one a day, and none while ordering is paused. iPhones need the Home Screen
   app first (the page explains how).
+- Optional "your order is ready" phone notification (also **off by default**, same Alerts page), sent once when
+  staff mark the order done.
+- A public Privacy page (linked from the footer and the register page): what is kept, who sees it, how to delete it.
 - An "Add to Home Screen" button in the header (also on the sign-in and register pages) with steps for
   iPhone and Android; it hides itself once the site is opened from the Home Screen.
 - No online payment: the home and Place Order pages say "Pay at pick up only".
@@ -44,6 +47,8 @@ Mobile-first, installable to the phone's Home Screen.
 - Runs on Google Cloud Run (one instance, scales to zero). Litestream copies the database to a
   Cloud Storage bucket continuously and restores it on start-up, so orders and users survive
   restarts and deploys.
+  If the bucket holds a backup but nothing could be restored, the container refuses to start instead of opening
+  a blank database (`deploy/container-start.sh`); a brand-new shop with an empty bucket starts normally.
 - Phone notifications use Web Push (free, no SMS service). The signing key is created on first use
   and stored in the database's `settings` table.
 

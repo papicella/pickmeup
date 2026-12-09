@@ -1,21 +1,20 @@
 (function () {
-  /* Morning order reminder (off until the customer turns it on). Turning it on asks the phone for
-     permission, saves the phone's notification address, then switches the reminder on. */
+  /* Customer phone notifications (both OFF until the customer turns them on):
+       1. the morning reminder to order their usual
+       2. "your order is ready"
+     Turning either on asks the phone for permission and saves the phone's notification address once. */
   var card = document.getElementById('remCard');
   if (!card) return;
   var $ = function (id) { return document.getElementById(id); };
   var shop = card.getAttribute('data-shop') || 'this site';
   var timeText = card.getAttribute('data-time') || '', daysText = card.getAttribute('data-days') || '';
-  var statusEl = $('remStatus'), toggle = $('remToggle'), labelEl = $('remLabel'), rowEl = $('remSwitchRow'),
-      iosBox = $('remIos'), howBtn = $('remHow'), testBtn = $('remTest');
+  var iosBox = $('remIos'), howBtn = $('remHow'), general = $('remGeneral');
   var ua = navigator.userAgent || '';
   var ios = /iPhone|iPad|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   var android = /Android/.test(ua);
   var standalone = (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true;
   var supported = 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
-  var state = null;
 
-  function say(msg) { statusEl.textContent = msg; }
   function show(el, on) { if (el) el.hidden = !on; }
   function api(method, url, body) {
     return fetch(url, { method: method, credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: body ? JSON.stringify(body) : undefined })
@@ -32,42 +31,8 @@
     return 'Notifications are blocked for this site in this browser. Click the icon at the left of the address bar (a padlock or sliders), set Notifications to Allow, then reload this page. Private / Incognito windows never allow notifications, so use a normal window.';
   }
 
-  function paint() {
-    // iPhone / iPad in Safari (not the Home Screen app): notifications are not available, explain the way round it
-    if (ios && !standalone) {
-      show(iosBox, true); show(rowEl, false); show(testBtn, false);
-      say('Reminders are not on yet. Follow the steps above.');
-      return;
-    }
-    show(iosBox, false);
-    if (!supported) {
-      show(rowEl, false); show(testBtn, false);
-      say(ios ? 'This iPhone cannot show notifications from the Home Screen app. You need iOS 16.4 or newer: open Settings → General → Software Update.'
-              : 'This browser cannot show notifications. Try Chrome or Safari on your phone.');
-      return;
-    }
-    if (Notification.permission === 'denied') {
-      show(rowEl, false); show(testBtn, false); say(blockedHelp()); return;
-    }
-    show(rowEl, true);
-    var on = !!(state && state.on) && Notification.permission === 'granted';
-    toggle.checked = on;
-    labelEl.textContent = on ? 'Reminder is ON' : 'Reminder is OFF';
-    show(testBtn, on);
-    if (!on) { say('Off. Switch it on to get a reminder at ' + timeText + ' ' + daysText + '.'); return; }
-    if (state && !state.has_usual) {
-      say('On, but you have not chosen your usual yet, so no reminder can be sent. Open Favourites and mark one as “My usual”.');
-    } else {
-      say('On. You will get a reminder at ' + timeText + ' ' + daysText + (state && state.usual ? ' for your usual: ' + state.usual + '.' : '.') + ' None if you have already ordered.');
-    }
-  }
-
-  function load() {
-    return api('GET', '/api/reminders').then(function (res) { if (res.ok) state = res.d; paint(); }).catch(paint);
-  }
-
-  function turnOn() {
-    say('Setting up…'); toggle.disabled = true;
+  // Save this phone's notification address (asks permission first). Resolves when the phone is saved.
+  function setUpPhone() {
     return Notification.requestPermission().then(function (perm) {
       if (perm !== 'granted') throw new Error(perm === 'denied' ? 'blocked' : 'You did not allow notifications.');
       return api('GET', '/api/push/key').then(function (k) {
@@ -79,41 +44,87 @@
             });
           });
       });
-    }).then(function (sub) {
-      return api('POST', '/api/push/subscribe', sub.toJSON());
-    }).then(function (res) {
-      if (!res.ok) throw new Error(res.d.error || 'The site could not save this phone');
-      return api('POST', '/api/reminders', { on: true });
-    }).then(function (res) {
-      if (!res.ok) throw new Error(res.d.error || 'Could not turn the reminder on');
-      state = res.d;
-    });
+    }).then(function (sub) { return api('POST', '/api/push/subscribe', sub.toJSON()); })
+      .then(function (res) { if (!res.ok) throw new Error(res.d.error || 'The site could not save this phone'); });
   }
 
-  toggle.addEventListener('change', function () {
-    if (toggle.checked) {
-      turnOn().catch(function (e) {
-        paint(); say(e && e.message === 'blocked' ? blockedHelp() : 'Could not turn the reminder on: ' + (e && e.message ? e.message : e));
-        toggle.checked = false;
-      }).then(function () { toggle.disabled = false; paint(); });
-    } else {
-      api('POST', '/api/reminders', { on: false }).then(function (res) { if (res.ok) state = res.d; paint(); });
+  // One switch (the reminder or the ready alert)
+  function Feature(o) {
+    var f = { state: null, row: $(o.row), toggle: $(o.toggle), label: $(o.label), status: $(o.status), test: $(o.test) };
+    f.say = function (m) { f.status.textContent = m; };
+    f.paint = function () {
+      var on = !!(f.state && f.state.on) && Notification.permission === 'granted';
+      f.toggle.checked = on;
+      f.label.textContent = on ? o.onText : o.offText;
+      show(f.test, on);
+      f.say(on ? o.onStatus(f.state) : o.offStatus);
+    };
+    f.load = function () { return api('GET', o.url).then(function (r) { if (r.ok) f.state = r.d; f.paint(); }).catch(f.paint); };
+    f.toggle.addEventListener('change', function () {
+      if (f.toggle.checked) {
+        f.say('Setting up…'); f.toggle.disabled = true;
+        setUpPhone().then(function () { return api('POST', o.url, { on: true }); }).then(function (res) {
+          if (!res.ok) throw new Error(res.d.error || 'Could not turn it on');
+          f.state = res.d;
+        }).catch(function (e) {
+          f.toggle.checked = false; f.paint();
+          if (e && e.message === 'blocked') { render(); } else { f.say('Could not turn it on: ' + (e && e.message ? e.message : e)); }
+        }).then(function () { f.toggle.disabled = false; f.paint(); });
+      } else {
+        api('POST', o.url, { on: false }).then(function (res) { if (res.ok) f.state = res.d; f.paint(); });
+      }
+    });
+    f.test.addEventListener('click', function () {
+      f.test.disabled = true; var old = f.test.textContent; f.test.textContent = 'Sending…';
+      api('POST', o.url + '/test').then(function (res) {
+        f.test.disabled = false; f.test.textContent = old;
+        if (!res.ok) { f.say(res.d.error || 'The test failed.'); return; }
+        f.say(res.d.sent ? 'Test sent. It should arrive in a few seconds (lock the phone to see it as a normal notification).'
+                         : 'The test could not be delivered (' + (res.d.error || 'unknown') + '). Try switching it off and on again.');
+      }).catch(function () { f.test.disabled = false; f.test.textContent = old; f.say('Network error – please try again.'); });
+    });
+    return f;
+  }
+
+  var rem = Feature({
+    row: 'remRow', toggle: 'remToggle', label: 'remLabel', status: 'remStatus', test: 'remTest', url: '/api/reminders',
+    onText: 'Morning reminder is ON', offText: 'Morning reminder is OFF',
+    offStatus: 'Off. Switch it on to get a reminder at ' + timeText + ' ' + daysText + '.',
+    onStatus: function (st) {
+      if (st && !st.has_usual) return 'On, but you have not chosen your usual yet, so no reminder can be sent. Open Favourites and mark one as “My usual”.';
+      return 'On. You will get a reminder at ' + timeText + ' ' + daysText + (st && st.usual ? ' for your usual: ' + st.usual + '.' : '.') + ' None if you have already ordered.';
     }
   });
-
-  testBtn.addEventListener('click', function () {
-    testBtn.disabled = true; var old = testBtn.textContent; testBtn.textContent = 'Sending…';
-    api('POST', '/api/reminders/test').then(function (res) {
-      testBtn.disabled = false; testBtn.textContent = old;
-      if (!res.ok) { say(res.d.error || 'The test failed.'); return; }
-      say(res.d.sent ? 'Test sent. It should arrive in a few seconds (lock the phone to see it as a normal notification).'
-                     : 'The test could not be delivered (' + (res.d.error || 'unknown') + '). Try switching the reminder off and on again.');
-    }).catch(function () { testBtn.disabled = false; testBtn.textContent = old; say('Network error – please try again.'); });
+  var ready = Feature({
+    row: 'readyRow', toggle: 'readyToggle', label: 'readyLabel', status: 'readyStatus', test: 'readyTest', url: '/api/ready-push',
+    onText: 'Order ready alert is ON', offText: 'Order ready alert is OFF',
+    offStatus: 'Off. Switch it on to be told when your order is ready.',
+    onStatus: function () { return 'On. You will get a notification when staff mark your order as ready.'; }
   });
+
+  // What to show for this phone / browser
+  function render() {
+    // iPhone / iPad in Safari (not the Home Screen app): notifications are not available, explain the way round it
+    if (ios && !standalone) {
+      show(iosBox, true); show(general, false); show(rem.row, false); show(ready.row, false); return;
+    }
+    show(iosBox, false);
+    if (!supported) {
+      show(rem.row, false); show(ready.row, false); show(general, true);
+      general.textContent = ios ? 'This iPhone cannot show notifications from the Home Screen app. You need iOS 16.4 or newer: open Settings → General → Software Update.'
+                                : 'This browser cannot show notifications. Try Chrome or Safari on your phone.';
+      return;
+    }
+    if (Notification.permission === 'denied') {
+      show(rem.row, false); show(ready.row, false); show(general, true); general.textContent = blockedHelp(); return;
+    }
+    show(general, false); show(rem.row, true); show(ready.row, true);
+    rem.paint(); ready.paint();
+  }
 
   // "Show me how" opens the same Add to Home Screen steps as the button in the header
   if (howBtn) howBtn.addEventListener('click', function () { var b = $('installBtn'); if (b) b.click(); });
 
-  paint();
-  load();
+  render();
+  rem.load().then(render); ready.load().then(render);
 })();

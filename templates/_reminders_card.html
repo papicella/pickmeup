@@ -1,19 +1,29 @@
 <div class="card push-card" id="remCard" data-shop="{{ shop.name }}" data-time="{{ shop.reminders.time_text }}" data-days="{{ shop.reminders.days_text }}">
-  <h2>Order reminder</h2>
-  <p class="muted">Get a reminder on your phone at <strong>{{ shop.reminders.time_text }}</strong> {{ shop.reminders.days_text }} to order your usual. It&rsquo;s <strong>off</strong> until you turn it on, and you can turn it off any time. You only get one a day, and none if you&rsquo;ve already ordered.</p>
+  <h2>Phone notifications for your orders</h2>
+  <p class="muted">Both are <strong>off</strong> until you turn them on, and you can turn them off any time.</p>
   <div id="remIos" class="rem-ios" hidden>
     <strong>On an iPhone, this needs the Home Screen app</strong>
     <p>Apple only lets websites send notifications once they are added to your Home Screen (iPhone with iOS 16.4 or newer). It takes a minute:</p>
     <ol>
       <li>Tap <strong>Show me how</strong> below and follow the steps to add {{ shop.name }} to your Home Screen.</li>
       <li>Open {{ shop.name }} from the new Home Screen icon and sign in.</li>
-      <li>Come back to this Alerts page and turn the reminder on.</li>
+      <li>Come back to this Alerts page and turn the notifications on.</li>
     </ol>
     <button class="btn btn-small" id="remHow" type="button">Show me how</button>
   </div>
-  <label class="done-switch alert-toggle" id="remSwitchRow" hidden><span class="done-label" id="remLabel">Reminder is OFF</span><input type="checkbox" class="sw-input" id="remToggle"><span class="sw-track"></span></label>
-  <div id="remStatus" class="muted">Checking&hellip;</div>
-  <div class="alert-btns">
-    <button class="btn btn-small btn-ghost" id="remTest" type="button" hidden>Send me a test reminder</button>
+  <div id="remGeneral" class="muted" hidden></div>
+
+  <div class="notif-row" id="remRow" hidden>
+    <label class="done-switch alert-toggle"><span class="done-label" id="remLabel">Morning reminder is OFF</span><input type="checkbox" class="sw-input" id="remToggle"><span class="sw-track"></span></label>
+    <div class="muted">A reminder at <strong>{{ shop.reminders.time_text }}</strong> {{ shop.reminders.days_text }} to order your usual. One a day at most, and none if you&rsquo;ve already ordered.</div>
+    <div id="remStatus" class="muted"></div>
+    <div class="alert-btns"><button class="btn btn-small btn-ghost" id="remTest" type="button" hidden>Send me a test reminder</button></div>
+  </div>
+
+  <div class="notif-row" id="readyRow" hidden>
+    <label class="done-switch alert-toggle"><span class="done-label" id="readyLabel">Order ready alert is OFF</span><input type="checkbox" class="sw-input" id="readyToggle"><span class="sw-track"></span></label>
+    <div class="muted">A notification the moment your order is ready, even when your phone is locked.</div>
+    <div id="readyStatus" class="muted"></div>
+    <div class="alert-btns"><button class="btn btn-small btn-ghost" id="readyTest" type="button" hidden>Send me a test</button></div>
   </div>
 </div>

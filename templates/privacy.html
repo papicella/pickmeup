@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% block title %}Privacy - {{ shop.name }}{% endblock %}
+{% block mainclass_solo %} has-footer{% endblock %}
+{% block mainclass %} has-footer{% endblock %}
+{% block body %}
+<article class="priv">
+<h1>Privacy</h1>
+<p class="muted">How {{ shop.full_name }} looks after your details when you use this ordering site. Last updated December 2026.</p>
+
+<h2>What we keep</h2>
+<ul>
+  <li>Your name, your mobile number and the username you chose.</li>
+  <li>Your password, stored scrambled so that nobody (including us) can read it.</li>
+  <li>Your orders, your favourites and any suggestions you send.</li>
+  <li>If you switch on phone notifications, the address your phone gives us so we can send them.</li>
+</ul>
+
+<h2>Why we keep it</h2>
+<ul>
+  <li>To make your order and have it ready when you arrive, and to reach you about it if we need to.</li>
+  <li>To remember your favourites and show you your past orders.</li>
+  <li>To send reminders or &ldquo;order ready&rdquo; notifications &ndash; only if you switch them on.</li>
+</ul>
+
+<h2>Who can see it</h2>
+<ul>
+  <li>The staff at {{ shop.name }} (the accounts that can see orders) can see your name, mobile number and orders.</li>
+  <li>We do not sell your details or share them for advertising.</li>
+  <li>The site runs on Google Cloud in Melbourne, Australia, and its data is backed up there.</li>
+</ul>
+
+<h2>Notifications</h2>
+<p>They are off until you turn them on, and you can turn them off any time on the <strong>Alerts</strong> page.</p>
+
+<h2>Cookies</h2>
+<p>One cookie keeps you signed in for a couple of hours. There is no advertising or tracking.</p>
+
+<h2>Deleting your details</h2>
+<p>Ask the staff at the counter, or phone <a href="tel:{{ shop.footer.phone_tel }}">{{ shop.footer.phone }}</a>, and they will delete your account. That removes your name, mobile number, login, favourites, suggestions and saved phones. Past orders are kept for the shop&rsquo;s records, without your details.</p>
+
+<h2>Questions</h2>
+<p>{{ shop.full_name }}, {% for line in shop.footer.address_lines %}{{ line }}{% if not loop.last %}, {% endif %}{% endfor %}. Phone <a href="tel:{{ shop.footer.phone_tel }}">{{ shop.footer.phone }}</a>.</p>
+</article>
+{% endblock %}
+{% block footer %}{% include '_address.html' %}{% endblock %}
