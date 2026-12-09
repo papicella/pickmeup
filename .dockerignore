@@ -9,7 +9,6 @@ __pycache__/
 .env
 admin.txt
 .DS_Store
-/prego-cafe-header.png
 deploy/deploy.sh
 deploy/backup-db.sh
 deploy/undeploy.sh
