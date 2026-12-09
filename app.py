@@ -102,6 +102,13 @@ CREATE TABLE IF NOT EXISTS push_subscriptions (
     auth TEXT NOT NULL,
     created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
+-- Failed sign-in / password attempts, so guessing a password can be slowed down (see throttle_* below).
+CREATE TABLE IF NOT EXISTS login_failures (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    scope TEXT NOT NULL,            -- 'login:<ip>|<username>', 'ip:<ip>' or 'pw:<user id>'
+    created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+CREATE INDEX IF NOT EXISTS idx_login_failures ON login_failures (scope, created_at);
 -- Fast lookup of one customer's orders, newest first (View Orders)
 CREATE INDEX IF NOT EXISTS idx_orders_user ON orders (user_id, created_at);
 -- Owner mobile numbers that receive an SMS when a new order is submitted.
@@ -266,12 +273,31 @@ def get_ordering(db):
             "staff": bool(g.user and g.user["is_admin"])}
 
 
+ORDER_MAX_WAITING = 3     # one customer's orders waiting to be made at once
+ORDER_MAX_PER_HOUR = 10   # orders one customer can place in an hour (staff are exempt)
+
+
+def order_limit_reply(db):
+    """Stops one account flooding the cafe with orders. Staff placing orders are not limited."""
+    if not g.get("user") or g.user["is_admin"]:
+        return None
+    waiting = db.execute("SELECT COUNT(*) FROM orders WHERE user_id=? AND status='new'", (g.user["id"],)).fetchone()[0]
+    hour = db.execute("SELECT COUNT(*) FROM orders WHERE user_id=? AND created_at >= datetime('now','-1 hour')",
+                      (g.user["id"],)).fetchone()[0]
+    if waiting >= ORDER_MAX_WAITING:
+        return {"error": f"You already have {waiting} orders waiting to be made. Please wait until one is ready, "
+                         "or ask at the counter."}, 429
+    if hour >= ORDER_MAX_PER_HOUR:
+        return {"error": "You have placed a lot of orders in the last hour. Please ask at the counter."}, 429
+    return None
+
+
 def ordering_blocked(db):
     """Call first in every endpoint that places an order: a friendly 'paused' reply, or None to carry on."""
     st = get_ordering(db)
     if st["blocked"]:
         return {"error": st["message"], "paused": True, "message": st["message"]}, 503
-    return None
+    return order_limit_reply(db)
 
 
 @app.context_processor
@@ -303,10 +329,81 @@ def admin_set_ordering():
 def no_cache(resp):
     if g.get("user"):
         resp.headers["Cache-Control"] = "no-store"
+    # browser safety headers: never shown inside another site's frame, no content-type guessing, HTTPS only
+    resp.headers.setdefault("X-Content-Type-Options", "nosniff")
+    resp.headers.setdefault("X-Frame-Options", "DENY")
+    resp.headers.setdefault("Referrer-Policy", "same-origin")
+    resp.headers.setdefault("Content-Security-Policy", "frame-ancestors 'none'; base-uri 'self'")
+    if request.is_secure:
+        resp.headers.setdefault("Strict-Transport-Security", "max-age=31536000")
     return resp
 
 
 # ---------- auth ----------
+# ---------------------------------------------------------------------------
+# Slowing down password guessing, and rules for passwords
+# ---------------------------------------------------------------------------
+THROTTLE_MINUTES = 15
+THROTTLE_LIMITS = {"login": 5, "ip": 20, "pw": 5}     # failed attempts allowed in THROTTLE_MINUTES
+THROTTLE_MSG = f"Too many attempts. Please wait {THROTTLE_MINUTES} minutes and try again."
+
+
+def client_ip():
+    return request.remote_addr or "unknown"          # the real visitor address (ProxyFix reads it from Cloud Run)
+
+
+def throttled(db, *scopes):
+    """True if any of these scopes has used up its failed attempts in the last THROTTLE_MINUTES."""
+    for sc in scopes:
+        limit = THROTTLE_LIMITS[sc.split(":", 1)[0]]
+        n = db.execute("SELECT COUNT(*) FROM login_failures WHERE scope=? AND created_at >= datetime('now', ?)",
+                       (sc, f"-{THROTTLE_MINUTES} minutes")).fetchone()[0]
+        if n >= limit:
+            return True
+    return False
+
+
+def note_failure(db, *scopes):
+    for sc in scopes:
+        db.execute("INSERT INTO login_failures (scope) VALUES (?)", (sc,))
+    db.execute("DELETE FROM login_failures WHERE created_at < datetime('now', '-1 day')")   # keep the table tiny
+    db.commit()
+
+
+def clear_failures(db, *scopes):
+    for sc in scopes:
+        db.execute("DELETE FROM login_failures WHERE scope=?", (sc,))
+    db.commit()
+
+
+PASSWORD_MIN = 8
+# the passwords people (and attackers) try first; compared in lower case
+COMMON_PASSWORDS = set("""
+password password1 password12 password123 password1234 passw0rd p@ssw0rd p@ssword pass1234 passpass
+12345678 123456789 1234567890 12341234 11111111 00000000 12121212 87654321 123123123 11223344 1q2w3e4r
+qwertyui qwerty123 qwerty12 qwertyuiop qwerty1234 asdfghjk asdf1234 zxcvbnm1 1qaz2wsx qazwsxedc abcd1234
+abc12345 abcdefgh abcd12345 aa123456 a1234567 a12345678 iloveyou iloveyou1 iloveyou2 sunshine monkey123
+football baseball princess dragon123 master123 letmein1 letmein12 letmein123 welcome1 welcome12 welcome123
+admin123 admin1234 administrator changeme changeme1 trustno1 superman1 batman123 starwars1 michael1
+jennifer1 charlie1 shadow12 football1 baseball1 whatever1 freedom1 secret123 summer2020 summer2021 summer2022
+summer2023 summer2024 summer2025 summer2026 winter2026 spring2026 autumn2026 melbourne melbourne1 australia
+australia1 coffee123 coffee1234 coffeecoffee espresso1 latte123 barista1 prego123 prego1234 pregocafe pregocafe1
+pregoespresso prego2026 pregocoffee
+""".split())
+
+
+def password_problem(password, username=""):
+    """None if the password is acceptable for a new password, else a message for the customer."""
+    if len(password) < PASSWORD_MIN:
+        return f"Password must be at least {PASSWORD_MIN} characters."
+    low = password.lower()
+    if low in COMMON_PASSWORDS or len(set(low)) == 1:
+        return "That password is too easy to guess. Please choose a different one."
+    if username and low == username.lower():
+        return "Your password can not be the same as your username."
+    return None
+
+
 @app.route("/login", methods=["GET", "POST"])
 def login():
     if g.user:
@@ -314,14 +411,22 @@ def login():
     if request.method == "POST":
         username = request.form.get("username", "").strip()
         password = request.form.get("password", "")
-        user = get_db().execute(
-            "SELECT * FROM users WHERE username = ?", (username,)).fetchone()
+        db = get_db()
+        ip = client_ip()
+        who = f"login:{ip}|{username.lower()}"        # one visitor guessing one account
+        anywho = f"ip:{ip}"                            # one visitor trying many accounts
+        if throttled(db, who, anywho):                 # checked first, so guessing costs the attacker and not us
+            flash(THROTTLE_MSG, "error")
+            return render_template("login.html"), 429
+        user = db.execute("SELECT * FROM users WHERE username = ?", (username,)).fetchone()
         if user and check_password_hash(user["password_hash"], password):
+            clear_failures(db, who)
             session.clear()
             session.permanent = True
             session["user_id"] = user["id"]
             session["pwv"] = user["pw_version"]
             return redirect(url_for("home"))
+        note_failure(db, who, anywho)
         flash("Invalid username or password.", "error")
     return render_template("login.html")
 
@@ -336,10 +441,14 @@ def change_password():
         confirm = request.form.get("confirm_password", "")
         db = get_db()
         row = db.execute("SELECT password_hash FROM users WHERE id=?", (g.user["id"],)).fetchone()
-        if not check_password_hash(row["password_hash"], old):
+        pwscope = f"pw:{g.user['id']}"
+        if throttled(db, pwscope):
+            flash(THROTTLE_MSG, "error")
+        elif not check_password_hash(row["password_hash"], old):
+            note_failure(db, pwscope)
             flash("Your current password is not right.", "error")
-        elif len(new) < 6:
-            flash("Your new password must be at least 6 characters.", "error")
+        elif password_problem(new, g.user["username"]):
+            flash(password_problem(new, g.user["username"]).replace("Password must", "Your new password must"), "error")
         elif new == old:
             flash("Your new password must be different from your current password.", "error")
         elif new != confirm:
@@ -349,6 +458,7 @@ def change_password():
             db.execute("UPDATE users SET password_hash=?, must_change_password=0, pw_version=? WHERE id=?",
                        (generate_password_hash(new, method="pbkdf2:sha256:600000"), version, g.user["id"]))
             db.commit()
+            clear_failures(db, pwscope)
             session["pwv"] = version      # this device stays signed in; any other device is signed out
             flash("Your password has been changed.", "success")
             return redirect(url_for("change_password"))
@@ -414,8 +524,9 @@ def register():
         problem = username_problem(db, form["username"])
         if problem:
             errors.append(problem)
-        if len(password) < 6:
-            errors.append("Password must be at least 6 characters.")
+        pw_problem = password_problem(password, form["username"])
+        if pw_problem:
+            errors.append(pw_problem)
         if not form["name"]:
             errors.append("Please enter your name.")
         mobile, mobile_problem = clean_mobile(form["mobile"])

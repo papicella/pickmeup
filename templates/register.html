@@ -8,8 +8,8 @@
       <input id="regUser" name="username" value="{{ form.get('username','') }}" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="30" required>
       <span id="userMsg" class="field-msg" aria-live="polite"></span>
     </label>
-    <label>Password<input name="password" type="password" minlength="6" autocomplete="new-password" required>
-      <span class="field-hint">At least 6 characters</span></label>
+    <label>Password<input name="password" type="password" minlength="8" autocomplete="new-password" required>
+      <span class="field-hint">At least 8 characters, and not an easy one like &ldquo;password1&rdquo;</span></label>
     <label>Name
       <input id="regName" name="name" value="{{ form.get('name','') }}" autocomplete="name" maxlength="60" required>
       <span id="nameMsg" class="field-msg" aria-live="polite"></span>
