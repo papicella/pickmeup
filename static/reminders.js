@@ -48,6 +48,19 @@
       .then(function (res) { if (!res.ok) throw new Error(res.d.error || 'The site could not save this phone'); });
   }
 
+  // The push service says this phone's saved address is dead (410): drop it, subscribe afresh, save the new one.
+  function healPhone() {
+    return api('GET', '/api/push/key').then(function (k) {
+      if (!k.ok) throw new Error('no key');
+      return navigator.serviceWorker.ready.then(function (reg) {
+        return reg.pushManager.getSubscription().then(function (old) {
+          var drop = old ? api('POST', '/api/push/unsubscribe', { endpoint: old.endpoint }).then(function () { return old.unsubscribe(); }) : Promise.resolve();
+          return drop.then(function () { return reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64ToBytes(k.d.key) }); });
+        });
+      });
+    }).then(function (sub) { return api('POST', '/api/push/subscribe', sub.toJSON()); });
+  }
+
   // One switch (the reminder or the ready alert)
   function Feature(o) {
     var f = { state: null, row: $(o.row), toggle: $(o.toggle), label: $(o.label), status: $(o.status), test: $(o.test) };
@@ -74,15 +87,21 @@
         api('POST', o.url, { on: false }).then(function (res) { if (res.ok) f.state = res.d; f.paint(); });
       }
     });
-    f.test.addEventListener('click', function () {
+    function runTest(retried) {
       f.test.disabled = true; var old = f.test.textContent; f.test.textContent = 'Sending…';
       api('POST', o.url + '/test').then(function (res) {
         f.test.disabled = false; f.test.textContent = old;
+        if (res.ok && res.d.gone && !retried) {     // dead address: renew it once and try again
+          f.say('This phone’s notification address had expired. Renewing it…');
+          return healPhone().then(function () { return api('POST', o.url, { on: true }); }).then(function () { runTest(true); })
+            .catch(function () { f.say('Could not renew the notification address. Switch this off and on again.'); });
+        }
         if (!res.ok) { f.say(res.d.error || 'The test failed.'); return; }
         f.say(res.d.sent ? 'Test sent. It should arrive in a few seconds (lock the phone to see it as a normal notification).'
                          : 'The test could not be delivered (' + (res.d.error || 'unknown') + '). Try switching it off and on again.');
       }).catch(function () { f.test.disabled = false; f.test.textContent = old; f.say('Network error – please try again.'); });
-    });
+    }
+    f.test.addEventListener('click', function () { runTest(false); });
     return f;
   }
 

@@ -89,10 +89,27 @@
     }).catch(function (e) { onBtn.disabled = false; paint().then(function () { say('Could not turn notifications on: ' + (e && e.message ? e.message : e)); }); });
   }
 
-  function test() {
+  // The push service says this phone's saved address is dead (410): drop it, subscribe afresh, save the new one.
+  function healPhone() {
+    return api('GET', '/admin/api/push/key').then(function (k) {
+      if (!k.ok) throw new Error('no key');
+      return navigator.serviceWorker.ready.then(function (reg) {
+        return reg.pushManager.getSubscription().then(function (old) {
+          var drop = old ? api('POST', '/admin/api/push/unsubscribe', { endpoint: old.endpoint }).then(function () { return old.unsubscribe(); }) : Promise.resolve();
+          return drop.then(function () { return reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64ToBytes(k.d.key) }); });
+        });
+      });
+    }).then(function (sub) { return send(sub); });
+  }
+
+  function test(retried) {
     testBtn.disabled = true; var old = testBtn.textContent; testBtn.textContent = 'Sending…';
     api('POST', '/admin/api/push/test').then(function (res) {
       testBtn.disabled = false; testBtn.textContent = old;
+      if (res.ok && res.d.gone && !retried) {      // dead address: renew it once and try again
+        say('This phone’s notification address had expired. Renewing it…');
+        return healPhone().then(function () { test(true); }).catch(function () { say('Could not renew the notification address. Try “Turn off on this phone”, then turn it on again.'); });
+      }
       if (!res.ok) { say(res.d.error || 'Test failed'); return; }
       say(res.d.sent ? 'Test sent – lock the phone and it should arrive in a few seconds. If nothing shows, check the Focus / silent settings.'
                      : 'The test could not be delivered (' + (res.d.error || 'unknown') + '). Try turning notifications off and on again.');
@@ -118,7 +135,7 @@
   }
 
   if (onBtn) onBtn.addEventListener('click', enable);
-  if (testBtn) testBtn.addEventListener('click', test);
+  if (testBtn) testBtn.addEventListener('click', function () { test(false); });
   if (laterBtn) laterBtn.addEventListener('click', testLater);
   if (offBtn) offBtn.addEventListener('click', disable);
 

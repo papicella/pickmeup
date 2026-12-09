@@ -1236,6 +1236,12 @@ def send_push(db, subs, payload):
             failed += 1
             code = getattr(e.response, "status_code", None)
             err = f"push service said {code}" if code else str(e)[:120]
+            try:      # the push service usually says why in the body (e.g. the subscription was unsubscribed or expired)
+                detail = " ".join((e.response.text or "").split())[:100] if e.response is not None else ""
+            except Exception:
+                detail = ""
+            if detail:
+                err += f": {detail}"
             if code in (404, 410):      # the phone removed the subscription: forget it
                 db.execute("DELETE FROM push_subscriptions WHERE id=?", (sub["id"],))
                 db.commit()
@@ -1243,6 +1249,11 @@ def send_push(db, subs, payload):
             failed += 1
             err = str(e)[:120]
     return sent, failed, err
+
+
+def push_gone(err):
+    """True when the push service says this phone's saved address is dead (404/410): the phone must subscribe again."""
+    return "said 410" in (err or "") or "said 404" in (err or "")
 
 
 def push_icon():
@@ -1375,7 +1386,7 @@ def api_push_test():
     sent, failed, err = send_push(db, subs, {"title": "Test notification",
                                              "body": SHOP_SETTINGS["name"] + " order notifications are working.",
                                              "url": "/alerts", "tag": "test", "icon": push_icon()})
-    return {"sent": sent, "failed": failed, "error": err}
+    return {"sent": sent, "failed": failed, "error": err, "gone": push_gone(err)}
 
 
 # ---------------------------------------------------------------------------
@@ -1439,7 +1450,7 @@ def api_reminders_test():
         return {"error": "Turn on notifications on this phone first."}, 400
     first = (g.user["name"] or g.user["username"]).split()[0]
     sent, failed, err = send_push(db, subs, reminder_payload(first, usual_summary(db, g.user["id"])))
-    return {"sent": sent, "failed": failed, "error": err}
+    return {"sent": sent, "failed": failed, "error": err, "gone": push_gone(err)}
 
 
 @app.route("/api/ready-push")
@@ -1480,7 +1491,7 @@ def api_ready_push_test():
     msg = ready_payload(0, "")
     msg["body"] = "Test: your order is ready! This is how the notification will look."
     sent, failed, err = send_push(db, subs, msg)
-    return {"sent": sent, "failed": failed, "error": err}
+    return {"sent": sent, "failed": failed, "error": err, "gone": push_gone(err)}
 
 
 def _notify_customer_ready(order_id):
