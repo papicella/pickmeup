@@ -143,7 +143,7 @@ PRODUCTS = [
     ("Short black",      "none",     0, REG, EXTRAS),
     ("Long black",       "none",     0, SML, EXTRAS),
     ("Double espresso",  "none",     0, REG, EXTRAS),
-    ("Majic",            "required", 0, REG, EXTRAS),
+    ("Magic",            "required", 0, REG, EXTRAS),
     ("Long macchiato",   "optional", 0, REG, EXTRAS),
     ("Short macchiato",  "optional", 0, REG, EXTRAS),
 ]
@@ -245,7 +245,7 @@ def add_iced_drinks(db):
 # Left off: Hot Chocolate, Chai Latte, Iced Chocolate, Iced Chai, Iced Chai Vanilla, Iced Matcha.
 EXTRA_SHOT_DRINKS = [
     "Latte", "Cappuccino", "Flat White", "Iced Mocha", "Macchiato", "Short black", "Long black",
-    "Double espresso", "Majic", "Long macchiato", "Short macchiato", "Iced Coffee", "Iced Dirty Chai",
+    "Double espresso", "Magic", "Long macchiato", "Short macchiato", "Iced Coffee", "Iced Dirty Chai",
 ]
 
 
@@ -293,6 +293,40 @@ def set_default_size_small(db):
         db.execute("UPDATE product_sizes SET is_default = (size_id = (SELECT id FROM sizes WHERE code='S')) "
                    "WHERE product_id=?", (pid,))
     db.execute("INSERT INTO menu_migrations (name) VALUES ('default-size-small-v1')")
+
+
+def fix_magic_spelling(db):
+    """The drink was seeded as "Majic"; rename it to "Magic" (menu and past orders). Applied once."""
+    if db.execute("SELECT 1 FROM menu_migrations WHERE name='magic-spelling-v1'").fetchone():
+        return
+    if not db.execute("SELECT 1 FROM products WHERE name='Magic'").fetchone():
+        db.execute("UPDATE products SET name='Magic' WHERE name='Majic'")
+    db.execute("UPDATE order_items SET product_name='Magic' WHERE product_name='Majic'")
+    db.execute("INSERT INTO menu_migrations (name) VALUES ('magic-spelling-v1')")
+
+
+def add_piccolo(db):
+    """Add the Piccolo once (a small milk coffee, Regular size only, set up like Magic: milk required,
+    no milk amount, with Extra hot / Extra shot / Weak). Recorded in menu_migrations, so if it is
+    later removed or edited in the tables it is not added back or reset on the next start."""
+    if db.execute("SELECT 1 FROM menu_migrations WHERE name='piccolo-v1'").fetchone():
+        return
+    cat = db.execute("SELECT id FROM categories WHERE name='Espresso & Coffee'").fetchone()
+    if not cat:
+        return
+    cat = cat[0]
+    if not db.execute("SELECT 1 FROM products WHERE category_id=? AND name='Piccolo' COLLATE NOCASE", (cat,)).fetchone():
+        order = db.execute("SELECT COALESCE(MAX(sort_order), 0) FROM products WHERE category_id=?", (cat,)).fetchone()[0]
+        pid = db.execute(
+            "INSERT INTO products (category_id, name, milk_mode, allow_milk_amount, sort_order)"
+            " VALUES (?,?,?,?,?)", (cat, "Piccolo", "required", 0, order + 1)).lastrowid
+        size = db.execute("SELECT id FROM sizes WHERE code='R'").fetchone()[0]
+        db.execute("INSERT INTO product_sizes (product_id, size_id, is_default) VALUES (?,?,1)", (pid, size))
+        for name in ("Extra hot", "Extra shot", "Weak"):
+            e = db.execute("SELECT id FROM extras WHERE name=?", (name,)).fetchone()
+            if e:
+                db.execute("INSERT OR IGNORE INTO product_extras (product_id, extra_id) VALUES (?,?)", (pid, e[0]))
+    db.execute("INSERT INTO menu_migrations (name) VALUES ('piccolo-v1')")
 
 
 def get_menu(db):

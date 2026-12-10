@@ -222,7 +222,7 @@
           ]
         },
         {
-          "name": "Majic",
+          "name": "Magic",
           "milk": "required",
           "milk_amount": false,
           "sugar": true,

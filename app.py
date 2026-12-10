@@ -245,6 +245,8 @@ def init_db():
         menu.add_extra_shot(db)
         menu.add_weak(db)
         menu.set_default_size_small(db)
+        menu.fix_magic_spelling(db)
+        menu.add_piccolo(db)
         cols = {r[1] for r in db.execute("PRAGMA table_info(orders)")}
         if "completed_at" not in cols:
             db.execute("ALTER TABLE orders ADD COLUMN completed_at TEXT")
