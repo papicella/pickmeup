@@ -7,11 +7,15 @@
   var tt; function flash(m) { toast.textContent = m; toast.hidden = false; clearTimeout(tt); tt = setTimeout(function () { toast.hidden = true; }, 2000); }
 
   function h(tag, cls, text) { var n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; }
-  function ago(iso) {
-    var m = Math.max(0, Math.round((Date.now() - new Date(iso).getTime()) / 60000));
-    if (m < 1) return 'just now'; if (m < 60) return m + ' min ago';
-    var hr = Math.floor(m / 60); return hr + (hr === 1 ? ' hr ' : ' hrs ') + (m % 60) + ' min ago';
+
+  // How long a pending order has been waiting: calm under 5 minutes, amber from 5, red from 10
+  function waitMins(iso) { return Math.max(0, Math.round((Date.now() - new Date(iso).getTime()) / 60000)); }
+  function paintAge(el) {
+    var m = waitMins(el.getAttribute('data-utc'));
+    el.textContent = m < 1 ? 'Just now' : 'Waiting ' + (m < 60 ? m + ' min' : Math.floor(m / 60) + ' hr ' + (m % 60) + ' min');
+    el.className = 'order-age ' + (m >= 10 ? 'late' : (m >= 5 ? 'slow' : 'fresh'));
   }
+  setInterval(function () { document.querySelectorAll('.order-age[data-utc]').forEach(paintAge); }, 15000);   // keeps counting between refreshes
 
   function renderPager(d) {
     var hide = tab !== 'done' || d.pages <= 1;
@@ -69,12 +73,15 @@
     var card = h('article', 'order ' + (done ? 'is-done' : 'is-pending'));
     var top = h('div', 'order-top');
     top.appendChild(h('div', 'order-who', o.customer));
-    top.appendChild(h('div', 'order-no', '#' + o.id));
+    var right = h('div', 'order-right');
+    if (!done) { var age = h('span'); age.setAttribute('data-utc', o.placed_utc); paintAge(age); right.appendChild(age); }
+    right.appendChild(h('div', 'order-no', '#' + o.id));
+    top.appendChild(right);
     card.appendChild(top);
     var meta = h('div', 'order-meta');
     if (/\d/.test(o.mobile)) { var tel = h('a', null, o.mobile); tel.href = 'tel:' + o.mobile.replace(/[^+\d]/g, ''); meta.appendChild(tel); }
     else { meta.appendChild(h('strong', null, o.mobile)); }
-    meta.appendChild(h('span', null, ' · Placed ' + o.placed_at + (done ? '' : ' (' + ago(o.placed_utc) + ')')));
+    meta.appendChild(h('span', null, ' · Placed ' + o.placed_at));
     card.appendChild(meta);
     var ul = h('ul', 'order-items');
     o.items.forEach(function (it) {
@@ -84,15 +91,10 @@
       ul.appendChild(li);
     });
     card.appendChild(ul);
-    if (o.comments) { var nt = h('div', 'order-note'); nt.appendChild(h('strong', null, 'Note: ')); nt.appendChild(document.createTextNode(o.comments)); card.appendChild(nt); }
+    if (o.comments) { var nt = h('div', 'order-note'); nt.appendChild(h('strong', null, '\u26A0 Note: ')); nt.appendChild(document.createTextNode(o.comments)); card.appendChild(nt); }
 
-    var sw = h('label', 'done-switch');
-    var cb = h('input'); cb.type = 'checkbox'; cb.className = 'sw-input'; cb.checked = done;
-    sw.appendChild(h('span', 'done-label', done ? 'Done at ' + o.completed_at + (o.completed_by ? ' by ' + o.completed_by : '') : 'Mark as done'));
-    sw.appendChild(cb); sw.appendChild(h('span', 'sw-track'));
-    cb.addEventListener('change', function () {
-      var target = cb.checked ? 'done' : 'new';
-      cb.disabled = true; busy++;
+    function setStatus(target, control) {
+      control.disabled = true; busy++;
       fetch('/admin/api/orders/' + o.id + '/status', {
         method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ status: target })
@@ -101,8 +103,19 @@
         card.classList.toggle('is-done', target === 'done'); card.classList.toggle('is-pending', target !== 'done');
         flash(target === 'done' ? 'Order #' + o.id + ' completed' : 'Order #' + o.id + ' moved back to Pending');
         setTimeout(function () { busy--; load(); }, 700);
-      }).catch(function () { busy--; cb.disabled = false; cb.checked = !cb.checked; flash('Could not update – try again'); });
-    });
+      }).catch(function () { busy--; control.disabled = false; if (control.type === 'checkbox') control.checked = !control.checked; flash('Could not update \u2013 try again'); });
+    }
+    if (!done) {      // pending: one big, easy-to-hit button
+      var big = h('button', 'btn btn-done-big', '\u2713 Mark as done'); big.type = 'button';
+      big.addEventListener('click', function () { setStatus('done', big); });
+      card.appendChild(big);
+      return card;
+    }
+    var sw = h('label', 'done-switch');      // completed: the switch moves it back to Pending
+    var cb = h('input'); cb.type = 'checkbox'; cb.className = 'sw-input'; cb.checked = true;
+    sw.appendChild(h('span', 'done-label', 'Done at ' + o.completed_at + (o.completed_by ? ' by ' + o.completed_by : '')));
+    sw.appendChild(cb); sw.appendChild(h('span', 'sw-track'));
+    cb.addEventListener('change', function () { setStatus(cb.checked ? 'done' : 'new', cb); });
     card.appendChild(sw);
     return card;
   }
