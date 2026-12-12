@@ -505,3 +505,9 @@ input.invalid{border-color:#b3392b;background:#fdf1ef}
 .first-order h2{margin:0 0 8px;font-size:1.1rem}
 .first-order ol{margin:0;padding-left:1.2em;display:flex;flex-direction:column;gap:6px}
 .first-order .fo-tip{margin:10px 0 0;font-size:14px;color:#5b4636}
+
+/* Place Order bar: the item count with a one-line list of what is in the order */
+.cart-bar #cartCount{display:flex;flex-direction:column;min-width:0;line-height:1.25}
+.cart-bar .cart-names{font-size:13px;color:#e3d3bf;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cart-bar .cart-go{flex:none}
+body.has-cart .content{padding-bottom:100px}

@@ -22,7 +22,13 @@
   function renderCart() {
     var n = total();
     bar.hidden = n === 0;
-    count.textContent = n + (n === 1 ? ' item' : ' items') + ' in your order';
+    count.textContent = '';
+    count.appendChild(h('strong', { text: n + (n === 1 ? ' item' : ' items') + ' in your order' }));
+    if (n) {      // what is in it, so nobody has to open the review sheet to check
+      var names = cart.slice(0, 2).map(function (l) { return (l.qty > 1 ? l.qty + ' \u00d7 ' : '') + l.name; }).join(', ');
+      if (cart.length > 2) names += ' + ' + (cart.length - 2) + ' more';
+      count.appendChild(h('span', { class: 'cart-names', text: names }));
+    }
     document.body.classList.toggle('has-cart', n > 0);
   }
   var NOTE_KEY = 'pregoNote', NOTE_MAX = 300;
