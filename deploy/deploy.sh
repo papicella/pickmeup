@@ -109,6 +109,12 @@ echo "==> Backing up the live database first"
 if g run services describe "$SERVICE" --region "$REGION" >/dev/null 2>&1; then
   [ -x deploy/backup-db.sh ] || { echo "deploy/backup-db.sh is missing or not executable, so I will not deploy without a backup." >&2; exit 1; }
   PROJECT_ID="$PROJECT_ID" BUCKET="$BUCKET" deploy/backup-db.sh
+  # Tidy old Litestream generations (keeps the newest 3) so the next backup stays quick. It only runs after the
+  # backup above succeeded, and a problem here never stops the deploy - it just means the bucket is not tidied this time.
+  if [ -x deploy/trim-generations.sh ]; then
+    PROJECT_ID="$PROJECT_ID" BUCKET="$BUCKET" deploy/trim-generations.sh --yes \
+      || echo "    (could not tidy old database copies this time - the deploy goes on; the backup is safe)"
+  fi
 else
   echo "    first deploy - no live database yet, nothing to back up"
 fi
