@@ -12,6 +12,8 @@ self.addEventListener('push', function (e) {
     tag: d.tag || undefined,
     icon: d.icon || undefined,     // the shop's icon, sent with the message (this script cannot read the shop settings)
     badge: d.icon || undefined,
+    vibrate: [300, 150, 300, 150, 300],   // buzz three times so a new order is hard to miss (Android)
+    requireInteraction: true,              // stay on screen until tapped or dismissed (desktop browsers; Android keeps it in the shade anyway)
     data: { url: d.url || '/admin' }
   }));
 });
