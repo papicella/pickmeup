@@ -460,3 +460,9 @@ input.invalid{border-color:#b3392b;background:#fdf1ef}
 .pill.on{background:#e6f2e3;color:#2f6b2a;border-color:#bcd8b6}
 .pill.off{background:#fbe5e2;color:#a3281b;border-color:#efb9b2}
 .pill.warn{background:#fff1d6;color:#8a5a00;border-color:#ecd09a}
+
+/* Home page (admins): the Admin badge with the two status pills under it, top right of the welcome box */
+.admin-corner{position:absolute;top:10px;right:10px;display:flex;flex-direction:column;align-items:flex-end;gap:5px}
+.admin-corner .admin-badge{position:static}
+.admin-corner .pill{font-size:11px;padding:2px 9px;gap:5px}
+.admin-corner .pill::before{width:7px;height:7px}

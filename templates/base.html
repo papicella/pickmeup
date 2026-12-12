@@ -232,7 +232,7 @@
     document.querySelectorAll('#alertsToggle').forEach(function(x){ x.checked=on; });
     document.querySelectorAll('#alertToggleLabel').forEach(function(x){ x.textContent= on ? 'Alerts are ON' : 'Alerts are OFF'; });
     var pill=document.getElementById('stAlerts');   // read-only status on the Orders page
-    if(pill){ pill.className='pill '+(!on?'off':(soundOK?'on':'warn')); pill.textContent= !on ? 'Alerts OFF' : (soundOK ? 'Alerts ON' : 'Alerts ON \u2013 tap for sound'); }
+    if(pill){ pill.className='pill '+(!on?'off':(soundOK?'on':'warn')); pill.textContent= !on ? 'Alerts OFF' : (soundOK ? 'Alerts ON' : (pill.hasAttribute('data-short') ? 'Alerts ON \u2013 tap' : 'Alerts ON \u2013 tap for sound')); }
     if(bell){ bell.className='bell '+(!on?'off':(soundOK?'on':'warn'));
       bell.title= !on ? 'Order alerts are OFF \u2013 tap to turn on' : (soundOK ? 'Order alerts are ON \u2013 tap to turn off' : 'Alerts on, sound needs a tap \u2013 tap to turn off'); } }
   function keepAwake(){ try{ if(!navigator.wakeLock||document.hidden||wl) return;

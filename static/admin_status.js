@@ -6,7 +6,8 @@
   function paint() {
     var p = Prego.paused, c = Prego.closed;
     el.className = 'pill ' + (p ? 'off' : (c ? 'warn' : 'on'));
-    el.textContent = p ? 'Ordering paused' : (c ? 'Closed (outside hours)' : 'Ordering open');
+    var short = el.hasAttribute('data-short');      // the small version in the Home page corner
+    el.textContent = p ? 'Ordering paused' : (c ? (short ? 'Closed' : 'Closed (outside hours)') : 'Ordering open');
   }
   document.addEventListener('prego:ordering', paint);
   paint();
