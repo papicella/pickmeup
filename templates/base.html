@@ -28,6 +28,7 @@
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="{{ shop.name }}">
   <title>{% block title %}{{ shop.name }}{% endblock %}</title>
+  <script>try{if(localStorage.getItem('pregoText')==='large')document.documentElement.classList.add('text-large')}catch(e){}</script>   <!-- larger text, chosen in Settings, applied before the page paints -->
   <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 </head>
 <body>
@@ -69,8 +70,8 @@
     {% if g.user['is_admin'] %}
     <a href="{{ url_for('users_page') }}" class="{{ 'active' if active=='customers' }}">{{ icon('users') }}<span>Customers</span></a>
     <a href="{{ url_for('poster') }}" class="{{ 'active' if active=='poster' }}">{{ icon('qr') }}<span>QR Poster</span></a>
-    <a href="{{ url_for('settings') }}" class="{{ 'active' if active=='settings' }}">{{ icon('gear') }}<span>Settings</span></a>
     {% endif %}
+    <a href="{{ url_for('settings') }}" class="{{ 'active' if active=='settings' }}">{{ icon('gear') }}<span>Settings</span></a>
     <a href="{{ url_for('suggestions') }}" class="{{ 'active' if active=='suggestions' }}">{{ icon('bulb') }}<span>Suggestion Box</span></a>
     <a href="{{ url_for('change_password') }}" class="{{ 'active' if active=='password' }}">{{ icon('key') }}<span>Change Passwd</span></a>
   </nav>

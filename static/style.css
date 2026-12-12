@@ -511,3 +511,28 @@ input.invalid{border-color:#b3392b;background:#fdf1ef}
 .cart-bar .cart-names{font-size:13px;color:#e3d3bf;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .cart-bar .cart-go{flex:none}
 body.has-cart .content{padding-bottom:100px}
+
+/* Larger text (chosen in Settings, saved per device): the page content is scaled up like a browser zoom.
+   The header and menu stay as they are. */
+html.text-large .content{zoom:1.2}
+html.text-large .sheet-card{max-height:calc(85vh / 1.2)}              /* vh units are zoomed too, so shrink them back */
+html.text-large .order-popup .op-body{max-height:calc(50vh / 1.2)}
+html.text-large .content.solo.has-footer{min-height:calc((100vh - var(--hdr,76px)) / 1.2)}
+/* Settings page: the two text-size choices, each showing a real sample */
+.text-size-card{display:flex;flex-direction:column;gap:12px}
+.text-size-card h2,.text-size-card p{margin:0}
+.ts-options{display:flex;flex-wrap:wrap;gap:12px}
+.ts-opt{flex:1 1 220px;display:flex;flex-direction:column;gap:8px;text-align:left;padding:12px;border:2px solid var(--latte);border-radius:14px;background:var(--cream);color:inherit;font:inherit;cursor:pointer}
+.ts-opt.is-on{border-color:#2b6f3e;background:#e9f5ec}
+.ts-name{display:flex;justify-content:space-between;gap:8px;font-weight:800}
+.ts-tick{display:none;color:#2b6f3e;font-weight:700;font-size:.85rem}
+.ts-opt.is-on .ts-tick{display:inline}
+.ts-sample{display:flex;flex-direction:column;gap:4px;padding:10px;border-radius:10px;background:var(--white);border:1px solid var(--latte)}
+.ts-sample strong{font-size:16px}
+.ts-sample > span{font-size:14px;color:#5b4636}
+.ts-btn{align-self:flex-start;margin-top:4px;padding:8px 14px;border-radius:10px;background:#f2b84b;color:var(--espresso);font-weight:700;font-size:14px}
+/* the samples must look the same size whichever mode the page is in */
+.ts-sample.ts-std{zoom:1}
+.ts-sample.ts-lg{zoom:1.2}
+html.text-large .ts-sample.ts-std{zoom:calc(1 / 1.2)}
+html.text-large .ts-sample.ts-lg{zoom:1}

@@ -2,6 +2,7 @@
 {% block title %}Settings - {{ shop.name }}{% endblock %}
 {% block body %}
 <h1>Settings</h1>
+{% if g.user['is_admin'] %}
 <div class="card alerts">
   <label class="done-switch alert-toggle"><span class="done-label" id="alertToggleLabel">Alerts are ON</span><input type="checkbox" class="sw-input" id="alertsToggle" checked><span class="sw-track"></span></label>
   <div>
@@ -23,5 +24,30 @@
     <div id="pauseStatus" class="muted"></div>
   </div>
 </div>
-<script src="{{ url_for('static', filename='admin_pause.js') }}"></script>
+{% endif %}
+<div class="card text-size-card">
+  <h2>Text size</h2>
+  <p class="muted">Choose how big the writing is. Tap the one you prefer &ndash; each box shows exactly how it will look. This is saved on this phone or computer only, so set it again on any other device you use.</p>
+  <div class="ts-options" role="radiogroup" aria-label="Text size">
+    <button type="button" class="ts-opt" role="radio" aria-checked="true" data-size="standard">
+      <span class="ts-name">Standard <span class="ts-tick">&#10003; In use</span></span>
+      <span class="ts-sample ts-std">
+        <strong>1 &times; Latte</strong>
+        <span>Small &middot; Cow&rsquo;s milk</span>
+        <span class="ts-btn">Review order</span>
+      </span>
+    </button>
+    <button type="button" class="ts-opt" role="radio" aria-checked="false" data-size="large">
+      <span class="ts-name">Larger <span class="ts-tick">&#10003; In use</span></span>
+      <span class="ts-sample ts-lg">
+        <strong>1 &times; Latte</strong>
+        <span>Small &middot; Cow&rsquo;s milk</span>
+        <span class="ts-btn">Review order</span>
+      </span>
+    </button>
+  </div>
+  <p class="muted" id="tsStatus" role="status"></p>
+</div>
+{% if g.user['is_admin'] %}<script src="{{ url_for('static', filename='admin_pause.js') }}"></script>{% endif %}
+<script src="{{ url_for('static', filename='text_size.js') }}"></script>
 {% endblock %}

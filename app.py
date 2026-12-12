@@ -1013,9 +1013,9 @@ def admin():
 
 
 @app.route("/settings")
-@admin_required
+@login_required
 def settings():
-    """Admin-only shop settings: order alerts on/off and pausing ordering."""
+    """Settings for everyone (text size, saved on the device). Admins also get the order-alerts and pause-ordering switches."""
     return render_template("settings.html", active="settings")
 
 
