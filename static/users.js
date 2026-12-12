@@ -1,7 +1,7 @@
 (function () {
   var listEl = document.getElementById('users'), countEl = document.getElementById('userCount'),
       search = document.getElementById('userSearch');
-  var all = [], temps = {};      // temps: temporary passwords being shown to staff (kept until they tap Done)
+  var all = [], temps = {}, open = {}, details = {};   // open: customers whose details are showing; details: loaded details      // temps: temporary passwords being shown to staff (kept until they tap Done)
   var toast = h('div', 'toast'); toast.hidden = true; document.body.appendChild(toast);
   var tt; function flash(m) { toast.textContent = m; toast.hidden = false; clearTimeout(tt); tt = setTimeout(function () { toast.hidden = true; }, 3000); }
   function h(tag, cls, text) { var n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; }
@@ -19,7 +19,12 @@
     shown.forEach(function (u) {
       var c = h('article', 'member' + (u.is_admin ? ' is-admin' : ''));
       var top = h('div', 'user-top');
-      top.appendChild(h('div', 'user-name', u.name));
+      var nameBtn = h('button', 'user-name-btn'); nameBtn.type = 'button';
+      nameBtn.setAttribute('aria-expanded', open[u.id] ? 'true' : 'false');
+      nameBtn.appendChild(h('span', 'user-name', u.name));
+      nameBtn.appendChild(h('span', 'chev', open[u.id] ? '\u25B4' : '\u25BE'));
+      nameBtn.addEventListener('click', function () { open[u.id] = !open[u.id]; if (open[u.id]) loadDetail(u.id); render(); });
+      top.appendChild(nameBtn);
       if (u.is_admin) top.appendChild(h('span', 'role-pill', 'Admin'));
       c.appendChild(top);
       c.appendChild(h('div', 'user-handle', '@' + u.username));
@@ -31,10 +36,56 @@
       row.appendChild(h('span', 'muted', 'Joined ' + u.joined));
       row.appendChild(h('span', 'muted', u.last_order ? 'Last order ' + u.last_order : 'No orders yet'));
       c.appendChild(row);
+      if (open[u.id]) c.appendChild(detailPanel(u));
       c.appendChild(resetRow(u));
       c.appendChild(deleteRow(u));
       listEl.appendChild(c);
     });
+  }
+  // ---- tap a name: their usual and what they have ordered lately
+  function loadDetail(id) {
+    if (details[id] && details[id].loading) return;
+    details[id] = { loading: true };
+    fetch('/admin/api/users/' + id + '/detail', { credentials: 'same-origin', cache: 'no-store' })
+      .then(function (r) { if (!r.ok) throw new Error(); return r.json(); })
+      .then(function (d) { details[id] = d; render(); })
+      .catch(function () { details[id] = { error: true }; render(); });
+  }
+  function itemList(items) {
+    var ul = h('ul', 'det-items');
+    items.forEach(function (it) {
+      var li = h('li'); li.appendChild(h('strong', null, it.qty + ' \u00d7 ' + it.name));
+      if (it.options && it.options.length) li.appendChild(h('span', 'det-opts', ' \u2013 ' + it.options.join(' \u00b7 ')));
+      ul.appendChild(li);
+    });
+    return ul;
+  }
+  function detailPanel(u) {
+    var d = details[u.id], box = h('div', 'user-detail');
+    if (!d || d.loading) { box.appendChild(h('div', 'muted', 'Loading\u2026')); return box; }
+    if (d.error) { box.appendChild(h('div', 'muted', 'Could not load details \u2013 tap the name to try again.')); delete details[u.id]; return box; }
+    var us = h('div', 'det-block'); us.appendChild(h('div', 'det-head', '\u2605 Their usual'));
+    if (d.usual) {
+      us.appendChild(h('div', 'det-usual-name', d.usual.name + (d.usual.available ? '' : ' (no longer on the menu)')));
+      if (d.usual.items.length) us.appendChild(itemList(d.usual.items));
+    } else { us.appendChild(h('div', 'muted', 'No usual set.')); }
+    box.appendChild(us);
+    if (d.favourite_drink) box.appendChild(h('div', 'det-fav', 'Orders most: ' + d.favourite_drink.name + ' (' + d.favourite_drink.count + (d.favourite_drink.count === 1 ? ' time)' : ' times)')));
+    var hist = h('div', 'det-block');
+    hist.appendChild(h('div', 'det-head', 'Order history' + (d.orders_total > d.orders.length ? ' \u2013 latest ' + d.orders.length + ' of ' + d.orders_total : (d.orders_total ? ' \u2013 ' + d.orders_total : ''))));
+    if (!d.orders.length) hist.appendChild(h('div', 'muted', 'No orders yet.'));
+    d.orders.forEach(function (o) {
+      var row = h('div', 'det-order');
+      var head = h('div', 'det-order-head');
+      head.appendChild(h('span', null, '#' + o.id + ' \u00b7 ' + o.placed));
+      head.appendChild(h('span', 'det-state ' + (o.done ? 'is-done' : 'is-pending'), o.done ? 'Done' : 'Pending'));
+      row.appendChild(head);
+      row.appendChild(itemList(o.items));
+      if (o.comments) row.appendChild(h('div', 'det-note', 'Note: ' + o.comments));
+      hist.appendChild(row);
+    });
+    box.appendChild(hist);
+    return box;
   }
   function resetRow(u) {
     var wrap = h('div', 'reset-row');

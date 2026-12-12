@@ -1180,6 +1180,29 @@ def api_users():
     return {"users": users, "total": len(users), "admins": sum(u["is_admin"] for u in users)}
 
 
+@app.route("/admin/api/users/<int:user_id>/detail")
+@admin_required
+def api_user_detail(user_id):
+    """What one customer usually has and what they have ordered lately (admin only; shown when a name is tapped)."""
+    db = get_db()
+    if not db.execute("SELECT 1 FROM users WHERE id=?", (user_id,)).fetchone():
+        return {"error": "Customer not found."}, 404
+    usual = None
+    f = db.execute("SELECT name, items_json FROM favorites WHERE user_id=? AND is_usual=1", (user_id,)).fetchone()
+    if f:
+        lines, err = build_order_lines(db, json.loads(f["items_json"]))
+        usual = {"name": f["name"], "available": err is None,
+                 "items": [{"qty": l["qty"], "name": l["p"]["name"], "options": line_options(l)} for l in lines] if lines else []}
+    total = db.execute("SELECT COUNT(*) FROM orders WHERE user_id=?", (user_id,)).fetchone()[0]
+    rows = db.execute("SELECT * FROM orders WHERE user_id=? ORDER BY created_at DESC, id DESC LIMIT 15", (user_id,)).fetchall()
+    top = db.execute("SELECT oi.product_name AS n, SUM(oi.quantity) AS q FROM order_items oi JOIN orders o ON o.id = oi.order_id "
+                     "WHERE o.user_id=? GROUP BY oi.product_name ORDER BY q DESC, n LIMIT 1", (user_id,)).fetchone()
+    return {"usual": usual, "orders_total": total,
+            "favourite_drink": {"name": top["n"], "count": top["q"]} if top else None,
+            "orders": [{"id": r["id"], "placed": fmt_local(r["created_at"]), "done": r["status"] == "done",
+                        "items": order_item_rows(db, r), "comments": r["comments"] or ""} for r in rows]}
+
+
 @app.route("/admin/api/users/<int:user_id>", methods=["DELETE"])
 @admin_required
 def api_delete_user(user_id):
