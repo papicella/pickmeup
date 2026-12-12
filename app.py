@@ -697,8 +697,12 @@ def index():
 @app.route("/home")
 @login_required
 def home():
-    usual = get_db().execute("SELECT id, name FROM favorites WHERE user_id=? AND is_usual=1", (g.user["id"],)).fetchone()
-    return render_template("home.html", active="home", usual=usual)
+    db = get_db()
+    usual = db.execute("SELECT id, name FROM favorites WHERE user_id=? AND is_usual=1", (g.user["id"],)).fetchone()
+    # customers who have never ordered get a short "how to place your first order" guide (it goes away after the first order)
+    first_order = (not g.user["is_admin"]
+                   and db.execute("SELECT 1 FROM orders WHERE user_id=? LIMIT 1", (g.user["id"],)).fetchone() is None)
+    return render_template("home.html", active="home", usual=usual, first_order=first_order)
 
 
 @app.route("/api/menu")

@@ -499,3 +499,9 @@ input.invalid{border-color:#b3392b;background:#fdf1ef}
 .det-state.is-done{color:#2b6f3e}
 .det-state.is-pending{color:#a8322e}
 .det-note{margin-top:4px;font-size:13.5px;color:#5a4410;background:#fff6d6;border-radius:8px;padding:4px 8px}
+
+/* Home page: short guide for customers who have not ordered yet */
+.first-order{margin-top:16px;background:#fff8e6;border:1px solid #ecd49a;border-left:8px solid #f2b84b;border-radius:14px;padding:14px 16px}
+.first-order h2{margin:0 0 8px;font-size:1.1rem}
+.first-order ol{margin:0;padding-left:1.2em;display:flex;flex-direction:column;gap:6px}
+.first-order .fo-tip{margin:10px 0 0;font-size:14px;color:#5b4636}
