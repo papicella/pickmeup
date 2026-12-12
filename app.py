@@ -1008,6 +1008,13 @@ def admin():
     return render_template("admin.html", active="admin")
 
 
+@app.route("/settings")
+@admin_required
+def settings():
+    """Admin-only shop settings: order alerts on/off and pausing ordering."""
+    return render_template("settings.html", active="settings")
+
+
 @app.route("/admin/api/pending-alerts")
 @admin_required
 def api_pending_alerts():

@@ -2,6 +2,10 @@
 {% block title %}Admin - {{ shop.name }}{% endblock %}
 {% block body %}
 <h1>Orders</h1>
+<div class="status-strip" aria-label="Current settings">
+  <a id="stAlerts" class="pill {{ 'on' if g.user['alerts_enabled'] else 'off' }}" href="{{ url_for('settings') }}" title="Change in Settings">{{ 'Alerts ON' if g.user['alerts_enabled'] else 'Alerts OFF' }}</a>
+  <a id="stOrdering" class="pill {{ 'off' if ordering.paused else ('warn' if ordering.closed else 'on') }}" href="{{ url_for('settings') }}" title="Change in Settings">{{ 'Ordering paused' if ordering.paused else ('Closed (outside hours)' if ordering.closed else 'Ordering open') }}</a>
+</div>
 <div class="today-strip" aria-label="Today so far">
   <div><strong id="tdOrders">&ndash;</strong><span>Orders today</span></div>
   <div><strong id="tdDrinks">&ndash;</strong><span>Drinks today</span></div>
@@ -31,27 +35,6 @@
   <button class="btn btn-ghost pg-next" type="button">Next &rsaquo;</button>
 </nav>
 
-<div class="card alerts">
-  <label class="done-switch alert-toggle"><span class="done-label" id="alertToggleLabel">Alerts are ON</span><input type="checkbox" class="sw-input" id="alertsToggle" checked><span class="sw-track"></span></label>
-  <div>
-    <strong>Order alerts</strong> <span class="muted">(on by default)</span>
-    <div id="alertStatus" class="muted">Checking&hellip;</div>
-  </div>
-  <div class="alert-btns">
-    <button class="btn btn-small" id="enableAlerts" type="button">Turn on sound</button>
-    <button class="btn btn-small btn-ghost" id="testAlert" type="button">Test alert</button>
-  </div>
-</div>
-<div class="card alerts pause-card">
-  <label class="done-switch alert-toggle"><span class="done-label" id="pauseLabel">Ordering is open</span><input type="checkbox" class="sw-input" id="pauseToggle"><span class="sw-track"></span></label>
-  <div>
-    <strong>Pause ordering</strong> <span class="muted">(closed or too busy)</span>
-    <div class="muted">While paused, customers see your message and can&rsquo;t send orders. Staff can still order. Orders already sent are not affected.</div>
-    {% if shop.hours %}<div class="muted">Opening hours: <strong>{{ shop.hours.text }}</strong>. Outside them customers can&rsquo;t order either, whether or not this is paused.</div>{% endif %}
-    <input id="pauseMsg" class="search-box" maxlength="140" placeholder="Message customers will see (optional)" autocomplete="off" aria-label="Pause message">
-    <div id="pauseStatus" class="muted"></div>
-  </div>
-</div>
+<script src="{{ url_for('static', filename='admin_status.js') }}"></script>
 <script src="{{ url_for('static', filename='admin_orders.js') }}"></script>
-<script src="{{ url_for('static', filename='admin_pause.js') }}"></script>
 {% endblock %}
