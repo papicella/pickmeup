@@ -536,3 +536,13 @@ html.text-large .content.solo.has-footer{min-height:calc((100vh - var(--hdr,76px
 .ts-sample.ts-lg{zoom:1.2}
 html.text-large .ts-sample.ts-std{zoom:calc(1 / 1.2)}
 html.text-large .ts-sample.ts-lg{zoom:1}
+
+/* Settings: customers can delete their own account */
+.delete-card{display:flex;flex-direction:column;gap:10px}
+.delete-card h2,.delete-card p{margin:0}
+.btn-del-open{align-self:flex-start;color:#a3281b;border-color:#a3281b}
+.btn-danger{background:#a3281b;color:#fff}
+.btn-danger:disabled{opacity:.6}
+#delForm{display:flex;flex-direction:column;gap:10px}
+#delForm[hidden]{display:none}
+.del-btns{display:flex;gap:10px;flex-wrap:wrap}

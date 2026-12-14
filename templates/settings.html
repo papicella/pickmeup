@@ -48,6 +48,25 @@
   </div>
   <p class="muted" id="tsStatus" role="status"></p>
 </div>
+{% if not g.user['is_admin'] %}
+<div class="card delete-card" id="delCard">
+  <h2>Delete my account</h2>
+  <p class="muted">This removes your name, mobile number, login, favourites and saved phones. Your past drink orders stay with the shop, without your details. It cannot be undone.</p>
+  <button type="button" class="btn btn-small btn-ghost btn-del-open" id="delOpen">Delete my account&hellip;</button>
+  <form id="delForm" hidden>
+    <label>Type your password to confirm
+      <input type="password" name="password" autocomplete="current-password" required>
+    </label>
+    <p id="delMsg" class="field-msg bad" role="alert"></p>
+    <div class="del-btns">
+      <button type="button" class="btn btn-small btn-ghost" id="delCancel">Cancel</button>
+      <button type="submit" class="btn btn-small btn-danger" id="delGo">Yes, delete my account</button>
+    </div>
+  </form>
+</div>
+<script src="{{ url_for('static', filename='pwtoggle.js') }}"></script>
+<script src="{{ url_for('static', filename='account_delete.js') }}"></script>
+{% endif %}
 {% if g.user['is_admin'] %}<script src="{{ url_for('static', filename='admin_pause.js') }}"></script>{% endif %}
 <script src="{{ url_for('static', filename='text_size.js') }}"></script>
 {% endblock %}

@@ -1219,12 +1219,44 @@ def api_delete_user(user_id):
     reason = delete_block_reason(u["id"], u["username"], pending)
     if reason:
         return {"error": reason}, 409
+    erase_user(db, user_id)
+    db.commit()
+    return {"ok": True, "deleted": u["username"]}
+
+
+def erase_user(db, user_id):
+    """Remove an account and everything personal tied to it. Past orders are kept (they only hold the drinks, times and notes)."""
     db.execute("DELETE FROM favorites WHERE user_id=?", (user_id,))
     db.execute("DELETE FROM suggestions WHERE user_id=?", (user_id,))
     db.execute("DELETE FROM push_subscriptions WHERE user_id=?", (user_id,))
     db.execute("DELETE FROM users WHERE id=?", (user_id,))
+
+
+@app.route("/api/account/delete", methods=["POST"])
+@login_required
+def api_delete_own_account():
+    """A customer deletes their own account. Needs their password, and not while an order is still pending."""
+    if g.user["is_admin"]:
+        return {"error": "Admin accounts are removed by another admin."}, 403
+    db = get_db()
+    scope = f"pw:{g.user['id']}"
+    if throttled(db, scope):
+        return {"error": THROTTLE_MSG}, 429
+    password = str((request.get_json(silent=True) or {}).get("password") or "")
+    row = db.execute("SELECT password_hash FROM users WHERE id=?", (g.user["id"],)).fetchone()
+    if not row or not check_password_hash(row["password_hash"], password):
+        note_failure(db, scope)
+        return {"error": "That password is not right."}, 400
+    pending = db.execute("SELECT COUNT(*) FROM orders WHERE user_id=? AND status='new'", (g.user["id"],)).fetchone()[0]
+    if pending:
+        return {"error": f"You still have {pending} order{'s' if pending != 1 else ''} being made. "
+                         f"Please collect {'them' if pending != 1 else 'it'} first, then try again."}, 409
+    erase_user(db, g.user["id"])
     db.commit()
-    return {"ok": True, "deleted": u["username"]}
+    clear_failures(db, scope)
+    session.clear()
+    flash("Your account has been deleted. Thank you for ordering with us.", "success")
+    return {"ok": True, "redirect": url_for("login")}
 
 
 @app.route("/alerts")
