@@ -2,7 +2,8 @@
   <div class="foot-row">
   <address>
     {% for line in shop.footer.address_lines %}{{ line }}<br>
-    {% endfor %}<a href="tel:{{ shop.footer.phone_tel }}">{{ shop.footer.phone }}</a>
+    {% endfor %}<a href="tel:{{ shop.footer.phone_tel }}">{{ shop.footer.phone }}</a><br>
+    <a class="dir-link" href="https://www.google.com/maps/search/?api=1&amp;query={{ (shop.full_name ~ ', ' ~ shop.footer.address_lines|join(', '))|urlencode }}" target="_blank" rel="noopener">Get directions</a>
   </address>
   {% if shop.footer.powered_by %}<p class="powered"><span>Powered by</span><img src="{{ url_for('static', filename='pick-me-up-small.png') }}" alt="Pick Me Up" width="96" height="91" loading="lazy"></p>{% endif %}
   </div>

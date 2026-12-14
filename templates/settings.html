@@ -24,6 +24,16 @@
     <div id="pauseStatus" class="muted"></div>
   </div>
 </div>
+<div class="card msg-card">
+  <h2>Message for customers</h2>
+  <p class="muted">A short note shown on every customer&rsquo;s Home page, for example &ldquo;Banana bread fresh today&rdquo; or &ldquo;Closing early at 2pm Friday&rdquo;. Clear it when it is no longer true.</p>
+  <textarea id="shopMsg" rows="2" maxlength="140" placeholder="Type a message (optional)" aria-label="Message for customers"></textarea>
+  <div class="msg-row"><span class="muted" id="shopMsgCount">0/140</span>
+    <span><button type="button" class="btn btn-small btn-ghost" id="shopMsgClear">Clear</button>
+    <button type="button" class="btn btn-small" id="shopMsgSave">Save</button></span></div>
+  <p class="muted" id="shopMsgStatus" role="status"></p>
+</div>
+<script src="{{ url_for('static', filename='shop_message.js') }}"></script>
 {% endif %}
 <div class="card text-size-card">
   <h2>Text size</h2>

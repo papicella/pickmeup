@@ -24,7 +24,12 @@
   </div>
   {% endif %}
   {% if shop.welcome.note %}<p class="welcome-note">{{ shop.welcome.note }}</p>{% endif %}
+  {% if hours_line %}<p class="welcome-hours">{{ hours_line }}</p>{% endif %}
 </section>
+
+{% if shop_message %}<div class="shop-msg" role="note"><strong>From {{ shop.name }}:</strong> {{ shop_message }}</div>{% endif %}
+<div id="homeStatus" class="home-status" aria-live="polite"></div>
+<div id="lastOrder" class="last-order" {% if usual %}data-has-usual="1"{% endif %}></div>
 
 {% if first_order %}
 <section class="first-order" id="firstOrder" aria-labelledby="foTitle">
@@ -62,5 +67,6 @@
   <button class="btn btn-ghost" id="a2hsDone" type="button">Got it &ndash; don&rsquo;t show this again</button>
 </section>
 <script src="{{ url_for('static', filename='home.js') }}"></script>
+<script src="{{ url_for('static', filename='home_status.js') }}"></script>
 {% endblock %}
 {% block footer %}{% include '_address.html' %}{% endblock %}

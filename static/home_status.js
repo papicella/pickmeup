@@ -1,0 +1,75 @@
+(function () {
+  /* Home page: "your order is being made / ready" card, and "Your last order - Order again" for people without a usual. */
+  var statusEl = document.getElementById('homeStatus'), lastEl = document.getElementById('lastOrder');
+  if (!statusEl || !lastEl) return;
+  var hasUsual = lastEl.hasAttribute('data-has-usual'), timer = null;
+  function h(tag, cls, text) { var n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; }
+  var toast = h('div', 'toast'); toast.hidden = true; document.body.appendChild(toast);
+  var tt; function flash(m) { toast.textContent = m; toast.hidden = false; clearTimeout(tt); tt = setTimeout(function () { toast.hidden = true; }, 3000); }
+  function drinks(items) {
+    return items.map(function (it) { return (it.qty > 1 ? it.qty + ' \u00d7 ' : '') + it.name; }).join(', ');
+  }
+
+  function paintStatus(d) {
+    statusEl.textContent = '';
+    d.ready.forEach(function (o) {
+      var c = h('div', 'hs-card hs-ready');
+      c.appendChild(h('strong', null, '\u2713 Order #' + o.id + ' is ready to collect'));
+      c.appendChild(h('div', 'hs-items', drinks(o.items)));
+      c.appendChild(h('div', 'muted', 'Ready at ' + o.completed_at + '. Please collect it from the counter.'));
+      var b = h('button', 'btn btn-small', 'Got it'); b.type = 'button';
+      b.addEventListener('click', function () {
+        b.disabled = true;
+        fetch('/api/my-updates/seen', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ids: [o.id] }) })
+          .then(load).catch(function () { b.disabled = false; });
+      });
+      c.appendChild(b); statusEl.appendChild(c);
+    });
+    d.pending.forEach(function (o) {
+      var c = h('div', 'hs-card hs-making');
+      c.appendChild(h('strong', null, 'Order #' + o.id + ' is being made'));
+      c.appendChild(h('div', 'hs-items', drinks(o.items)));
+      c.appendChild(h('div', 'muted', o.ahead === 0 ? 'You\u2019re next up!' : 'There ' + (o.ahead === 1 ? 'is 1 order' : 'are ' + o.ahead + ' orders') + ' ahead of yours.'));
+      statusEl.appendChild(c);
+    });
+  }
+
+  function paintLast(d) {
+    lastEl.textContent = '';
+    // someone with a usual already has a one-tap button, and nobody needs "again" while an order is on its way
+    if (hasUsual || !d.last || !d.last.can_reorder || d.pending.length) return;
+    var c = h('div', 'hs-card hs-last');
+    c.appendChild(h('div', 'hs-head', 'Your last order \u2013 ' + d.last.when));
+    c.appendChild(h('div', 'hs-items', drinks(d.last.items)));
+    var b = h('button', 'btn needs-ordering', 'Order again'); b.type = 'button';
+    b.addEventListener('click', function () {
+      if (Prego.blocked) { Prego.say(Prego.message); return; }
+      b.disabled = true; b.textContent = 'Sending\u2026';
+      fetch('/api/orders/' + d.last.id + '/reorder', { method: 'POST', credentials: 'same-origin' })
+        .then(function (r) { return r.json().then(function (x) { return { ok: r.ok, d: x }; }); })
+        .then(function (res) {
+          b.disabled = false; b.textContent = 'Order again';
+          if (Prego.handle(res)) return;
+          if (!res.ok) { flash(res.d.error || 'Could not place order'); return; }
+          flash('Order #' + res.d.order_id + ' sent!');
+          document.dispatchEvent(new CustomEvent('prego:order-placed'));
+        })
+        .catch(function () { b.disabled = false; b.textContent = 'Order again'; flash('Network error \u2013 please try again'); });
+    });
+    c.appendChild(b); lastEl.appendChild(c);
+  }
+
+  function load() {
+    return fetch('/api/home-status', { credentials: 'same-origin', cache: 'no-store' })
+      .then(function (r) { if (!r.ok) throw new Error(); return r.json(); })
+      .then(function (d) {
+        paintStatus(d); paintLast(d);
+        clearTimeout(timer);
+        if (d.pending.length || d.ready.length) timer = setTimeout(function () { if (!document.hidden) load(); else schedule(); }, 20000);   // only keep checking while something is on its way
+      }).catch(function () {});
+  }
+  function schedule() { clearTimeout(timer); timer = setTimeout(load, 20000); }
+  document.addEventListener('prego:order-placed', load);
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) load(); });
+  load();
+})();

@@ -385,6 +385,33 @@ def shop_closed(now=None):
     return not (now.weekday() in h["weekdays"] and h["open_min"] <= minutes < h["close_min"])
 
 
+def next_open_phrase(now=None):
+    """When the shop next opens, in words: "today at 4:30 am", "tomorrow at 4:30 am", "on Monday at 4:30 am"."""
+    h = SHOP_SETTINGS.get("hours")
+    if not h:
+        return None
+    now = now or datetime.now(LOCAL_TZ)
+    at = clock_text(*divmod(h["open_min"], 60))
+    if now.weekday() in h["weekdays"] and now.hour * 60 + now.minute < h["open_min"]:
+        return f"today at {at}"
+    for d in range(1, 8):
+        wd = (now.weekday() + d) % 7
+        if wd in h["weekdays"]:
+            return f"tomorrow at {at}" if d == 1 else f"on {WEEKDAY_NAMES[wd]} at {at}"
+    return None
+
+
+def hours_note(now=None):
+    """The opening-hours line on the Home page (None when the shop has no set hours)."""
+    h = SHOP_SETTINGS.get("hours")
+    if not h:
+        return None
+    now = now or datetime.now(LOCAL_TZ)
+    if now.weekday() in h["weekdays"]:
+        return f"Open today {clock_text(*divmod(h['open_min'], 60))} to {clock_text(*divmod(h['close_min'], 60))}"
+    return f"Closed today. We open {next_open_phrase(now)}."
+
+
 def get_ordering(db):
     """Can this person order right now? Customers cannot while ordering is paused by staff or outside opening
     hours; staff (admins) always can. 'paused' is the staff switch, 'closed' is the opening hours."""
@@ -395,7 +422,7 @@ def get_ordering(db):
     if paused:
         msg = (rows.get("pause_message") or "").strip() or PAUSE_DEFAULT_MSG
     elif closed:
-        msg = f"We\u2019re closed right now. We take orders {hours['text']}."
+        msg = f"We\u2019re closed right now. We open {next_open_phrase()}."
     else:
         msg = (rows.get("pause_message") or "").strip() or PAUSE_DEFAULT_MSG
     return {"paused": paused, "closed": closed, "message": msg,
@@ -702,7 +729,9 @@ def home():
     # customers who have never ordered get a short "how to place your first order" guide (it goes away after the first order)
     first_order = (not g.user["is_admin"]
                    and db.execute("SELECT 1 FROM orders WHERE user_id=? LIMIT 1", (g.user["id"],)).fetchone() is None)
-    return render_template("home.html", active="home", usual=usual, first_order=first_order)
+    msg = db.execute("SELECT value FROM settings WHERE key='shop_message'").fetchone()
+    return render_template("home.html", active="home", usual=usual, first_order=first_order,
+                           hours_line=hours_note(), shop_message=(msg["value"] if msg else ""))
 
 
 @app.route("/api/menu")
@@ -1010,6 +1039,43 @@ def view_orders():
 @admin_required
 def admin():
     return render_template("admin.html", active="admin")
+
+
+SHOP_MESSAGE_MAX = 140
+
+
+@app.route("/admin/api/shop-message", methods=["GET", "POST"])
+@admin_required
+def api_shop_message():
+    """The short note customers see on their Home page ("Banana bread fresh today"). An empty message clears it."""
+    db = get_db()
+    if request.method == "POST":
+        msg = " ".join(str((request.get_json(silent=True) or {}).get("message") or "").split())[:SHOP_MESSAGE_MAX]
+        if msg:
+            db.execute("INSERT INTO settings (key, value) VALUES ('shop_message', ?) "
+                       "ON CONFLICT(key) DO UPDATE SET value=excluded.value", (msg,))
+        else:
+            db.execute("DELETE FROM settings WHERE key='shop_message'")
+        db.commit()
+    row = db.execute("SELECT value FROM settings WHERE key='shop_message'").fetchone()
+    return {"message": row["value"] if row else "", "max": SHOP_MESSAGE_MAX}
+
+
+# Browsers and phones ask for these at the site root; answer them (the icons live in the shop's own folder)
+@app.route("/favicon.ico")
+@app.route("/apple-touch-icon.png")
+@app.route("/apple-touch-icon-precomposed.png")
+def root_icons():
+    name = "apple-touch-icon.png" if "apple" in request.path else "icon-192.png"
+    resp = send_from_directory(os.path.join(app.static_folder, SHOP_SETTINGS["icons_dir"]), name, mimetype="image/png")
+    resp.headers["Cache-Control"] = "public, max-age=86400"
+    return resp
+
+
+@app.route("/.well-known/assetlinks.json")
+def asset_links():
+    """Android Chrome asks whether an Android app is tied to this site. None is, so say so (an empty list)."""
+    return app.response_class("[]", mimetype="application/json")
 
 
 @app.route("/settings")
@@ -1787,6 +1853,34 @@ def api_admin_orders():
 
 MY_ORDERS_PER_PAGE = 20    # View Orders shows this many per page (Previous / Next for the rest)
 READY_NOTICE_HOURS = 3     # a "your order is ready" notice is only given for orders completed this recently
+
+
+@app.route("/api/home-status")
+@login_required
+def api_home_status():
+    """For the Home page: orders being made, orders ready to collect, and the last finished order (for "Order again")."""
+    db = get_db()
+    me = g.user["id"]
+    pending = []
+    for r in db.execute("SELECT * FROM orders WHERE user_id=? AND status='new' ORDER BY id LIMIT 3", (me,)).fetchall():
+        ahead = db.execute("SELECT COUNT(*) FROM orders WHERE status='new' AND id < ?", (r["id"],)).fetchone()[0]
+        pending.append({"id": r["id"], "ahead": ahead, "items": order_item_rows(db, r)})
+    cutoff = (datetime.now(timezone.utc) - timedelta(hours=READY_NOTICE_HOURS)).strftime("%Y-%m-%d %H:%M:%S")
+    ready = [{"id": r["id"], "completed_at": fmt_local(r["completed_at"], with_date=False), "items": order_item_rows(db, r)}
+             for r in db.execute(
+                 "SELECT * FROM orders WHERE user_id=? AND status='done' AND customer_seen=0 AND completed_at >= ? "
+                 "AND (completed_by IS NULL OR completed_by != ?) ORDER BY completed_at DESC LIMIT 3",
+                 (me, cutoff, me)).fetchall()]
+    last = None
+    r = db.execute("SELECT * FROM orders WHERE user_id=? AND status='done' ORDER BY created_at DESC, id DESC LIMIT 1", (me,)).fetchone()
+    if r:
+        items = [{"product_id": it["product_id"], "size_id": it["size_id"], "quantity": it["quantity"]}
+                 for it in db.execute("SELECT * FROM order_items WHERE order_id=?", (r["id"],))]
+        days = (datetime.now(LOCAL_TZ).date() - to_local(r["created_at"]).date()).days
+        when = "today" if days <= 0 else "yesterday" if days == 1 else f"{days} days ago"
+        last = {"id": r["id"], "when": when, "items": order_item_rows(db, r),
+                "can_reorder": bool(items) and all(i["product_id"] and i["size_id"] for i in items)}
+    return {"pending": pending, "ready": ready, "last": last}
 
 
 @app.route("/api/my-orders")

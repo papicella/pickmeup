@@ -546,3 +546,23 @@ html.text-large .ts-sample.ts-lg{zoom:1}
 #delForm{display:flex;flex-direction:column;gap:10px}
 #delForm[hidden]{display:none}
 .del-btns{display:flex;gap:10px;flex-wrap:wrap}
+
+/* Home: opening hours line, shop message, order status and last-order cards */
+.welcome-hours{margin:10px 0 0;font-size:.95rem;color:var(--latte)}
+.shop-msg{margin-top:14px;padding:12px 14px;border-radius:12px;background:#fff8e6;border:1px solid #ecd49a;border-left:8px solid #f2b84b;font-size:1.02rem}
+.home-status,.last-order{display:flex;flex-direction:column;gap:12px}
+.home-status:not(:empty),.last-order:not(:empty){margin-top:14px}
+.hs-card{padding:14px 16px;border-radius:14px;border:1px solid var(--latte);background:var(--card);display:flex;flex-direction:column;gap:6px}
+.hs-card .btn{align-self:flex-start;margin-top:4px}
+.hs-ready{background:#dff1e2;border-color:#3d9a54;border-left:8px solid #3d9a54}
+.hs-making{background:#fff1d6;border-color:#e0b25a;border-left:8px solid #f2b84b}
+.hs-last .hs-head{font-weight:800;font-size:.85rem;text-transform:uppercase;letter-spacing:.04em;color:#6a5646}
+.hs-items{font-weight:600}
+/* directions link in the footer */
+.dir-link{font-weight:600}
+/* Settings: message for customers */
+.msg-card{display:flex;flex-direction:column;gap:10px}
+.msg-card h2,.msg-card p{margin:0}
+.msg-card textarea{width:100%;box-sizing:border-box;padding:10px;font:inherit;border:1px solid var(--latte);border-radius:10px;resize:vertical}
+.msg-row{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.msg-row .btn{margin-left:6px}
