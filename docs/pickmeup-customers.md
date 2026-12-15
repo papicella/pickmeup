@@ -16,7 +16,7 @@ Scan the **QR code** on the poster at the shop with your phone camera. It opens 
 
 ### 1.2 Sign up (first time only)
 
-1. Tap **Register** on the sign-in page.
+1. Scan the **QR code** on the poster at the shop. It opens the sign-up page. (There is no Register link on the sign-in page, so sign up from the poster.)
 2. Enter your **name**, **mobile number** and a **password**.
 3. Tap **Create account**.
 

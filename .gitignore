@@ -16,3 +16,6 @@ notes.txt
 show-admin-password*
 *password*.sh
 *password*.txt
+
+# Generated manual PDFs (built from docs/*.md)
+docs/*.pdf
