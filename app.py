@@ -725,12 +725,18 @@ def index():
 @login_required
 def home():
     db = get_db()
-    usual = db.execute("SELECT id, name FROM favorites WHERE user_id=? AND is_usual=1", (g.user["id"],)).fetchone()
+    usual = db.execute("SELECT id, name, items_json FROM favorites WHERE user_id=? AND is_usual=1", (g.user["id"],)).fetchone()
+    usual_text = ""
+    if usual:       # what is in the usual, shown under the button so people see what one tap will order
+        lines, err = build_order_lines(db, json.loads(usual["items_json"]))
+        if lines and not err:
+            usual_text = "; ".join((f"{l['qty']} \u00d7 " if l["qty"] > 1 else "") + " \u00b7 ".join([l["p"]["name"]] + line_options(l))
+                                   for l in lines)
     # customers who have never ordered get a short "how to place your first order" guide (it goes away after the first order)
     first_order = (not g.user["is_admin"]
                    and db.execute("SELECT 1 FROM orders WHERE user_id=? LIMIT 1", (g.user["id"],)).fetchone() is None)
     msg = db.execute("SELECT value FROM settings WHERE key='shop_message'").fetchone()
-    return render_template("home.html", active="home", usual=usual, first_order=first_order,
+    return render_template("home.html", active="home", usual=usual, usual_text=usual_text, first_order=first_order,
                            hours_line=hours_note(), shop_message=(msg["value"] if msg else ""))
 
 
@@ -1957,7 +1963,11 @@ def api_set_order_status(order_id):
     if status not in ("new", "done"):
         return {"error": "Invalid status."}, 400
     db = get_db()
-    was = db.execute("SELECT status FROM orders WHERE id=?", (order_id,)).fetchone()
+    was = db.execute("SELECT status, completed_at FROM orders WHERE id=?", (order_id,)).fetchone()
+    if status == "new" and was and was["status"] == "done" and was["completed_at"]:
+        # moving back to Pending is only for orders completed today (Melbourne time)
+        if to_local(was["completed_at"]).date() != datetime.now(LOCAL_TZ).date():
+            return {"error": "Only orders completed today can be moved back to Pending."}, 400
     if status == "done":
         n = db.execute("UPDATE orders SET status='done', completed_at=CURRENT_TIMESTAMP, completed_by=?, "
                        "customer_seen=0 WHERE id=?", (g.user["id"], order_id)).rowcount

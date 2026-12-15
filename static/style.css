@@ -572,3 +572,15 @@ html.text-large .ts-sample.ts-lg{zoom:1}
 .btn-usual{background:#fff;color:var(--espresso);border:2px solid #e0a02a}
 .usual-note{background:#fff7e0;border:1px solid #f2b84b;border-radius:10px;padding:8px 12px;margin:0 0 10px;font-size:.95rem}
 .usual-hint{background:#fff1cf;border:1px solid #f2b84b;border-radius:12px;padding:10px 14px;margin:0 0 12px;font-weight:600}
+
+/* Home: usual button shows what it orders */
+.usual-row .btn{display:flex;flex-direction:column;gap:2px}
+.u-sub{font-weight:400;font-size:.85rem;opacity:.9}
+/* Ready card: big order number */
+.hs-bignum{font-size:3.2rem;font-weight:800;line-height:1;margin-bottom:4px;color:#1f6b34;letter-spacing:1px}
+/* Orders: undo bar after Mark as done, and the back-to-pending row */
+.undo-bar{position:fixed;left:12px;right:12px;bottom:20px;z-index:70;display:flex;justify-content:space-between;align-items:center;gap:12px;background:var(--espresso);color:#fff;padding:12px 16px;border-radius:14px;font-weight:600;box-shadow:0 4px 18px rgba(0,0,0,.3)}
+.undo-bar[hidden]{display:none}
+.undo-bar button{background:#f2b84b;color:var(--espresso);border:0;border-radius:10px;padding:10px 18px;font-weight:800;font-size:1rem;min-height:44px}
+.done-row{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-top:6px}
+.done-row .done-label{font-weight:700}

@@ -6,6 +6,24 @@
   var toast = document.createElement('div'); toast.className = 'toast'; toast.hidden = true; document.body.appendChild(toast);
   var tt; function flash(m) { toast.textContent = m; toast.hidden = false; clearTimeout(tt); tt = setTimeout(function () { toast.hidden = true; }, 2000); }
 
+  // After "Mark as done": a few seconds to undo a mis-tap
+  var ubar = document.createElement('div'); ubar.className = 'undo-bar'; ubar.hidden = true; document.body.appendChild(ubar);
+  var ut;
+  function undoBar(id) {
+    ubar.textContent = '';
+    var msg = document.createElement('span'); msg.textContent = 'Order #' + id + ' marked done';
+    var b = document.createElement('button'); b.type = 'button'; b.textContent = 'Undo';
+    b.addEventListener('click', function () {
+      b.disabled = true; busy++;
+      fetch('/admin/api/orders/' + id + '/status', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ status: 'new' }) })
+        .then(function (r) { if (!r.ok) throw new Error(); ubar.hidden = true; flash('Order #' + id + ' moved back to Pending'); })
+        .catch(function () { b.disabled = false; flash('Could not undo \u2013 try again'); })
+        .then(function () { busy--; load(); });
+    });
+    ubar.appendChild(msg); ubar.appendChild(b); ubar.hidden = false;
+    clearTimeout(ut); ut = setTimeout(function () { ubar.hidden = true; }, 8000);
+  }
+
   function h(tag, cls, text) { var n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; }
 
   // How long a pending order has been waiting: calm under 5 minutes, amber from 5, red from 10
@@ -101,7 +119,7 @@
       }).then(function (r) {
         if (!r.ok) throw new Error();
         card.classList.toggle('is-done', target === 'done'); card.classList.toggle('is-pending', target !== 'done');
-        flash(target === 'done' ? 'Order #' + o.id + ' completed' : 'Order #' + o.id + ' moved back to Pending');
+        if (target === 'done') undoBar(o.id); else flash('Order #' + o.id + ' moved back to Pending');
         setTimeout(function () { busy--; load(); }, 700);
       }).catch(function () { busy--; control.disabled = false; if (control.type === 'checkbox') control.checked = !control.checked; flash('Could not update \u2013 try again'); });
     }
@@ -111,12 +129,14 @@
       card.appendChild(big);
       return card;
     }
-    var sw = h('label', 'done-switch');      // completed: the switch moves it back to Pending
-    var cb = h('input'); cb.type = 'checkbox'; cb.className = 'sw-input'; cb.checked = true;
-    sw.appendChild(h('span', 'done-label', 'Done at ' + o.completed_at + (o.completed_by ? ' by ' + o.completed_by : '')));
-    sw.appendChild(cb); sw.appendChild(h('span', 'sw-track'));
-    cb.addEventListener('change', function () { setStatus(cb.checked ? 'done' : 'new', cb); });
-    card.appendChild(sw);
+    var row = h('div', 'done-row');       // completed: say when, and offer a clear way back to Pending
+    row.appendChild(h('span', 'done-label', 'Done at ' + o.completed_at + (o.completed_by ? ' by ' + o.completed_by : '')));
+    if (o.today) {      // only today's orders can go back to Pending
+      var back = h('button', 'btn btn-small btn-ghost', '\u21A9 Move back to pending'); back.type = 'button';
+      back.addEventListener('click', function () { setStatus('new', back); });
+      row.appendChild(back);
+    }
+    card.appendChild(row);
     return card;
   }
 

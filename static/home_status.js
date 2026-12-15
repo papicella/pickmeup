@@ -14,7 +14,8 @@
     statusEl.textContent = '';
     d.ready.forEach(function (o) {
       var c = h('div', 'hs-card hs-ready');
-      c.appendChild(h('strong', null, '\u2713 Order #' + o.id + ' is ready to collect'));
+      c.appendChild(h('div', 'hs-bignum', '#' + o.id));
+      c.appendChild(h('strong', null, '\u2713 Your order is ready to collect'));
       c.appendChild(h('div', 'hs-items', drinks(o.items)));
       c.appendChild(h('div', 'muted', 'Ready at ' + o.completed_at + '. Please collect it from the counter.'));
       var b = h('button', 'btn btn-small', 'Got it'); b.type = 'button';
