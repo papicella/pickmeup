@@ -8,6 +8,43 @@ How to take orders, manage customers and run the shop settings.
 
 Admin accounts see extra screens. Everything in the [Customer Guide](pickmeup-customers.md) also works for admins.
 
+## Before you start: add the app to your Home screen
+
+> **This step is vital.** New-order alerts on a staff phone or iPad only work once the app is on the Home screen. Without it, notifications may not arrive at all (iPhone and iPad) or may be unreliable when the phone is locked.
+
+### Where to tap
+
+Look at the **top bar**, on the right, just left of your name. There is a small **phone with a + sign** icon. That is the **Add to Home Screen** button.
+
+![The Add to Home Screen button in the top bar](manual-images/35-install-icon-header.png)
+
+Tap it. A panel opens with the steps for your phone.
+
+### iPhone or iPad (open the site in Safari)
+
+1. Tap the **phone with + icon** in the top bar.
+2. Follow the panel: tap the **Share** button (a square with an arrow pointing up) at the bottom of Safari.
+3. Scroll down and tap **Add to Home Screen**.
+4. Tap **Add**.
+
+![The panel on iPhone](manual-images/33-add-to-home-iphone.png)
+
+### Android phone (open the site in Chrome)
+
+1. Tap the **phone with + icon** in the top bar.
+2. If you see a button **Add to Home screen now**, tap it, then tap **Install**. Done.
+3. Otherwise tap the Chrome **menu** (three dots, top right), then **Add to Home screen** (or **Install app**), then **Add**.
+
+![The panel on Android](manual-images/34-add-to-home-android.png)
+
+### Afterwards
+
+- **Open the app from its new icon on your Home screen**, not from the browser. This matters: on iPhone and iPad, notifications only work when you use the Home screen icon, and on Android it also keeps them more reliable.
+- Once the app is installed and opened from the icon, the **phone with + icon disappears** from the top bar. If you can't see it, you are already using the installed app.
+- Then turn on alerts: open **Alerts** from the menu (see section 6).
+
+---
+
 ## 1. Admin Home
 
 After you sign in, the top-right corner shows two small **status pills**:
@@ -102,7 +139,7 @@ Open **Alerts** from the menu and turn alerts on for each staff device. The page
 
 **To get alerts when the phone is locked:**
 
-- Add the app to the Home Screen first.
+- Add the app to the Home Screen first (see "Before you start" at the top of this guide).
 - Allow notifications for the browser or app.
 - On Android, set the browser's battery use to **Unrestricted** (not "Optimised"), or the phone may delay alerts when it sleeps.
 - Keep the phone charged. An iPad on a stand near the counter is the most reliable option.

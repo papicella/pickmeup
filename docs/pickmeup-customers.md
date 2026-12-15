@@ -44,7 +44,42 @@ Home is your starting point. It shows:
 
 ![Home, first visit](manual-images/04-home-first-visit.png)
 
-> **Tip: save it to your phone.** On the Home page, follow *Save Prego Cafe to your phone*. On iPhone: Share, then Add to Home Screen. On Android: menu (three dots), then Add to Home screen. You can then order in one tap, like an app.
+> **Do this next:** add the app to your Home screen using the **+** icon in the top bar (section 1.5). It is needed for notifications.
+
+### 1.5 Add the app to your Home screen (do this first)
+
+> **This step is vital.** Alerts that tell you your order is ready only work once the app is on your Home screen. Without it, notifications may not arrive at all (iPhone and iPad) or may be unreliable when the phone is locked.
+
+#### Where to tap
+
+Look at the **top bar**, on the right, just left of your name. There is a small **phone with a + sign** icon. That is the **Add to Home Screen** button.
+
+![The Add to Home Screen button in the top bar](manual-images/35-install-icon-header.png)
+
+Tap it. A panel opens with the steps for your phone.
+
+#### iPhone or iPad (open the site in Safari)
+
+1. Tap the **phone with + icon** in the top bar.
+2. Follow the panel: tap the **Share** button (a square with an arrow pointing up) at the bottom of Safari.
+3. Scroll down and tap **Add to Home Screen**.
+4. Tap **Add**.
+
+![The panel on iPhone](manual-images/33-add-to-home-iphone.png)
+
+#### Android phone (open the site in Chrome)
+
+1. Tap the **phone with + icon** in the top bar.
+2. If you see a button **Add to Home screen now**, tap it, then tap **Install**. Done.
+3. Otherwise tap the Chrome **menu** (three dots, top right), then **Add to Home screen** (or **Install app**), then **Add**.
+
+![The panel on Android](manual-images/34-add-to-home-android.png)
+
+#### Afterwards
+
+- **Open the app from its new icon on your Home screen**, not from the browser. This matters: on iPhone and iPad, notifications only work when you use the Home screen icon, and on Android it also keeps them more reliable.
+- Once the app is installed and opened from the icon, the **phone with + icon disappears** from the top bar. If you can't see it, you are already using the installed app.
+- Then turn on alerts: open **Alerts** from the menu (see section 5).
 
 ---
 
@@ -155,7 +190,7 @@ Turn alerts on to get a notification on your phone when your order is ready.
 
 ![Alerts for customers](manual-images/16-alerts-customer.png)
 
-> On iPhone, alerts only work after you have added the app to your Home Screen (see the tip in section 1.4).
+> On iPhone, alerts only work after you have added the app to your Home Screen (see section 1.5).
 
 ---
 
