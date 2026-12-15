@@ -2,11 +2,20 @@
 
 # pickmeup
 
-Order-taking web app for **Prego Espresso Bar** (the customer-facing name is *Prego Cafe*).
+Order-taking web app for a coffee shop.
 Customers register at the store, build their drinks on their phone and place orders; staff see
 orders arrive, get alerted, and mark them done.
 
 Mobile-first, installable to the phone's Home Screen.
+
+<p align="center">
+  <img src="docs/manual-images/04-home-first-visit.png" alt="Home page" width="200">
+  <img src="docs/manual-images/07-build-drink.png" alt="Build a drink" width="200">
+  <img src="docs/manual-images/23-orders-pending.png" alt="Staff orders screen" width="200">
+</p>
+<p align="center"><em>Home page, building a drink, and the staff orders screen (demo data).</em></p>
+
+User guides: [Customer Guide](docs/pickmeup-customers.md) and [Staff Guide](docs/pickmeup-staff.md).
 
 ## What it does
 
@@ -29,7 +38,7 @@ Mobile-first, installable to the phone's Home Screen.
 - Place Order shows a bar at the bottom listing the drinks in the order, with a Review order button.
 - Suggestion Box (200 characters, 5 a day); staff mark each Implemented or Rejected.
 - Opening hours: outside the hours set in the shop's settings file, customers cannot order (a "We are closed"
-  banner shows, saying when the shop next opens, and the server refuses orders); staff can still order. Prego: 4:30 am to 4:30 pm.
+  banner shows, saying when the shop next opens, and the server refuses orders); staff can still order. The current shop: 4:30 am to 4:30 pm.
 - Optional morning reminder (**off until the customer turns it on**, on the Alerts page): a phone notification at
   the shop's reminder time to order their usual. Only sent to customers who opted in, have a usual set and have
   not ordered today; never more than one a day, and none while ordering is paused. iPhones need the Home Screen
@@ -186,7 +195,7 @@ in the footer).
 
 The settings file also sets the page titles, the Home Screen app name (`name`, `short_name`, `description`) and
 the icons. Not yet in it (still written into the code): the colours (`theme_color` / `background_color`), the
-drink menu (still seeded from `menu.py`; `shops/pregocafe.menu.json` is a reference copy of Prego's menu
+drink menu (still seeded from `menu.py`; `shops/pregocafe.menu.json` is a reference copy of the current shop's menu
 for the future, not read by the app yet), and the Melbourne time zone.
 A new shop also needs its own Google Cloud project (or a different `SERVICE`, `BUCKET` and secret names).
 The full plan, including what to change in `deploy.sh` for a second shop, is in `docs/new-shop-plan.md`.
