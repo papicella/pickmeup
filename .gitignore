@@ -19,3 +19,6 @@ show-admin-password*
 
 # Generated manual PDFs (built from docs/*.md)
 docs/*.pdf
+# Promo / how-to videos are kept out of git (large, and the repo is public)
+docs/*.mp4
+docs/*.webm
