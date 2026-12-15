@@ -76,7 +76,7 @@ The bar at the bottom shows what is in your order. Tap it to review.
 
 1. Check your drinks.
 2. Add an optional **note** for the barista (for example "extra hot").
-3. Tap the **heart** to save the drink as a favourite (see section 3).
+3. Optional: tap **★ Save these drinks as a favourite** to keep them for next time (see section 3).
 4. Tap **Place order**.
 
 ![Review order](manual-images/09-review-order.png)
@@ -93,7 +93,7 @@ Back on Home, a card shows the status of your latest order, such as waiting or r
 
 ![Order status on Home](manual-images/11-home-order-status.png)
 
-When the barista marks it done, the card changes to **ready**. If you turned on alerts (section 5) you also get a notification.
+When the barista marks it done, the card changes to **ready** and shows your **order number in big type**, so you can tell the barista or find your drink quickly. If you turned on alerts (section 5) you also get a notification.
 
 ![Order ready](manual-images/13-home-order-ready.png)
 
@@ -115,13 +115,24 @@ Outside opening hours the app tells you when the shop next opens, for example *"
 
 Save the drinks you order often so they take one tap next time.
 
-- **Save one:** tick the heart on the review screen before you place your order.
-- **Use one:** open **My Favourites** from Home or the menu and tap the drink.
-- **Remove one:** open **My Favourites** and delete it.
+- **Save one:** on the review screen, tap **★ Save these drinks as a favourite** and give it a name. If you don't have a usual yet, the app then asks **"Make it your usual?"**. Tap OK to put it on your Home page.
+- **Order one:** open **My Favourites** from Home or the menu and tap **Order now**.
+- **Delete one:** open **My Favourites** and tap **Delete**.
+
+### Set your usual
+
+Your **usual** is the one drink you order most. It gets its own button on the Home page.
+
+1. Open **My Favourites**.
+2. On the drink you want, tap **☆ Set as my usual**.
+3. The card turns gold and says **"This is your usual. It shows as a one-tap 'Order my usual' button on your Home page."**
+4. To change it, tap **Set as my usual** on a different drink. To clear it, tap **Remove as my usual**.
+
+Until you pick one, a yellow tip at the top of the page reminds you.
 
 ![Favourites](manual-images/14-favourites.png)
 
-Once you have ordered a few times, Home also offers **your usual** so you can reorder quickly.
+Your usual then appears on the Home page as **Order my usual**, with the drinks listed underneath so you can see exactly what one tap will order.
 
 ![Your usual on Home](manual-images/15-home-usual.png)
 

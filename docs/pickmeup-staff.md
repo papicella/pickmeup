@@ -49,6 +49,8 @@ The page refreshes by itself. Tap **Refresh** if you want to force it.
 
 Make the drink, then tap the big green **Mark as done**. The order moves to Completed and the customer is told it is ready.
 
+**Tapped by mistake?** A bar appears at the bottom for 8 seconds saying "Order #N marked done" with an **Undo** button. Tap it and the order goes straight back to Pending. Later in the day, open the **Completed** tab and tap **↩ Move back to pending** on that order. This is only offered for orders completed **today**; older orders can't be moved back. If an order is marked done a second time, the customer is told again.
+
 ![Completed orders](manual-images/24-orders-completed.png)
 
 ---
