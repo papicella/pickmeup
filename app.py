@@ -1065,7 +1065,10 @@ def api_shop_message():
 @app.route("/favicon.ico")
 @app.route("/apple-touch-icon.png")
 @app.route("/apple-touch-icon-precomposed.png")
-def root_icons():
+@app.route("/apple-touch-icon-<variant>.png")      # odd sizes some phones try, e.g. apple-touch-icon-240x240.png
+def root_icons(variant=None):
+    if variant is not None and not re.fullmatch(r"\d{2,4}x\d{2,4}(-precomposed)?", variant):
+        abort(404)
     name = "apple-touch-icon.png" if "apple" in request.path else "icon-192.png"
     resp = send_from_directory(os.path.join(app.static_folder, SHOP_SETTINGS["icons_dir"]), name, mimetype="image/png")
     resp.headers["Cache-Control"] = "public, max-age=86400"
