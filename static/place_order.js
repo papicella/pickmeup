@@ -59,7 +59,14 @@
     fetch('/api/favorites', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ name: name, items: cart.map(B.toPayload) }) })
       .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, d: d }; }); })
-      .then(function (res) { flash(res.ok ? 'Saved \u201c' + res.d.name + '\u201d to Favourites' : (res.d.error || 'Could not save favourite')); })
+      .then(function (res) {
+        flash(res.ok ? 'Saved \u201c' + res.d.name + '\u201d to Favourites' : (res.d.error || 'Could not save favourite'));
+        // no usual yet? offer it now, because a usual puts a one-tap button on the Home page
+        if (res.ok && !res.d.has_usual && window.confirm('Make \u201c' + res.d.name + '\u201d your usual?\n\nIt will show as a one-tap \u201cOrder my usual\u201d button on your Home page.')) {
+          fetch('/api/favorites/' + res.d.id + '/usual', { method: 'POST', credentials: 'same-origin' })
+            .then(function (r) { if (r.ok) flash('\u201c' + res.d.name + '\u201d is now your usual \u2013 find it on your Home page'); });
+        }
+      })
       .catch(function () { flash('Network error \u2013 please try again'); });
   }
   var pauseNote = document.getElementById('pauseNote'), sending = false;

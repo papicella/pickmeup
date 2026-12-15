@@ -23,6 +23,9 @@
       listEl.appendChild(h('div', { class: 'card empty-msg', text: 'No favourites yet. Tap “New favourite” to save your usual order.' }));
       return;
     }
+    if (!data.favorites.some(function (x) { return x.usual; })) {
+      listEl.appendChild(h('div', { class: 'usual-hint', text: 'Tip: tap \u201cSet as my usual\u201d on the drink you order most. It then appears as a one-tap button on your Home page.' }));
+    }
     data.favorites.forEach(function (f) {
       var c = h('article', { class: 'fav' + (f.available ? '' : ' fav-bad') + (f.usual ? ' fav-usual' : '') });
       c.appendChild(h('div', { class: 'fav-name', text: (f.usual ? '\u2605 ' : '') + f.name }, f.usual ? [h('span', { class: 'usual-tag', text: 'My usual' })] : []));
@@ -53,18 +56,18 @@
         });
         row.appendChild(go);
       }
-      var sw = h('label', { class: 'usual-switch' });
-      var cb = h('input', { type: 'checkbox', class: 'sw-input' }); cb.checked = !!f.usual;
-      sw.appendChild(h('span', { text: 'My usual' }));
-      sw.appendChild(cb); sw.appendChild(h('span', { class: 'sw-track' }));
-      cb.addEventListener('change', function () {
-        cb.disabled = true;
+      if (f.usual) {
+        c.appendChild(h('div', { class: 'usual-note' }, [h('strong', { text: '\u2605 This is your usual.' }), document.createTextNode(' It shows as a one-tap \u201cOrder my usual\u201d button on your Home page.')]));
+      }
+      var ub = h('button', { type: 'button', class: 'btn usual-btn' + (f.usual ? ' btn-ghost' : ' btn-usual'), text: f.usual ? 'Remove as my usual' : '\u2606 Set as my usual' });
+      ub.addEventListener('click', function () {
+        ub.disabled = true;
         api('POST', '/api/favorites/' + f.id + '/usual').then(function (res) {
-          if (res.ok) { flash(res.d.usual ? '\u201c' + res.d.name + '\u201d is now your usual' : 'Usual cleared'); load(); }
-          else { cb.disabled = false; cb.checked = !cb.checked; flash(res.d.error || 'Could not update'); }
-        }).catch(function () { cb.disabled = false; cb.checked = !cb.checked; flash('Network error \u2013 please try again'); });
+          if (res.ok) { flash(res.d.usual ? '\u201c' + res.d.name + '\u201d is now your usual \u2013 find it on your Home page' : 'Usual cleared'); load(); }
+          else { ub.disabled = false; flash(res.d.error || 'Could not update'); }
+        }).catch(function () { ub.disabled = false; flash('Network error \u2013 please try again'); });
       });
-      c.appendChild(sw);
+      c.appendChild(ub);
       var del = h('button', { type: 'button', class: 'btn btn-ghost', text: 'Delete' });
       del.addEventListener('click', function () {
         if (!window.confirm('Delete “' + f.name + '”?')) return;

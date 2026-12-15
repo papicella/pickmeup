@@ -977,7 +977,8 @@ def api_favorites_create():
     except sqlite3.IntegrityError:
         return {"error": "You already have a favourite with that name."}, 400
     db.commit()
-    return {"id": fid, "name": name}, 201
+    had_usual = db.execute("SELECT 1 FROM favorites WHERE user_id=? AND is_usual=1", (g.user["id"],)).fetchone() is not None
+    return {"id": fid, "name": name, "has_usual": had_usual}, 201
 
 
 @app.route("/api/favorites/<int:fid>", methods=["DELETE"])

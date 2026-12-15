@@ -566,3 +566,9 @@ html.text-large .ts-sample.ts-lg{zoom:1}
 .msg-card textarea{width:100%;box-sizing:border-box;padding:10px;font:inherit;border:1px solid var(--latte);border-radius:10px;resize:vertical}
 .msg-row{display:flex;justify-content:space-between;align-items:center;gap:10px}
 .msg-row .btn{margin-left:6px}
+
+/* Favourites: clear "Set as my usual" button instead of a bare switch */
+.usual-btn{width:100%;margin:0 0 10px}
+.btn-usual{background:#fff;color:var(--espresso);border:2px solid #e0a02a}
+.usual-note{background:#fff7e0;border:1px solid #f2b84b;border-radius:10px;padding:8px 12px;margin:0 0 10px;font-size:.95rem}
+.usual-hint{background:#fff1cf;border:1px solid #f2b84b;border-radius:12px;padding:10px 14px;margin:0 0 12px;font-weight:600}
