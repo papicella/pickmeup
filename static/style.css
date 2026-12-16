@@ -42,12 +42,12 @@ a{color:var(--coffee)}
 .crumbs{list-style:none;padding:0;margin:0 0 14px;display:flex;gap:8px}
 .crumbs li{background:var(--latte);border-radius:20px;padding:8px 16px;font-weight:600;font-size:14px}
 .crumbs li.current{background:var(--coffee);color:var(--white)}
-.welcome{position:relative;text-align:center;padding:34px 22px;border-radius:20px;color:var(--white);background:linear-gradient(145deg,#8a6144,#6b4a34);box-shadow:0 8px 24px rgba(59,42,32,.25);border:1px solid rgba(255,255,255,.08)}
-.welcome-ico{width:68px;height:68px;margin:0 auto 14px;border-radius:50%;background:rgba(255,255,255,.12);display:flex;align-items:center;justify-content:center;color:#f2b84b}
-.welcome-ico .ico{width:36px;height:36px}
+.welcome{position:relative;text-align:center;padding:46px 18px 20px;border-radius:20px;color:var(--white);background:linear-gradient(145deg,#8a6144,#6b4a34);box-shadow:0 8px 24px rgba(59,42,32,.25);border:1px solid rgba(255,255,255,.08)}
+.welcome-ico{width:52px;height:52px;margin:0 auto 8px;border-radius:50%;background:rgba(255,255,255,.12);display:flex;align-items:center;justify-content:center;color:#f2b84b}
+.welcome-ico .ico{width:28px;height:28px}
 .welcome .hi{margin:0;color:var(--latte)}
-.welcome h1{font-size:1.7rem;margin:.2em 0 .3em}
-.welcome .ask{font-size:1.15rem;color:#f2b84b;margin:0 0 22px}
+.welcome h1{font-size:1.6rem;margin:.1em 0 .2em}
+.welcome .ask{font-size:1.1rem;color:#f2b84b;margin:0 0 14px}
 .welcome .btn{width:auto;display:inline-block;text-decoration:none;background:#f2b84b;color:var(--espresso);padding:13px 28px}
 @media(min-width:768px){
   .topbar{flex-wrap:nowrap;padding-bottom:6px}
@@ -297,7 +297,7 @@ body.has-cart .content{padding-bottom:90px}
 .del-blocked{font-size:13px;color:#7a6552}
 
 /* ---- "Save to your phone" tip (welcome page) ---- */
-.a2hs{margin-top:16px;background:var(--card);border:1px solid var(--latte);border-left:8px solid #f2b84b;border-radius:14px;padding:16px;box-shadow:0 2px 8px rgba(59,42,32,.06)}
+.a2hs{margin-top:12px;background:var(--card);border:1px solid var(--latte);border-left:8px solid #f2b84b;border-radius:14px;padding:16px;box-shadow:0 2px 8px rgba(59,42,32,.06)}
 .a2hs[hidden],.a2hs [hidden]{display:none}
 .a2hs h2{margin:0 0 2px;font-size:1.15rem}
 .a2hs h3{margin:12px 0 4px;font-size:1rem;color:var(--coffee)}
@@ -378,7 +378,7 @@ input.invalid{border-color:#b3392b;background:#fdf1ef}
 .scope-note{margin:-6px 0 12px;font-size:14px}
 
 .usual-tag{display:inline-block;margin-left:8px;padding:1px 9px;border-radius:10px;background:var(--latte);color:var(--espresso);font-size:12px;font-weight:700;vertical-align:middle}
-.usual-row{margin-top:12px}
+.usual-row{margin-top:10px}
 .fav-actions{flex-wrap:wrap}
 .usual-switch{display:flex;justify-content:space-between;align-items:center;gap:12px;font-weight:700;min-height:44px;margin:0 0 8px;position:relative}
 
@@ -429,7 +429,7 @@ input.invalid{border-color:#b3392b;background:#fdf1ef}
 
 /* ---- Signed-out bar (page left open after the session ended) ---- */
 .signed-out-bar{position:fixed;left:0;right:0;bottom:0;z-index:70;background:#b3392b;color:#fff;text-align:center;font-weight:700;padding:16px 14px;padding-bottom:max(16px,env(safe-area-inset-bottom));text-decoration:none}
-.welcome-note{margin:18px 0 0;font-size:.95rem;font-weight:600;color:#f2b84b;text-align:center}
+.welcome-note{margin:10px 0 0;font-size:.95rem;font-weight:600;color:#f2b84b;text-align:center}
 .order-note{margin:0 0 12px;text-align:left}
 .site-footer .powered{margin:0;flex:none;display:flex;flex-direction:column;align-items:center;gap:2px;color:#6a5646;font-size:11px;letter-spacing:.04em;text-transform:uppercase;opacity:.9}
 .site-footer .powered img{display:block;width:96px;height:auto}
@@ -501,7 +501,7 @@ input.invalid{border-color:#b3392b;background:#fdf1ef}
 .det-note{margin-top:4px;font-size:13.5px;color:#5a4410;background:#fff6d6;border-radius:8px;padding:4px 8px}
 
 /* Home page: short guide for customers who have not ordered yet */
-.first-order{margin-top:16px;background:#fff8e6;border:1px solid #ecd49a;border-left:8px solid #f2b84b;border-radius:14px;padding:14px 16px}
+.first-order{margin-top:12px;background:#fff8e6;border:1px solid #ecd49a;border-left:8px solid #f2b84b;border-radius:14px;padding:14px 16px}
 .first-order h2{margin:0 0 8px;font-size:1.1rem}
 .first-order ol{margin:0;padding-left:1.2em;display:flex;flex-direction:column;gap:6px}
 .first-order .fo-tip{margin:10px 0 0;font-size:14px;color:#5b4636}
@@ -548,8 +548,8 @@ html.text-large .ts-sample.ts-lg{zoom:1}
 .del-btns{display:flex;gap:10px;flex-wrap:wrap}
 
 /* Home: opening hours line, shop message, order status and last-order cards */
-.welcome-hours{margin:10px 0 0;font-size:.95rem;color:var(--latte)}
-.shop-msg{margin-top:14px;padding:12px 14px;border-radius:12px;background:#fff8e6;border:1px solid #ecd49a;border-left:8px solid #f2b84b;font-size:1.02rem}
+.welcome-hours{margin:2px 0 0;font-size:.95rem;color:var(--latte)}
+.shop-msg{margin-top:12px;padding:12px 14px;border-radius:12px;background:#fff8e6;border:1px solid #ecd49a;border-left:8px solid #f2b84b;font-size:1.02rem}
 .home-status,.last-order{display:flex;flex-direction:column;gap:12px}
 .home-status:not(:empty),.last-order:not(:empty){margin-top:14px}
 .hs-card{padding:14px 16px;border-radius:14px;border:1px solid var(--latte);background:var(--card);display:flex;flex-direction:column;gap:6px}
@@ -584,3 +584,16 @@ html.text-large .ts-sample.ts-lg{zoom:1}
 .undo-bar button{background:#f2b84b;color:var(--espresso);border:0;border-radius:10px;padding:10px 18px;font-weight:800;font-size:1rem;min-height:44px}
 .done-row{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-top:6px}
 .done-row .done-label{font-weight:700}
+
+/* Home: "Get directions" badge, top-left of the welcome box (the footer link stays too) */
+.dir-badge{position:absolute;top:10px;left:10px;display:inline-flex;align-items:center;gap:5px;background:#f2b84b;color:#3b2a1d;font-weight:800;font-size:.78rem;letter-spacing:.02em;padding:5px 11px 5px 8px;border-radius:999px;text-decoration:none;box-shadow:0 2px 6px rgba(0,0,0,.2)}
+.dir-badge .ico{width:16px;height:16px;flex:none}
+.dir-badge:active{filter:brightness(.92)}
+
+/* Home: tighter layout - Start an order and My Favourites share a row; smaller gaps */
+.welcome-actions{gap:10px}
+.welcome-actions .btn{flex:1 1 140px;padding:12px 10px}
+.welcome-actions.usual-row .btn{flex-basis:100%}
+.a2hs h3{margin:8px 0 2px}
+.a2hs ol{margin:2px 0 8px;gap:3px}
+.a2hs .btn{margin-top:2px}

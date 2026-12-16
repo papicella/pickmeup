@@ -2,6 +2,7 @@
 {% block mainclass %} has-footer{% endblock %}
 {% block body %}
 <section class="welcome">
+  <a class="dir-badge" href="https://www.google.com/maps/search/?api=1&amp;query={{ (shop.full_name ~ ', ' ~ shop.footer.address_lines|join(', '))|urlencode }}" target="_blank" rel="noopener" title="Open {{ shop.name }} in Google Maps">{{ icon('pin') }}<span>Get directions</span></a>
   {% if g.user['is_admin'] %}
   <div class="admin-corner">
     <span class="admin-badge" title="You are signed in as an admin">Admin</span>
