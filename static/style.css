@@ -643,3 +643,13 @@ html.text-large .ts-sample.ts-lg{zoom:1}
 .hs-card .btn{margin-top:2px}
 .hs-bignum{font-size:2.6rem;margin-bottom:0}
 .hs-item{margin:0}
+
+/* No-connection bar */
+.offline-bar{position:sticky;top:0;z-index:80;background:#b3261e;color:#fff;text-align:center;font-weight:700;font-size:.95rem;padding:8px 12px}
+.offline-bar[hidden]{display:none}
+/* Place order: recent drinks */
+.recent-drinks{margin:0 0 12px}
+.recent-drinks[hidden]{display:none}
+.recent-row{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
+.recent-btn{display:flex;align-items:center;gap:8px;background:var(--card);border:1px solid var(--latte);border-radius:999px;padding:4px 14px 4px 5px;font-size:1rem;font-weight:700;color:var(--espresso);min-height:44px}
+.recent-btn:active{filter:brightness(.95)}

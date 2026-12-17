@@ -109,6 +109,37 @@
       .catch(function () { sending = false; sSubmit.disabled = false; sSubmit.textContent = 'Submit order'; flash('Network error – please try again'); });
   });
 
+  // ---------- "Your recent drinks": one tap to jump to a drink you have ordered before ----------
+  function recentDrinks() {
+    var holder = document.getElementById('recentDrinks');
+    if (!holder) return;
+    fetch('/api/my-orders?page=1', { credentials: 'same-origin', cache: 'no-store' })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (d) {
+        if (!d || !d.orders) return;
+        var names = [];
+        d.orders.forEach(function (o) { o.items.forEach(function (it) { if (names.indexOf(it.name) < 0) names.push(it.name); }); });
+        var cards = [].slice.call(menuEl.querySelectorAll('.prod'));
+        function find(n) { return cards.filter(function (c) { var s = c.querySelector('.prod-name'); return s && s.textContent === n; })[0]; }
+        names = names.filter(find).slice(0, 3);      // only drinks still on the menu
+        if (!names.length) return;
+        holder.textContent = '';
+        holder.appendChild(h('div', { class: 'lbl', text: 'Your recent drinks' }));
+        var row = h('div', { class: 'recent-row' });
+        names.forEach(function (n) {
+          var b = h('button', { type: 'button', class: 'recent-btn' }, [window.PregoIcons ? window.PregoIcons.make(n, true) : null, h('span', { text: n })]);
+          b.addEventListener('click', function () {
+            var c = find(n); if (!c) return;
+            var head = c.querySelector('.prod-head');
+            if (head.getAttribute('aria-expanded') !== 'true') head.click();
+            c.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          });
+          row.appendChild(b);
+        });
+        holder.appendChild(row); holder.hidden = false;
+      }).catch(function () {});
+  }
+
   // ---------- load menu ----------
   fetch('/api/menu', { credentials: 'same-origin' }).then(function (r) { return r.json(); }).then(function (menu) {
     menuEl.textContent = '';
@@ -121,5 +152,6 @@
     });
     B.attachSearch(document.getElementById('drinkSearch'), menuEl);
     renderCart();
+    recentDrinks();
   }).catch(function () { menuEl.textContent = 'Could not load the menu. Please refresh.'; });
 })();

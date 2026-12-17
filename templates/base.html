@@ -167,6 +167,7 @@
     <div class="sheet-btns"><button class="btn btn-ghost" id="insClose" type="button">Close</button></div>
   </div>
 </div>
+<script src="{{ url_for('static', filename='offline.js') }}"></script>
 <script src="{{ url_for('static', filename='install.js') }}"></script>
 {% if g.user and g.user['is_admin'] %}
 <div id="orderPopup" class="order-popup" role="alert" hidden>
