@@ -87,7 +87,9 @@ Tap it. A panel opens with the steps for your phone.
 
 ### 2.1 Choose your drink
 
-Tap **Start an order** (or **Menu** in the top-left menu). Drinks are grouped by type. Use the search box to find a drink fast.
+Tap **Start an order** (or **Menu** in the top-left menu). Drinks are grouped by type. Each drink has a small picture icon beside its name. Use the search box to find a drink fast.
+
+Once you have ordered before, a **Your recent drinks** row appears above the menu with the last few drinks you had. Tap one to jump straight to it.
 
 ![Menu](manual-images/05-menu.png)
 
@@ -124,7 +126,7 @@ You see **Order sent!** and the cafe is alerted straight away.
 
 ### 2.4 Follow your order
 
-Back on Home, a card shows the status of your latest order, such as waiting or ready.
+Back on Home, a card shows the status of your latest order, such as waiting or ready, with the drinks and their icons. Tap the card to open that order in My Orders.
 
 ![Order status on Home](manual-images/11-home-order-status.png)
 
@@ -134,11 +136,15 @@ When the barista marks it done, the card changes to **ready** and shows your **o
 
 ### 2.5 My Orders
 
-Open **My Orders** from the menu to see everything you have ordered, with the newest first.
+Open **My Orders** from the menu to see everything you have ordered, with the newest first. Finished orders have a **Re-order** button to send the same drinks again.
 
 ![My orders](manual-images/12-my-orders.png)
 
-### 2.6 If the shop is closed
+### 2.6 If you lose signal
+
+If your phone drops offline, a red bar appears at the top saying **No connection**. Orders can't be sent until you are back online. The bar goes away by itself when the connection returns.
+
+### 2.7 If the shop is closed
 
 Outside opening hours the app tells you when the shop next opens, for example *"We're closed right now. We open today at 4:30 am."* You cannot place an order until then. If staff have paused ordering, you see a banner saying so.
 

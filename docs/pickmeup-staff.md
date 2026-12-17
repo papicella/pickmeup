@@ -77,14 +77,15 @@ Open **View Orders** from the menu.
 - **Completed** tab: finished orders from today.
 - A **waiting-time pill** on each order: grey when it is new, amber after a few minutes, red when the customer has waited a while.
 - The customer's name and phone number (tap the number to call).
-- Drinks with size and milk.
+- Drinks with a small icon, size and milk.
+- A **To make** line above the list that adds up every pending drink (for example "2 × Flat White, 1 × Latte"), handy for batching a rush.
 - A highlighted **note** from the customer, so it is not missed.
 
 The page refreshes by itself. Tap **Refresh** if you want to force it.
 
 ### Finish an order
 
-Make the drink, then tap the big green **Mark as done**. The order moves to Completed and the customer is told it is ready.
+Make the drink, then tap the big green **Mark as done** (it shows **Saving…** for a moment). The order moves to Completed and the customer is told it is ready.
 
 **Tapped by mistake?** A bar appears at the bottom for 8 seconds saying "Order #N marked done" with an **Undo** button. Tap it and the order goes straight back to Pending. Later in the day, open the **Completed** tab and tap **↩ Move back to pending** on that order. This is only offered for orders completed **today**; older orders can't be moved back. If an order is marked done a second time, the customer is told again.
 
