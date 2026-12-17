@@ -91,9 +91,11 @@ Tap **Start an order** (or **Menu** in the top-left menu). Drinks are grouped by
 
 Once you have ordered before, a **Your recent drinks** row appears above the menu with the last few drinks you had. Tap one to jump straight to it.
 
-![Menu](manual-images/05-menu.png)
-
 ![Place an order](manual-images/06-place-order.png)
+
+The menu in the top-left corner takes you to every page.
+
+![Open the menu from the top left](manual-images/05-menu.png)
 
 ### 2.2 Build your drink
 
