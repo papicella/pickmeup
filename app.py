@@ -359,9 +359,13 @@ def ordinal(n):
     return "%d%s" % (n, "th" if 11 <= n % 100 <= 13 else {1: "st", 2: "nd", 3: "rd"}.get(n % 10, "th"))
 
 
+# The customer guide is the same for every shop, so its address lives here rather than in a shop file.
+CUSTOMER_GUIDE_URL = "https://github.com/papicella/pickmeup/blob/main/docs/pickmeup-customers.md"
+
+
 @app.context_processor
 def inject_shop():
-    return {"shop": SHOP_SETTINGS}
+    return {"shop": SHOP_SETTINGS, "customer_guide_url": CUSTOMER_GUIDE_URL}
 
 
 @app.context_processor
