@@ -21,9 +21,12 @@
     c.appendChild(h('div', 'order-meta', 'Placed ' + o.placed_at + (o.done ? '' : ' (' + ago(o.placed_utc) + ')')));
     var ul = h('ul', 'order-items');
     o.items.forEach(function (it) {
-      var li = h('li');
-      li.appendChild(h('strong', null, it.qty + ' × ' + it.name));
-      if (it.options.length) li.appendChild(h('div', 'opts', it.options.join(' · ')));
+      var li = h('li', 'oi-row');
+      if (window.PregoIcons) li.appendChild(window.PregoIcons.make(it.name, true));
+      var txt = h('div', 'oi-txt');
+      txt.appendChild(h('strong', null, it.qty + ' × ' + it.name));
+      if (it.options.length) txt.appendChild(h('div', 'opts', it.options.join(' · ')));
+      li.appendChild(txt);
       ul.appendChild(li);
     });
     c.appendChild(ul);

@@ -32,8 +32,11 @@
       if (f.available) {
         var ul = h('ul', { class: 'order-items' });
         f.items.forEach(function (it) {
-          var li = h('li', {}, [h('strong', { text: it.qty + ' × ' + it.name })]);
-          if (it.options.length) li.appendChild(h('div', { class: 'opts', text: it.options.join(' · ') }));
+          var li = h('li', { class: 'oi-row' });
+          if (window.PregoIcons) li.appendChild(window.PregoIcons.make(it.name, true));
+          var txt = h('div', { class: 'oi-txt' }, [h('strong', { text: it.qty + ' × ' + it.name })]);
+          if (it.options.length) txt.appendChild(h('div', { class: 'opts', text: it.options.join(' · ') }));
+          li.appendChild(txt);
           ul.appendChild(li);
         });
         c.appendChild(ul);
@@ -89,7 +92,7 @@
     if (!draft.length) { draftEl.appendChild(h('div', { class: 'muted', text: 'Nothing added yet – pick a drink below.' })); return; }
     draft.forEach(function (l, i) {
       draftEl.appendChild(h('div', { class: 'line' }, [
-        h('div', { class: 'line-txt' }, [h('strong', { text: l.qty + ' × ' + l.name }), h('div', { class: 'muted', text: B.describe(l) })]),
+        h('div', { class: 'line-txt oi-row' }, [window.PregoIcons ? window.PregoIcons.make(l.name, true) : null, h('div', { class: 'oi-txt' }, [h('strong', { text: l.qty + ' × ' + l.name }), h('div', { class: 'muted', text: B.describe(l) })])]),
         h('button', { type: 'button', class: 'btn btn-small btn-ghost', text: 'Remove', onclick: function () { draft.splice(i, 1); renderDraft(); } })]));
     });
   }

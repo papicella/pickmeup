@@ -45,8 +45,9 @@
     sBody.textContent = '';
     cart.forEach(function (l, i) {
       sBody.appendChild(h('div', { class: 'line' }, [
-        h('div', { class: 'line-txt' }, [
-          h('strong', { text: l.qty + ' × ' + l.name }), h('div', { class: 'muted', text: describe(l) })]),
+        h('div', { class: 'line-txt oi-row' }, [
+          window.PregoIcons ? window.PregoIcons.make(l.name, true) : null,
+          h('div', { class: 'oi-txt' }, [h('strong', { text: l.qty + ' × ' + l.name }), h('div', { class: 'muted', text: describe(l) })])]),
         h('button', { type: 'button', class: 'btn btn-small btn-ghost', text: 'Remove',
           onclick: function () { cart.splice(i, 1); save(); renderCart(); if (!cart.length) closeSheet(); else renderSheet(); } })]));
     });

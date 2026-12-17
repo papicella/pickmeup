@@ -91,8 +91,9 @@
     return cup(C.coffee);
   }
   window.PregoIcons = {
-    make: function (name) {
-      var s = document.createElement('span'); s.className = 'prod-ico'; s.setAttribute('aria-hidden', 'true');
+    // make(name) is the menu size; make(name, true) is the small one used in order lists
+    make: function (name, small) {
+      var s = document.createElement('span'); s.className = 'prod-ico' + (small ? ' sm' : ''); s.setAttribute('aria-hidden', 'true');
       try { s.innerHTML = pick(name); } catch (e) { s.innerHTML = cup(C.coffee); }
       return s;
     }

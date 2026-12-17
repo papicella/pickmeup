@@ -6,8 +6,15 @@
   function h(tag, cls, text) { var n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; }
   var toast = h('div', 'toast'); toast.hidden = true; document.body.appendChild(toast);
   var tt; function flash(m) { toast.textContent = m; toast.hidden = false; clearTimeout(tt); tt = setTimeout(function () { toast.hidden = true; }, 3000); }
-  function drinks(items) {
-    return items.map(function (it) { return (it.qty > 1 ? it.qty + ' \u00d7 ' : '') + it.name; }).join(', ');
+  function drinks(items) {       // a row per drink: small icon + "2 x Latte"
+    var box = h('div', 'hs-items');
+    items.forEach(function (it) {
+      var row = h('div', 'hs-item');
+      if (window.PregoIcons) row.appendChild(window.PregoIcons.make(it.name, true));
+      row.appendChild(h('span', null, (it.qty > 1 ? it.qty + ' \u00d7 ' : '') + it.name));
+      box.appendChild(row);
+    });
+    return box;
   }
 
   function paintStatus(d) {
@@ -16,7 +23,7 @@
       var c = h('div', 'hs-card hs-ready');
       c.appendChild(h('div', 'hs-bignum', '#' + o.id));
       c.appendChild(h('strong', null, '\u2713 Your order is ready to collect'));
-      c.appendChild(h('div', 'hs-items', drinks(o.items)));
+      c.appendChild(drinks(o.items));
       c.appendChild(h('div', 'muted', 'Ready at ' + o.completed_at + '. Please collect it from the counter.'));
       var b = h('button', 'btn btn-small', 'Got it'); b.type = 'button';
       b.addEventListener('click', function () {
@@ -29,7 +36,7 @@
     d.pending.forEach(function (o) {
       var c = h('div', 'hs-card hs-making');
       c.appendChild(h('strong', null, 'Order #' + o.id + ' is being made'));
-      c.appendChild(h('div', 'hs-items', drinks(o.items)));
+      c.appendChild(drinks(o.items));
       c.appendChild(h('div', 'muted', o.ahead === 0 ? 'You\u2019re next up!' : 'There ' + (o.ahead === 1 ? 'is 1 order' : 'are ' + o.ahead + ' orders') + ' ahead of yours.'));
       statusEl.appendChild(c);
     });
@@ -41,7 +48,7 @@
     if (hasUsual || !d.last || !d.last.can_reorder || d.pending.length) return;
     var c = h('div', 'hs-card hs-last');
     c.appendChild(h('div', 'hs-head', 'Your last order \u2013 ' + d.last.when));
-    c.appendChild(h('div', 'hs-items', drinks(d.last.items)));
+    c.appendChild(drinks(d.last.items));
     var b = h('button', 'btn needs-ordering', 'Order again'); b.type = 'button';
     b.addEventListener('click', function () {
       if (Prego.blocked) { Prego.say(Prego.message); return; }
