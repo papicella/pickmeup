@@ -35,6 +35,7 @@
     var body = h('div', { class: 'opt-body', hidden: '' });
     var root = h('div', { class: 'prod' });
     var head = h('button', { class: 'prod-head', type: 'button', 'aria-expanded': 'false' }, [
+      window.PregoIcons ? window.PregoIcons.make(p.name) : null,
       h('span', { class: 'prod-name', text: p.name }), h('span', { class: 'chev', text: '▾' })]);
     head.addEventListener('click', function () {
       var open = body.hasAttribute('hidden');
