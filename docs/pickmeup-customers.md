@@ -41,6 +41,7 @@ Home is your starting point. It shows:
 - A **shop message** when the cafe has something to tell you.
 - **Opening hours**, and whether the shop is open now.
 - A short **first-order guide** the first time you visit.
+- Two small badges at the top of the card: **Get directions** opens the cafe in Maps, and **Customer guide** opens this guide.
 
 ![Home, first visit](manual-images/04-home-first-visit.png)
 
@@ -90,6 +91,8 @@ Tap it. A panel opens with the steps for your phone.
 Tap **Start an order** (or **Menu** in the top-left menu). Drinks are grouped by type. Each drink has a small picture icon beside its name. Use the search box to find a drink fast.
 
 Once you have ordered before, a **Your recent drinks** row appears above the menu with the last few drinks you had. Tap one to jump straight to it.
+
+![Your recent drinks](manual-images/36-recent-drinks.png)
 
 ![Place an order](manual-images/06-place-order.png)
 
