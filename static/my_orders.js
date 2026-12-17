@@ -2,7 +2,7 @@
   var REFRESH_MS = 20000;
   var list = document.getElementById('orders'), updated = document.getElementById('updated');
   var pagers = [].slice.call(document.querySelectorAll('.pager'));   // one above the list, one below - always the same
-  var page = 1;   // 1 = newest twenty
+  var jumped = 0, page = 1;   // 1 = newest twenty
   function h(tag, cls, text) { var n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; }
   function ago(iso) {
     var m = Math.max(0, Math.round((Date.now() - new Date(iso).getTime()) / 60000));
@@ -12,7 +12,7 @@
   var toast = h('div', 'toast'); toast.hidden = true; document.body.appendChild(toast);
   var tt; function flash(m) { toast.textContent = m; toast.hidden = false; clearTimeout(tt); tt = setTimeout(function () { toast.hidden = true; }, 2500); }
   function card(o) {
-    var c = h('article', 'order ' + (o.done ? 'is-done' : 'is-pending'));
+    var c = h('article', 'order ' + (o.done ? 'is-done' : 'is-pending')); c.id = 'order-' + o.id;
     var top = h('div', 'order-top');
     top.appendChild(h('div', 'order-who', 'Order #' + o.id));
     var pill = h('div', 'status-pill ' + (o.done ? 'ok' : 'wait'), o.done ? '✓ Ready' : 'Pending');
@@ -80,13 +80,24 @@
         updated.textContent = 'Updated ' + d.now + ' · refreshes automatically';
         list.textContent = '';
         renderPagers(d);
-        if (!d.orders.length) { list.appendChild(h('div', 'card empty-msg', 'You haven’t placed any orders yet.')); return; }
+        if (!d.orders.length) {
+          var em = h('div', 'card empty-msg');
+          if (window.PregoIcons) { var ic = h('div', 'empty-ico'); ic.appendChild(window.PregoIcons.make('')); em.appendChild(ic); }
+          em.appendChild(h('div', null, 'You haven’t placed any orders yet.'));
+          var go = h('a', 'btn', 'Start an order'); go.href = '/place-order'; em.appendChild(go);
+          list.appendChild(em); return;
+        }
         var group = null;
         d.orders.forEach(function (o) {
           var g = o.today ? 'Today' : 'Earlier';
           if (g !== group) { group = g; list.appendChild(h('h2', 'group-head', g)); }
           list.appendChild(card(o));
         });
+        if (/^#order-\d+$/.test(location.hash)) {      // arrived from the Home page: show that order
+          var t = document.getElementById(location.hash.slice(1));
+          if (t && !jumped) { jumped = Date.now(); t.scrollIntoView({ block: 'center' }); }
+          if (t && jumped && Date.now() - jumped < 2500) t.classList.add('order-flash');   // survives a quick re-render
+        }
       })
       .catch(function () { updated.textContent = 'Could not refresh – will retry'; });
   }

@@ -17,10 +17,17 @@
     return box;
   }
 
+  function openOrder(c, id) {      // the whole card is a link to that order in My Orders (buttons inside keep their own job)
+    c.classList.add('hs-link'); c.tabIndex = 0; c.setAttribute('role', 'link'); c.setAttribute('aria-label', 'Open order #' + id);
+    function go() { window.location.href = '/orders#order-' + id; }
+    c.addEventListener('click', function (e) { if (!e.target.closest('button, a')) go(); });
+    c.addEventListener('keydown', function (e) { if ((e.key === 'Enter' || e.key === ' ') && e.target === c) { e.preventDefault(); go(); } });
+  }
+  var pulsed = {};      // pulse a Ready card only the first time it appears, not on every refresh
   function paintStatus(d) {
     statusEl.textContent = '';
     d.ready.forEach(function (o) {
-      var c = h('div', 'hs-card hs-ready');
+      var c = h('div', 'hs-card hs-ready' + (pulsed[o.id] ? '' : ' hs-pulse')); pulsed[o.id] = 1;
       c.appendChild(h('div', 'hs-bignum', '#' + o.id));
       c.appendChild(h('strong', null, '\u2713 Your order is ready to collect'));
       c.appendChild(drinks(o.items));
@@ -31,14 +38,14 @@
         fetch('/api/my-updates/seen', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ids: [o.id] }) })
           .then(load).catch(function () { b.disabled = false; });
       });
-      c.appendChild(b); statusEl.appendChild(c);
+      c.appendChild(b); openOrder(c, o.id); statusEl.appendChild(c);
     });
     d.pending.forEach(function (o) {
       var c = h('div', 'hs-card hs-making');
       c.appendChild(h('strong', null, 'Order #' + o.id + ' is being made'));
       c.appendChild(drinks(o.items));
       c.appendChild(h('div', 'muted', o.ahead === 0 ? 'You\u2019re next up!' : 'There ' + (o.ahead === 1 ? 'is 1 order' : 'are ' + o.ahead + ' orders') + ' ahead of yours.'));
-      statusEl.appendChild(c);
+      openOrder(c, o.id); statusEl.appendChild(c);
     });
   }
 
@@ -64,7 +71,7 @@
         })
         .catch(function () { b.disabled = false; b.textContent = 'Order again'; flash('Network error \u2013 please try again'); });
     });
-    c.appendChild(b); lastEl.appendChild(c);
+    c.appendChild(b); openOrder(c, d.last.id); lastEl.appendChild(c);
   }
 
   function load() {

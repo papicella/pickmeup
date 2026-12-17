@@ -20,7 +20,10 @@
     newBtn.disabled = data.favorites.length >= max;
     listEl.textContent = '';
     if (!data.favorites.length) {
-      listEl.appendChild(h('div', { class: 'card empty-msg', text: 'No favourites yet. Tap “New favourite” to save your usual order.' }));
+      var em = h('div', { class: 'card empty-msg' });
+      if (window.PregoIcons) em.appendChild(h('div', { class: 'empty-ico' }, [window.PregoIcons.make('')]));
+      em.appendChild(h('div', { text: 'No favourites yet. Tap “New favourite” to save your usual order.' }));
+      listEl.appendChild(em);
       return;
     }
     if (!data.favorites.some(function (x) { return x.usual; })) {

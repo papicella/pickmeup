@@ -75,8 +75,18 @@
     updated.textContent = 'Updated ' + data.now + ' · refreshes automatically';
     list.textContent = '';
     if (!data.orders.length) {
-      list.appendChild(h('div', 'card empty-msg', tab === 'new' ? 'All caught up – no pending orders.' : (data.q ? 'No completed orders match \u201c' + data.q + '\u201d.' : 'No completed orders yet.')));
+      var em = h('div', 'card empty-msg');
+      if (window.PregoIcons) em.appendChild(h('div', 'empty-ico')), em.firstChild.appendChild(window.PregoIcons.make(''));
+      em.appendChild(h('div', null, tab === 'new' ? 'All caught up – no pending orders.' : (data.q ? 'No completed orders match \u201c' + data.q + '\u201d.' : 'No completed orders yet.')));
+      list.appendChild(em);
       return;
+    }
+    if (tab === 'new') {      // what to make, added up across every pending order
+      var tot = {}, names = [];
+      data.orders.forEach(function (o) { o.items.forEach(function (it) { if (!(it.name in tot)) { tot[it.name] = 0; names.push(it.name); } tot[it.name] += it.qty; }); });
+      var tb = h('div', 'totals-bar'); tb.appendChild(h('strong', null, 'To make: '));
+      tb.appendChild(document.createTextNode(names.map(function (n) { return tot[n] + ' \u00d7 ' + n; }).join(', ')));
+      list.appendChild(tb);
     }
     var group = null;
     data.orders.forEach(function (o) {
@@ -116,6 +126,7 @@
 
     function setStatus(target, control) {
       control.disabled = true; busy++;
+      var was = control.textContent; if (control.classList.contains('btn-done-big')) control.textContent = 'Saving\u2026';
       fetch('/admin/api/orders/' + o.id + '/status', {
         method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ status: target })
@@ -124,7 +135,7 @@
         card.classList.toggle('is-done', target === 'done'); card.classList.toggle('is-pending', target !== 'done');
         if (target === 'done') undoBar(o.id); else flash('Order #' + o.id + ' moved back to Pending');
         setTimeout(function () { busy--; load(); }, 700);
-      }).catch(function () { busy--; control.disabled = false; if (control.type === 'checkbox') control.checked = !control.checked; flash('Could not update \u2013 try again'); });
+      }).catch(function () { busy--; control.disabled = false; control.textContent = was; if (control.type === 'checkbox') control.checked = !control.checked; flash('Could not update \u2013 try again'); });
     }
     if (!done) {      // pending: one big, easy-to-hit button
       var big = h('button', 'btn btn-done-big', '\u2713 Mark as done'); big.type = 'button';
