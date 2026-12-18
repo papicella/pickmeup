@@ -586,7 +586,10 @@ def login():
             session.permanent = True
             session["user_id"] = user["id"]
             session["pwv"] = user["pw_version"]
+            log_activity("login", user["username"])
             return redirect(url_for("home"))
+        # only a real account name is logged; whatever was typed for an unknown one could be anything
+        log_activity("login failed", user["username"] if user else "(unknown)")
         note_failure(db, who, anywho)
         flash("Invalid username or password.", "error")
     return render_template("login.html")
@@ -704,6 +707,7 @@ def register():
                     (form["username"], generate_password_hash(password, method="pbkdf2:sha256:600000"),
                      form["name"], mobile, is_admin))
                 db.commit()
+                log_activity("registered", form["username"])
                 flash("Registration successful. Please sign in.", "success")
                 return redirect(url_for("login"))
             except sqlite3.IntegrityError:      # someone took it in the last second
@@ -715,6 +719,8 @@ def register():
 
 @app.route("/logout", methods=["POST"])
 def logout():
+    if g.user:
+        log_activity("logout", g.user["username"])
     session.clear()
     return redirect(url_for("login"))
 
@@ -839,6 +845,13 @@ def describe_line(l):
 COMMENT_MAX = 300
 
 
+def log_activity(event, username, detail=""):
+    """One short line per real action (sign in, order, ...) saying WHO did it, so the logs show real use.
+    Nothing here touches the database or the request path beyond a print, and polling is never logged."""
+    who = "".join(ch for ch in str(username) if ch.isprintable())[:40]
+    print(f"[prego] activity: {event} user={who}" + (f" {detail}" if detail else ""), flush=True)
+
+
 def show_mobile(m):
     """Admin accounts have no mobile number; show "admin" instead of a blank."""
     return m if m and m.strip() else "admin"
@@ -849,6 +862,7 @@ def save_order(db, user_id, lines, comments=""):
     summary = "; ".join(describe_line(l) for l in lines)
     order_id = db.execute("INSERT INTO orders (user_id, items, comments) VALUES (?, ?, ?)",
                           (user_id, summary, comments)).lastrowid
+    log_activity("order placed", g.user["username"] if g.get("user") else f"id{user_id}", f"order=#{order_id}")
     for l in lines:
         item_id = db.execute(
             "INSERT INTO order_items (order_id, product_id, product_name, size_id, size_name,"
@@ -1979,6 +1993,8 @@ def api_set_order_status(order_id):
         n = db.execute("UPDATE orders SET status='new', completed_at=NULL, completed_by=NULL, customer_seen=0 "
                        "WHERE id=?", (order_id,)).rowcount
     db.commit()
+    if n:
+        log_activity("order marked " + ("done" if status == "done" else "pending"), g.user["username"], f"order=#{order_id}")
     if n and status == "done" and was and was["status"] == "new":    # tell the customer once, when it first becomes ready
         notify_customer_ready_async(order_id)
     return ({"ok": True}, 200) if n else ({"error": "Order not found."}, 404)
