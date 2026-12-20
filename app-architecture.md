@@ -866,7 +866,7 @@ would need re-testing.
 
 - **No CSRF tokens.** State-changing requests rely on `SameSite=Lax` cookies and, for the JSON APIs, a JSON
   content type. Adding a token is the main hardening item if the threat model widens.
-- **No automated test suite in the repository.** The app has been tested by hand and with throwaway scripts.
+- **Tests are unit-level only.** `tests/` (129 pytest tests) covers logic, auth, orders, admin and the database, but not the browser JavaScript or live push delivery. Run it after every change (see below).
 - **Single instance.** The app cannot scale out while it uses SQLite; one instance is plenty for a cafe.
 - **Polling cadence.** A phone with the app open sees changes within 15 to 20 seconds; instant delivery when
   locked depends on Web Push, which needs the app installed to the Home Screen.
@@ -884,3 +884,13 @@ would need re-testing.
 | A new setting switch | A key in the `settings` table, read in `get_ordering()`-style helpers, with an admin route and a toggle on the Settings page |
 | A schema change | Add the column in `init_db()` with a `PRAGMA table_info` check and `ALTER TABLE`, so existing databases upgrade themselves on start |
 | POS integration | After a successful `save_order()`, hand the order to a background thread (like `notify_admins_async`) that sends it to the POS and retries without ever blocking or losing the order |
+
+## Running the tests
+
+```bash
+pip install -r requirements-dev.txt   # once
+python -m pytest                      # about 2 seconds
+```
+
+The tests use a throwaway database (a temp `PREGO_DATA_DIR` is set before `app` is imported), so they never touch
+`data/prego.db`. Notifications and opening hours are stubbed. Run them after every code change and before deploying.

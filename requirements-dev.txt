@@ -1,0 +1,3 @@
+# Tools for developing and testing (not needed to run the app, and not installed in the container)
+-r requirements.txt
+pytest>=8

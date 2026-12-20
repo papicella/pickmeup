@@ -1,0 +1,84 @@
+"""The database set-up: safe to run repeatedly, upgrades older databases, keeps what orders need."""
+import sqlite3
+
+import app as appmod
+
+
+def test_init_db_can_run_again_without_harm(db):
+    before = db.execute("SELECT COUNT(*) FROM products").fetchone()[0]
+    appmod.init_db()
+    appmod.init_db()
+    assert db.execute("SELECT COUNT(*) FROM products").fetchone()[0] == before
+
+
+def test_expected_tables_and_columns_exist(db):
+    tables = {r[0] for r in db.execute("SELECT name FROM sqlite_master WHERE type='table'")}
+    for t in ("users", "orders", "order_items", "order_item_extras", "favorites", "suggestions", "settings",
+              "push_subscriptions", "login_failures", "products", "sizes", "product_sizes", "extras", "menu_migrations"):
+        assert t in tables
+    cols = {r[1] for r in db.execute("PRAGMA table_info(users)")}
+    assert {"alerts_enabled", "must_change_password", "pw_version", "reminder_on", "ready_push_on"} <= cols
+    ocols = {r[1] for r in db.execute("PRAGMA table_info(orders)")}
+    assert {"completed_at", "completed_by", "customer_seen", "comments"} <= ocols
+
+
+def test_an_older_database_is_upgraded_on_start(tmp_path, monkeypatch):
+    """A database made before newer columns existed gets them added, and keeps its rows."""
+    path = tmp_path / "old.db"
+    old = sqlite3.connect(path)
+    old.executescript("""
+        CREATE TABLE users (id INTEGER PRIMARY KEY AUTOINCREMENT, username TEXT NOT NULL UNIQUE COLLATE NOCASE,
+            password_hash TEXT NOT NULL, name TEXT NOT NULL, mobile TEXT NOT NULL, is_admin INTEGER NOT NULL DEFAULT 0,
+            created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP);
+        CREATE TABLE orders (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER NOT NULL, items TEXT NOT NULL DEFAULT '',
+            status TEXT NOT NULL DEFAULT 'new', created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP);
+        INSERT INTO users (username, password_hash, name, mobile) VALUES ('legacy', 'x', 'Legacy', '0412 345 678');
+        INSERT INTO orders (user_id, items, status) VALUES (1, '1 x Latte', 'done');
+    """)
+    old.commit()
+    old.close()
+    monkeypatch.setattr(appmod, "DB_PATH", str(path))
+    appmod.init_db()
+    new = sqlite3.connect(path)
+    cols = {r[1] for r in new.execute("PRAGMA table_info(users)")}
+    assert {"alerts_enabled", "pw_version", "must_change_password"} <= cols
+    assert new.execute("SELECT username FROM users").fetchone()[0] == "legacy"
+    assert new.execute("SELECT customer_seen FROM orders").fetchone()[0] == 1     # old completed orders are not re-announced
+    new.close()
+
+
+def test_order_keeps_names_even_if_the_menu_changes(customer, menu, db):
+    from conftest import place
+    c, _ = customer
+    oid = place(c, menu, "Latte").get_json()["order_id"]
+    db.execute("UPDATE products SET name='Renamed latte' WHERE name='Latte'")
+    db.commit()
+    try:
+        rows = c.get("/api/my-orders").get_json()["orders"]
+        assert rows[0]["id"] == oid and rows[0]["items"][0]["name"] == "Latte"
+    finally:
+        db.execute("UPDATE products SET name='Latte' WHERE name='Renamed latte'")
+        db.commit()
+
+
+def test_sql_uses_the_throwaway_database():
+    assert "prego-tests-" in appmod.DB_PATH
+
+
+def test_build_order_lines_defaults(customer, menu, db):
+    from conftest import drink
+    lines, err = appmod.build_order_lines(db, [drink(menu, "Latte")])
+    assert err is None and len(lines) == 1
+    l = lines[0]
+    assert l["p"]["name"] == "Latte" and l["qty"] == 1
+    assert l["sugar"]["is_default"] and l["flavour"]["is_default"]       # nothing chosen = the defaults
+    assert appmod.describe_line(l).startswith("1 x Latte (")
+
+
+def test_menu_json_matches_what_the_order_check_accepts(customer, menu, db):
+    """Every drink offered on the menu can actually be ordered with its default choices."""
+    from conftest import drink
+    for cat in menu["categories"]:
+        for p in cat["products"]:
+            lines, err = appmod.build_order_lines(db, [drink(menu, p["name"])])
+            assert err is None, f"{p['name']}: {err}"

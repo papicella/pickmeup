@@ -200,6 +200,10 @@ for the future, not read by the app yet), and the Melbourne time zone.
 A new shop also needs its own Google Cloud project (or a different `SERVICE`, `BUCKET` and secret names).
 The full plan, including what to change in `deploy.sh` for a second shop, is in `docs/new-shop-plan.md`.
 
+## Tests
+
+Run `pip install -r requirements-dev.txt` once, then `python -m pytest` after every code change. It uses a throwaway database and takes about 2 seconds.
+
 ## Notes
 
 - Database timestamps are UTC; everything shown to people is Melbourne time.

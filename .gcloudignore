@@ -13,3 +13,6 @@ deploy/deploy.sh
 deploy/backup-db.sh
 deploy/undeploy.sh
 notes.txt
+tests/
+pytest.ini
+requirements-dev.txt
