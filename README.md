@@ -202,7 +202,14 @@ The full plan, including what to change in `deploy.sh` for a second shop, is in 
 
 ## Tests
 
-Quickest: `./run-tests.sh` (runs the suite with the project's `.venv`). Run `.venv/bin/python -m pip install -r requirements-dev.txt` once (a plain `pip install` fails on Homebrew Python), then `.venv/bin/python -m pytest` after every code change. It uses a throwaway database and takes about 2 seconds.
+Run the tests after every code change. They use a throwaway database (never `data/prego.db`) and take about 2 seconds.
+
+```bash
+.venv/bin/python -m pip install -r requirements-dev.txt   # once (a plain pip install fails on Homebrew Python)
+./run-tests.sh                                            # or: .venv/bin/python -m pytest
+```
+
+Each test prints PASSED or FAILED, followed by an overall PASS/FAIL line.
 
 ## Notes
 
