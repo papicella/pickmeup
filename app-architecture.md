@@ -891,6 +891,7 @@ would need re-testing.
 # use the project's virtualenv (a global pip install fails on Homebrew Python)
 .venv/bin/python -m pip install -r requirements-dev.txt   # once
 .venv/bin/python -m pytest                                # about 2 seconds
+./run-tests.sh                                           # same thing, shorter
 ```
 
 The tests use a throwaway database (a temp `PREGO_DATA_DIR` is set before `app` is imported), so they never touch
