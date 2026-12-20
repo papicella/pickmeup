@@ -888,8 +888,9 @@ would need re-testing.
 ## Running the tests
 
 ```bash
-pip install -r requirements-dev.txt   # once
-python -m pytest                      # about 2 seconds
+# use the project's virtualenv (a global pip install fails on Homebrew Python)
+.venv/bin/python -m pip install -r requirements-dev.txt   # once
+.venv/bin/python -m pytest                                # about 2 seconds
 ```
 
 The tests use a throwaway database (a temp `PREGO_DATA_DIR` is set before `app` is imported), so they never touch

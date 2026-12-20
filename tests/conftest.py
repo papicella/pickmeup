@@ -108,3 +108,14 @@ def drink(menu, name="Latte", **over):
 
 def place(client, menu, name="Latte", comments="", **over):
     return client.post("/api/orders", json={"items": [drink(menu, name, **over)], "comments": comments})
+
+
+def pytest_terminal_summary(terminalreporter, exitstatus, config):
+    """Print one clear overall verdict after the per-test results."""
+    s = terminalreporter.stats
+    passed, failed = len(s.get("passed", [])), len(s.get("failed", [])) + len(s.get("error", []))
+    tr = terminalreporter
+    if failed or exitstatus not in (0,):
+        tr.write_sep("=", f"OVERALL: FAIL  ({failed} failed, {passed} passed) - do not deploy", red=True, bold=True)
+    else:
+        tr.write_sep("=", f"OVERALL: PASS  (all {passed} tests passed) - safe to deploy", green=True, bold=True)
