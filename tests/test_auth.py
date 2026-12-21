@@ -135,3 +135,12 @@ def test_account_delete_removes_the_user_but_keeps_past_orders(customer, menu, d
     assert c.post("/api/account/delete", json={"password": PASSWORD}).status_code == 200
     assert db.execute("SELECT 1 FROM users WHERE id=?", (uid,)).fetchone() is None
     assert db.execute("SELECT COUNT(*) FROM orders").fetchone()[0] == 1
+
+
+def test_register_page_shows_the_trust_message_up_front(anon):
+    html = anon.get("/register").get_data(as_text=True)
+    assert "Quick and private" in html
+    assert "No card, no email, no address" in html
+    assert "never sold or shared for advertising" in html
+    assert "/privacy" in html
+    assert html.index("Quick and private") < html.index('id="regForm"')   # above the form, not buried below it

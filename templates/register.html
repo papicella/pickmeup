@@ -3,6 +3,16 @@
 {% block body %}
 <div class="card auth">
   <h1>Register</h1>
+  <div class="trust-box" role="note">
+    <b>Quick and private</b>
+    <ul>
+      <li>Just 4 things: a username, password, your name and mobile</li>
+      <li>No card, no email, no address. You pay at the counter</li>
+      <li>Your details are never sold or shared for advertising</li>
+      <li>Delete your account any time in Settings</li>
+    </ul>
+    <a href="{{ url_for('privacy') }}">How we look after your details</a>
+  </div>
   <form method="post" id="regForm" novalidate>
     <label>Username
       <input id="regUser" name="username" value="{{ form.get('username','') }}" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="30" required>
@@ -19,7 +29,6 @@
       <span class="field-hint">Australian mobile number</span>
       <span id="mobileMsg" class="field-msg" aria-live="polite"></span>
     </label>
-    <p class="field-hint priv-note">We only keep your name, mobile number and orders &ndash; no payment details. You can delete your account any time in Settings. <a href="{{ url_for('privacy') }}">How we look after your details</a></p>
     <button class="btn" type="submit">Create account</button>
   </form>
   <p class="alt">Already registered? <a href="{{ url_for('login') }}">Sign in</a></p>
