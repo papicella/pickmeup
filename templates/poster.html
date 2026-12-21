@@ -35,14 +35,15 @@
 <div class="poster" id="poster">
   <div class="poster-head"><img src="{{ url_for('static', filename=shop.logo_file) }}" alt="{{ shop.full_name }}"></div>
   <div class="poster-body">
-    <h2>Scan to register</h2>
-    <p class="poster-sub">and order your coffee from your phone</p>
+    <h2>Scan to order</h2>
+    <p class="poster-sub">No app to download. Opens in your browser.</p>
     <div class="poster-qr" aria-label="QR code to register">{{ qr_svg|safe }}</div>
-    <ol class="poster-steps">
-      <li><strong>Scan</strong> the code with your phone camera and register.</li>
-      <li><strong>Sign in</strong> and start your order.</li>
-      <li><strong>Save it to your phone:</strong> iPhone &ndash; Share, then Add to Home Screen. Android &ndash; menu, then Add to Home screen.</li>
-    </ol>
+    <p class="poster-how">Register once (30 seconds), then order any time.</p>
+    <ul class="poster-trust">
+      <li>Only your name and mobile number</li>
+      <li>No card details. You pay at the counter</li>
+      <li>Never sold or shared. Delete any time</li>
+    </ul>
   </div>
   <div class="poster-foot">
     <div class="poster-url">{{ shown_url }}</div>

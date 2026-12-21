@@ -319,9 +319,6 @@ body.has-cart .content{padding-bottom:90px}
 .poster-sub{margin:1.2cqw 0 3.2cqw;font-size:4.3cqw;color:#8b5e3c;font-weight:600}
 .poster-qr{width:54cqw;background:#fff;padding:2.4cqw;border-radius:3cqw;border:.6cqw solid #3b2a20;box-shadow:0 1cqw 3cqw rgba(0,0,0,.12)}
 .poster-qr svg{display:block;width:100%;height:auto}
-.poster-steps{margin:3.6cqw 0 0;padding:0;list-style:none;counter-reset:s;text-align:left;font-size:3.35cqw;line-height:1.3;width:100%}
-.poster-steps li{counter-increment:s;position:relative;padding-left:7.2cqw;margin-bottom:1.8cqw}
-.poster-steps li::before{content:counter(s);position:absolute;left:0;top:-.1cqw;width:5.2cqw;height:5.2cqw;border-radius:50%;background:#3b2a20;color:#f2b84b;font-weight:800;font-size:3.1cqw;display:flex;align-items:center;justify-content:center}
 .poster-foot{background:#3b2a20;color:#e9ddcc;text-align:center;padding:2.4cqw 4cqw;font-size:2.7cqw;line-height:1.5}
 .poster-url{color:#f2b84b;font-weight:700;font-size:2.9cqw;word-break:break-all}
 @media print{
@@ -663,3 +660,9 @@ html.text-large .ts-sample.ts-lg{zoom:1}
 .trust-box li{position:relative;padding:3px 0 3px 22px}
 .trust-box li::before{content:"\2713";position:absolute;left:0;color:#2f6b3a;font-weight:800}
 .trust-box a{color:#2f6b3a;font-weight:600;font-size:13px}
+
+/* Poster: reassurance (no app, no card) */
+.poster-how{margin:2.6cqw 0 0;font-size:3.5cqw;font-weight:700;color:#3b2a20}
+.poster-trust{list-style:none;margin:2.6cqw 0 0;padding:2.2cqw 3.4cqw;width:100%;background:#eaf3ea;border:.35cqw solid #b9d8bd;border-radius:2.4cqw;text-align:left;font-size:3cqw;line-height:1.25}
+.poster-trust li{position:relative;padding:.7cqw 0 .7cqw 5.2cqw;color:#24512d;font-weight:600}
+.poster-trust li::before{content:"\2713";position:absolute;left:0;top:.5cqw;font-weight:800;color:#2f6b3a}

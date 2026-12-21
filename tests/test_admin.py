@@ -175,3 +175,12 @@ def test_pause_message_is_trimmed_and_limited(admin):
     boss, _ = admin
     r = boss.post("/admin/api/ordering", json={"paused": True, "message": "  " + "x" * 500})
     assert len(r.get_json()["message"]) <= appmod.PAUSE_MSG_MAX
+
+
+def test_poster_reassures_customers_there_is_no_app_and_no_card(admin):
+    page = admin[0].get("/poster").get_data(as_text=True)
+    html = page[page.index('id="poster"'):page.index('id="printPageStyle"')]   # just the printed poster, not the admin page around it
+    assert "No app to download" in html
+    assert "No card details" in html
+    assert "Delete any time" in html
+    assert "Home Screen" not in html             # the old 'save it to your phone' step sounded like installing an app
