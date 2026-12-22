@@ -12,7 +12,7 @@ Order your coffee from your phone, skip the queue, and pay when you pick up.
 
 Scan the **QR code** on the poster at the shop with your phone camera. It opens the Prego Cafe Order Page in your browser. There is nothing to download.
 
-![Sign in](manual-images/01-sign-in.png)
+<img src="manual-images/01-sign-in.png" alt="Sign in" width="390">
 
 ### 1.2 Sign up (first time only)
 
@@ -22,11 +22,11 @@ Scan the **QR code** on the poster at the shop with your phone camera. It opens 
 
 Your mobile number is your username. The cafe only uses it to contact you about your order.
 
-![Register](manual-images/02-register.png)
+<img src="manual-images/02-register.png" alt="Register" width="390">
 
 When it works, you see a confirmation and can go straight to the Home page.
 
-![Registered](manual-images/03-register-done.png)
+<img src="manual-images/03-register-done.png" alt="Registered" width="390">
 
 ### 1.3 Sign in (next time)
 
@@ -43,7 +43,7 @@ Home is your starting point. It shows:
 - A short **first-order guide** the first time you visit.
 - Two small badges at the top of the card: **Get directions** opens the cafe in Maps, and **Customer guide** opens this guide.
 
-![Home, first visit](manual-images/04-home-first-visit.png)
+<img src="manual-images/04-home-first-visit.png" alt="Home, first visit" width="390">
 
 > **Do this next:** add the app to your Home screen using the **+** icon in the top bar (section 1.5). It is needed for notifications.
 
@@ -55,7 +55,7 @@ Home is your starting point. It shows:
 
 Look at the **top bar**, on the right, just left of your name. There is a small **phone with a + sign** icon. That is the **Add to Home Screen** button.
 
-![The Add to Home Screen button in the top bar](manual-images/35-install-icon-header.png)
+<img src="manual-images/35-install-icon-header.png" alt="The Add to Home Screen button in the top bar" width="390">
 
 Tap it. A panel opens with the steps for your phone.
 
@@ -66,7 +66,7 @@ Tap it. A panel opens with the steps for your phone.
 3. Scroll down and tap **Add to Home Screen**.
 4. Tap **Add**.
 
-![The panel on iPhone](manual-images/33-add-to-home-iphone.png)
+<img src="manual-images/33-add-to-home-iphone.png" alt="The panel on iPhone" width="390">
 
 #### Android phone (open the site in Chrome)
 
@@ -74,7 +74,7 @@ Tap it. A panel opens with the steps for your phone.
 2. If you see a button **Add to Home screen now**, tap it, then tap **Install**. Done.
 3. Otherwise tap the Chrome **menu** (three dots, top right), then **Add to Home screen** (or **Install app**), then **Add**.
 
-![The panel on Android](manual-images/34-add-to-home-android.png)
+<img src="manual-images/34-add-to-home-android.png" alt="The panel on Android" width="390">
 
 #### Afterwards
 
@@ -92,13 +92,13 @@ Tap **Start an order** (or **Menu** in the top-left menu). Drinks are grouped by
 
 Once you have ordered before, a **Your recent drinks** row appears above the menu with the last few drinks you had. Tap one to jump straight to it.
 
-![Your recent drinks](manual-images/36-recent-drinks.png)
+<img src="manual-images/36-recent-drinks.png" alt="Your recent drinks" width="390">
 
-![Place an order](manual-images/06-place-order.png)
+<img src="manual-images/06-place-order.png" alt="Place an order" width="390">
 
 The menu in the top-left corner takes you to every page.
 
-![Open the menu from the top left](manual-images/05-menu.png)
+<img src="manual-images/05-menu.png" alt="Open the menu from the top left" width="390">
 
 ### 2.2 Build your drink
 
@@ -110,7 +110,7 @@ Tap a drink to open it, then choose:
 
 Tap **Add to order**. You can add as many drinks as you like.
 
-![Build a drink](manual-images/07-build-drink.png)
+<img src="manual-images/07-build-drink.png" alt="Build a drink" width="390">
 
 The bar at the bottom shows what is in your order. Tap it to review.
 
@@ -121,11 +121,11 @@ The bar at the bottom shows what is in your order. Tap it to review.
 3. Optional: tap **★ Save these drinks as a favourite** to keep them for next time (see section 3).
 4. Tap **Place order**.
 
-![Review order](manual-images/09-review-order.png)
+<img src="manual-images/09-review-order.png" alt="Review order" width="390">
 
 You see **Order sent!** and the cafe is alerted straight away.
 
-![Order sent](manual-images/10-order-sent.png)
+<img src="manual-images/10-order-sent.png" alt="Order sent" width="390">
 
 > Payment is **at pick up only**. There is nothing to pay in the app.
 
@@ -133,17 +133,17 @@ You see **Order sent!** and the cafe is alerted straight away.
 
 Back on Home, a card shows the status of your latest order, such as waiting or ready, with the drinks and their icons. Tap the card to open that order in My Orders.
 
-![Order status on Home](manual-images/11-home-order-status.png)
+<img src="manual-images/11-home-order-status.png" alt="Order status on Home" width="390">
 
 When the barista marks it done, the card changes to **ready** and shows your **order number in big type**, so you can tell the barista or find your drink quickly. If you turned on alerts (section 5) you also get a notification.
 
-![Order ready](manual-images/13-home-order-ready.png)
+<img src="manual-images/13-home-order-ready.png" alt="Order ready" width="390">
 
 ### 2.5 My Orders
 
 Open **My Orders** from the menu to see everything you have ordered, with the newest first. Finished orders have a **Re-order** button to send the same drinks again.
 
-![My orders](manual-images/12-my-orders.png)
+<img src="manual-images/12-my-orders.png" alt="My orders" width="390">
 
 ### 2.6 If you lose signal
 
@@ -153,7 +153,7 @@ If your phone drops offline, a red bar appears at the top saying **No connection
 
 Outside opening hours the app tells you when the shop next opens, for example *"We're closed right now. We open today at 4:30 am."* You cannot place an order until then. If staff have paused ordering, you see a banner saying so.
 
-![Ordering paused](manual-images/31-paused-banner.png)
+<img src="manual-images/31-paused-banner.png" alt="Ordering paused" width="390">
 
 ---
 
@@ -176,11 +176,11 @@ Your **usual** is the one drink you order most. It gets its own button on the Ho
 
 Until you pick one, a yellow tip at the top of the page reminds you.
 
-![Favourites](manual-images/14-favourites.png)
+<img src="manual-images/14-favourites.png" alt="Favourites" width="390">
 
 Your usual then appears on the Home page as **Order my usual**, with the drinks listed underneath so you can see exactly what one tap will order.
 
-![Your usual on Home](manual-images/15-home-usual.png)
+<img src="manual-images/15-home-usual.png" alt="Your usual on Home" width="390">
 
 ---
 
@@ -188,7 +188,7 @@ Your usual then appears on the Home page as **Order my usual**, with the drinks 
 
 Want something added to the menu, or have feedback? Open **Suggestions** from the menu, type your idea and send it. The cafe reads every one.
 
-![Suggestions](manual-images/19-suggestions.png)
+<img src="manual-images/19-suggestions.png" alt="Suggestions" width="390">
 
 ---
 
@@ -199,7 +199,7 @@ Turn alerts on to get a notification on your phone when your order is ready.
 1. Open **Alerts** from the menu.
 2. Tap **Turn on alerts** and allow notifications when your phone asks.
 
-![Alerts for customers](manual-images/16-alerts-customer.png)
+<img src="manual-images/16-alerts-customer.png" alt="Alerts for customers" width="390">
 
 > On iPhone, alerts only work after you have added the app to your Home Screen (see section 1.5).
 
@@ -209,19 +209,19 @@ Turn alerts on to get a notification on your phone when your order is ready.
 
 Open **Settings** from the menu (gear icon).
 
-![Customer settings](manual-images/17-settings-customer.png)
+<img src="manual-images/17-settings-customer.png" alt="Customer settings" width="390">
 
 ### 6.1 Text size
 
 Choose **Larger text** to make everything bigger and easier to read. It is remembered on that device only.
 
-![Larger text](manual-images/18-larger-text.png)
+<img src="manual-images/18-larger-text.png" alt="Larger text" width="390">
 
 ### 6.2 Change password
 
 Open **Change password** from the menu, enter your current password, then the new one twice.
 
-![Change password](manual-images/20-change-password.png)
+<img src="manual-images/20-change-password.png" alt="Change password" width="390">
 
 ### 6.3 Delete my account
 
@@ -231,7 +231,7 @@ At the bottom of Settings you can **Delete my account**. This removes your sign-
 
 The **Privacy** page explains what is stored and why. Open it from the footer.
 
-![Privacy](manual-images/32-privacy.png)
+<img src="manual-images/32-privacy.png" alt="Privacy" width="390">
 
 ---
 
