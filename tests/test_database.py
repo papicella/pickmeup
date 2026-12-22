@@ -112,3 +112,14 @@ def test_deploy_script_checks_the_database_before_and_after():
     assert os.access(check, os.X_OK)
     assert subprocess.run(["bash", "-n", check]).returncode == 0
     assert subprocess.run(["bash", check, "nonsense"], capture_output=True).returncode == 2   # refuses unknown modes
+
+
+def test_deploy_script_can_pass_the_plan_and_the_readme_explains_it():
+    import os
+    import subprocess
+    root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    deploy = open(os.path.join(root, "deploy", "deploy.sh"), encoding="utf-8").read()
+    assert 'ENV_VARS="${ENV_VARS},PLAN=${PLAN}"' in deploy and '--set-env-vars "$ENV_VARS"' in deploy
+    assert subprocess.run(["bash", "-n", os.path.join(root, "deploy", "deploy.sh")]).returncode == 0
+    readme = open(os.path.join(root, "README.md"), encoding="utf-8").read()
+    assert "Plans: Starter and Plus" in readme and '"plan": "plus"' in readme and "PLAN=plus deploy/deploy.sh" in readme

@@ -129,11 +129,13 @@ echo "==> Building and deploying (this takes a few minutes)"
 # while (Cloud Run decides this - up to ~15 minutes, it cannot be set). Never more than ONE
 # instance, because SQLite has a single writer. CPU stays allocated while the instance is up so
 # every order is copied to Cloud Storage straight away, and --cpu-boost speeds up the start.
+ENV_VARS="COOKIE_SECURE=1,REPLICA_URL=gcs://${BUCKET}/prego,SHOP=${SHOP}"
+[ -z "${PLAN:-}" ] || ENV_VARS="${ENV_VARS},PLAN=${PLAN}"      # optional one-off override of the shop file's plan (see README, "Plans")
 g run deploy "$SERVICE" --source . --region "$REGION" \
   --service-account "$SA_EMAIL" --allow-unauthenticated \
   --min-instances 0 --max-instances 1 --no-cpu-throttling --cpu-boost \
   --cpu 1 --memory 512Mi --timeout 300 \
-  --set-env-vars "COOKIE_SECURE=1,REPLICA_URL=gcs://${BUCKET}/prego,SHOP=${SHOP}" \
+  --set-env-vars "$ENV_VARS" \
   --set-secrets "SECRET_KEY=${KEY_SECRET}:latest,ADMIN_PASSWORD=${ADMIN_SECRET}:latest,REMINDER_TOKEN=${REMINDER_SECRET}:latest" \
   --quiet
 

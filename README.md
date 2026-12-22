@@ -147,6 +147,37 @@ backup exists (`deploy/container-start.sh`).
 
 `deploy/undeploy.sh` removes the service (it has a safety lock).
 
+### Plans: Starter and Plus
+
+Every shop is on a **plan**. It decides which paid features the shop has. There are two:
+
+| Plan (file value) | Shown to admins as | What it includes |
+|---|---|---|
+| `standard` (the default) | **Starter plan** | Everything except menu prices. The Menu & Prices tab is there, the price boxes and the on/off switch are greyed out with "Available on Plus. Contact us to upgrade.", and the server refuses to save or show prices. Editing the milk, flavour and extra lists still works. |
+| `plus` | **Plus plan** | Menu prices: set a price for every drink size, milk, flavour and extra, then switch them on. |
+
+Admins see the plan as a small badge under "Get directions" on the Home page (customers never see it).
+
+**To put a shop on Plus (the normal way):**
+
+1. Open `shops/<shop>.json` and add one line, for example next to `description`:
+   `"plan": "plus",`  (use `"standard"` to go back; leave the line out and the shop is Starter).
+2. Commit and push, then deploy as usual: `deploy/deploy.sh`.
+3. Sign in as an admin and check the Home page badge says **Plus plan** and the price boxes on Menu & Prices are no
+   longer greyed out.
+
+Turning Plus on does **not** turn prices on. Prices stay hidden from customers and staff until the shop has set every
+price and switched them on in Menu & Prices (the switch stays locked until nothing is missing).
+
+**One-off override.** `PLAN=plus deploy/deploy.sh` sets the plan for that deploy without editing the file. It is not
+remembered: the next deploy without `PLAN=...` goes back to the shop file. For a permanent change edit the file.
+To try Plus on your own computer: `PLAN=plus ./scripts/start.sh` (this never touches the live site).
+
+**Going back to Starter** hides prices at once everywhere (menu, orders, favourites). The prices and the on/off
+choice are kept, so putting the shop back on Plus shows prices again straight away if the switch was on. Turn the
+switch off in Menu & Prices first if that is not what you want. A plan that is not `standard` or `plus` stops the
+app from starting, with a clear message, so a typo cannot silently change what a shop gets.
+
 ### Morning reminders (one-off setup after a deploy)
 
 Reminders are sent by a Google Cloud Scheduler job that calls a protected address on the app each morning
@@ -190,6 +221,9 @@ Everything that is specific to one shop and is not code lives in a settings file
 Choose the shop with the `SHOP` setting: `SHOP=<shop> deploy/deploy.sh` (default `pregocafe`). The app checks the
 settings file when it starts and refuses to run, with a clear message, if it is missing or incomplete. The start-up
 line shows which shop it is running (`[prego] shop: ...`).
+
+Optional: `plan` (`"standard"` or `"plus"`, default `"standard"`) decides which paid features the shop has. See
+"Plans: Starter and Plus" under Deploy.
 
 Optional: `hours` (`open` and `close` such as `"04:30"` and `"16:30"`, Melbourne time, same day; optional `days`)
 stops customers ordering outside those hours. Leave it out and the shop is always open.
