@@ -97,3 +97,18 @@ def test_every_python_module_the_app_imports_is_copied_into_the_container():
         if line.startswith("COPY ") and ".py" in line:
             copied |= {w[:-3] for w in line.split()[1:-1] if w.endswith(".py")}
     assert local <= copied, f"not copied by the Dockerfile: {sorted(local - copied)}"
+
+
+def test_deploy_script_checks_the_database_before_and_after():
+    """deploy.sh must note the live counts before the build and verify them after it, and the check script must be valid."""
+    import os
+    import subprocess
+    root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    deploy = open(os.path.join(root, "deploy", "deploy.sh"), encoding="utf-8").read()
+    assert deploy.index("check-db.sh before") < deploy.index("g run deploy")
+    assert deploy.index('g run deploy') < deploy.index("check-db.sh after")
+    assert deploy.index("deploy/backup-db.sh") < deploy.index("check-db.sh before")        # backup first, then note the counts
+    check = os.path.join(root, "deploy", "check-db.sh")
+    assert os.access(check, os.X_OK)
+    assert subprocess.run(["bash", "-n", check]).returncode == 0
+    assert subprocess.run(["bash", check, "nonsense"], capture_output=True).returncode == 2   # refuses unknown modes

@@ -137,6 +137,14 @@ each time the app restarts, and hundreds of them made the backup slow; the scrip
 the rest (it refuses to delete unless a backup exists, never touches the newest 3, and a failure there does not stop
 the deploy). Run `deploy/trim-generations.sh` by itself for a dry run that shows what it would remove.
 
+Two more checks wrap the deploy (`deploy/check-db.sh`, read-only). **Before** the build it notes how many users and
+orders the live site holds (from the app's last start-up log line) and which revision is serving. **After** the
+deploy it wakes the new revision, waits for it to report what it loaded, and compares: it **fails** if orders went
+down, if every user vanished, if the new version never reports in, or if the sign-in page is not 200, and it then prints
+the exact command to roll back to the previous revision plus where the backup is. A smaller user count is only a
+warning (customers can delete their own accounts). The app itself also refuses to start with an empty database when a
+backup exists (`deploy/container-start.sh`).
+
 `deploy/undeploy.sh` removes the service (it has a safety lock).
 
 ### Morning reminders (one-off setup after a deploy)

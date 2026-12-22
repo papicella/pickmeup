@@ -119,6 +119,10 @@ else
   echo "    first deploy - no live database yet, nothing to back up"
 fi
 
+echo "==> Noting what the live database holds now (checked again after the deploy)"
+export CHECK_DB_STATE="$(mktemp)"
+PROJECT_ID="$PROJECT_ID" REGION="$REGION" SERVICE="$SERVICE" deploy/check-db.sh before || echo "    (could not read the current counts - the deploy goes on)"
+
 echo "==> Building and deploying (this takes a few minutes)"
 # Scales to zero: no instance (and no compute charge) while nobody is using the site; Cloud Run
 # starts one on the next visit (a few seconds) and shuts it down after it has been idle for a
@@ -152,3 +156,9 @@ echo "   $ADMIN_COMMAND"
 echo " Scaling: runs ONE instance only while the site is in use, scales to zero when idle."
 echo "          (the first visit after a quiet spell takes a few seconds longer to load)"
 echo " Logs: gcloud run services logs read $SERVICE --region $REGION --project $PROJECT_ID"
+
+# Last step: prove the new version loaded the live database (and not an empty one). If this fails the script exits with an
+# error and prints how to roll back; the backup taken at the start is untouched.
+echo
+echo "==> Checking the database after the deploy"
+PROJECT_ID="$PROJECT_ID" REGION="$REGION" SERVICE="$SERVICE" BUCKET="$BUCKET" deploy/check-db.sh after

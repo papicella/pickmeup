@@ -89,7 +89,7 @@ Python dependencies (`requirements.txt`): `Flask`, `gunicorn`, `tzdata`, `segno`
 ├── deploy/
 │   ├── deploy.sh          One-command deploy to Cloud Run (also backs up first)
 │   ├── container-start.sh Container entry point: restore DB, then run the app under Litestream
-│   ├── backup-db.sh, trim-generations.sh, reminder-job.sh, undeploy.sh
+│   ├── backup-db.sh, trim-generations.sh, check-db.sh, reminder-job.sh, undeploy.sh
 ├── scripts/               Local helpers: start.sh / stop.sh, create-admin.sh, make_admin.sh, backup-db.sh, ...
 ├── docs/                  User guides (customers, staff) and screenshots
 └── data/                  Local database, secret key, pid and log (git-ignored)
@@ -616,10 +616,12 @@ flowchart TD
     EX -- yes --> BK["backup-db.sh: copy the live database from the bucket<br/>(a failed backup STOPS the deploy)"]
     BK --> TR["trim-generations.sh: tidy old Litestream copies (never blocks a deploy)"]
     EX -- no --> FD["first deploy: nothing to back up"]
-    TR --> RUN
-    FD --> RUN["gcloud run deploy --source .<br/>(Cloud Build builds the Dockerfile)"]
+    TR --> CB["check-db.sh before: note live users/orders and the serving revision"]
+    FD --> RUN
+    CB --> RUN["gcloud run deploy --source .<br/>(Cloud Build builds the Dockerfile)"]
     RUN --> NEW["new revision starts, restores the DB from the bucket, init_db() migrates it"]
     NEW --> OUT["prints the URL and how to read the admin password"]
+    OUT --> CA["check-db.sh after: new revision must report the same or more orders, sign-in page 200<br/>(fails with a rollback command if not)"]
 ```
 
 ---
