@@ -24,7 +24,7 @@
   </div>
   {% if usual %}
   <div class="welcome-actions usual-row">
-    <button class="btn needs-ordering" id="orderUsual" type="button" data-id="{{ usual['id'] }}" data-name="{{ usual['name'] }}"><span class="u-main">&#9733; Order my usual: {{ usual['name'] }}</span>{% if usual_text %}<span class="u-sub">{{ usual_text }}</span>{% endif %}</button>
+    <button class="btn needs-ordering" id="orderUsual" type="button" data-id="{{ usual['id'] }}" data-name="{{ usual['name'] }}"><span class="u-main">&#9733; Order my usual: {{ usual['name'] }}</span>{% if usual_text %}<span class="u-sub">{{ usual_text }}{% if usual_total %}<span class="u-total">Total {{ usual_total }}</span>{% endif %}</span>{% endif %}</button>
   </div>
   {% endif %}
   {% if shop.welcome.note %}<p class="welcome-note">{{ shop.welcome.note }}</p>{% endif %}

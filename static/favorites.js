@@ -40,9 +40,11 @@
           var txt = h('div', { class: 'oi-txt' }, [h('strong', { text: it.qty + ' × ' + it.name })]);
           if (it.options.length) txt.appendChild(h('div', { class: 'opts', text: it.options.join(' · ') }));
           li.appendChild(txt);
+          if (it.price) li.appendChild(h('div', { class: 'oi-price', text: it.price }));      // only present when the shop shows prices
           ul.appendChild(li);
         });
         c.appendChild(ul);
+        if (f.total) c.appendChild(h('div', { class: 'order-total', text: 'Total ' + f.total + ' \u00b7 pay at pick up' }));
       } else {
         c.appendChild(h('p', { class: 'fav-warn', text: 'A drink in this favourite is no longer on the menu. Delete it and make a new one.' }));
       }
@@ -51,7 +53,7 @@
         var go = h('button', { type: 'button', class: 'btn needs-ordering', text: 'Order now' });
         go.addEventListener('click', function () {
           if (Prego.blocked) { Prego.say(Prego.message); return; }
-          if (!window.confirm('Order “' + f.name + '” now?')) return;
+          if (!window.confirm('Order “' + f.name + '” now?' + (f.total ? '\n\nTotal ' + f.total + ' (pay at pick up)' : ''))) return;
           go.disabled = true; go.textContent = 'Sending…';
           api('POST', '/api/favorites/' + f.id + '/order').then(function (res) {
             go.disabled = false; go.textContent = 'Order now';
@@ -95,9 +97,12 @@
     if (!draft.length) { draftEl.appendChild(h('div', { class: 'muted', text: 'Nothing added yet – pick a drink below.' })); return; }
     draft.forEach(function (l, i) {
       draftEl.appendChild(h('div', { class: 'line' }, [
-        h('div', { class: 'line-txt oi-row' }, [window.PregoIcons ? window.PregoIcons.make(l.name, true) : null, h('div', { class: 'oi-txt' }, [h('strong', { text: l.qty + ' × ' + l.name }), h('div', { class: 'muted', text: B.describe(l) })])]),
+        h('div', { class: 'line-txt oi-row' }, [window.PregoIcons ? window.PregoIcons.make(l.name, true) : null, h('div', { class: 'oi-txt' }, [h('strong', { text: l.qty + ' × ' + l.name }), h('div', { class: 'muted', text: B.describe(l) })]),
+          typeof l.cents === 'number' ? h('div', { class: 'oi-price', text: B.fmt(l.cents) }) : null]),
         h('button', { type: 'button', class: 'btn btn-small btn-ghost', text: 'Remove', onclick: function () { draft.splice(i, 1); renderDraft(); } })]));
     });
+    var sum = 0, all = draft.every(function (l) { if (typeof l.cents !== 'number') return false; sum += l.cents; return true; });
+    if (all) draftEl.appendChild(h('div', { class: 'order-total', text: 'Total ' + B.fmt(sum) }));
   }
   function openSheet() {
     draft = []; nameIn.value = ''; renderDraft(); sheet.hidden = false; saveBtn.disabled = false;

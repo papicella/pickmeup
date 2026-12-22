@@ -414,3 +414,61 @@ def test_a_single_size_drink_is_listed_by_its_name_alone(admin, monkeypatch):
     gaps = admin[0].get("/admin/api/prices").get_json()["missing"]
     assert "Macchiato" in gaps and "Macchiato (Regular)" not in gaps
     assert "Latte (Small)" in gaps                              # drinks with sizes keep the size
+
+
+# ---------- favourites and "my usual" ----------
+def make_favourite(client, name="Morning coffee", usual=False):
+    m = client.get("/api/menu").get_json()
+    latte = next(p for c in m["categories"] for p in c["products"] if p["name"] == "Latte")
+    shot = next(e for e in latte["extras"] if e["name"] == "Extra shot")
+    size = next(s for s in latte["sizes"] if s["is_default"])
+    line = {"product_id": latte["id"], "size_id": size["id"], "quantity": 2, "milk_type_id": pick(m, "milk_types", "Oat milk")["id"],
+            "flavour_id": pick(m, "flavours", "Vanilla")["id"], "extra_ids": [shot["id"]]}
+    r = client.post("/api/favorites", json={"name": name, "items": [line]})
+    assert r.status_code == 201
+    if usual:
+        client.post("/api/favorites/%d/usual" % r.get_json()["id"])
+    return r.get_json()["id"]
+
+
+def test_saved_favourites_show_a_price_only_when_prices_are_on(admin, customer, monkeypatch):
+    go_plus(monkeypatch)
+    boss, _ = admin
+    sam, _ = customer
+    make_favourite(sam)
+    off = sam.get("/api/favorites").get_json()["favorites"][0]
+    assert "total" not in off and all("price" not in i for i in off["items"])           # prices off: none
+    fill_all(boss)
+    boss.post("/admin/api/prices/enabled", json={"enabled": True})
+    on = sam.get("/api/favorites").get_json()["favorites"][0]                           # saved BEFORE prices were on
+    assert on["total"] == "$13.80" and on["items"][0]["price"] == "$13.80"              # (450+80+60+100) x 2
+    boss.post("/admin/api/prices/enabled", json={"enabled": False})
+    assert "total" not in sam.get("/api/favorites").get_json()["favorites"][0]
+
+
+def test_a_favourite_with_an_unpriced_part_shows_no_total(admin, customer, monkeypatch):
+    go_plus(monkeypatch)
+    boss, _ = admin
+    sam, _ = customer
+    make_favourite(sam)
+    fill_all(boss)
+    boss.post("/admin/api/prices/enabled", json={"enabled": True})
+    fav = sam.get("/api/favorites").get_json()["favorites"][0]
+    shot = next(e for e in boss.get("/admin/api/prices").get_json()["extras"] if e["name"] == "Extra shot")
+    boss.post("/admin/api/options/extras/%d" % shot["id"], json={"active": False})   # the favourite's extra is removed
+    gone = sam.get("/api/favorites").get_json()["favorites"][0]
+    assert gone["available"] is False and "total" not in gone and fav["total"] == "$13.80"
+
+
+def test_the_usual_button_and_favourite_orders_carry_the_total(admin, customer, monkeypatch):
+    go_plus(monkeypatch)
+    boss, _ = admin
+    sam, _ = customer
+    fid = make_favourite(sam, usual=True)
+    assert "Total" not in sam.get("/home").get_data(as_text=True).split("u-sub")[1].split("</button>")[0]
+    assert "total" not in sam.post("/api/favorites/%d/order" % fid).get_json()
+    fill_all(boss)
+    boss.post("/admin/api/prices/enabled", json={"enabled": True})
+    html = sam.get("/home").get_data(as_text=True)
+    assert "Total $13.80" in html.split("u-sub")[1].split("</button>")[0]
+    assert sam.post("/api/favorites/%d/order" % fid).get_json()["total"] == "$13.80"

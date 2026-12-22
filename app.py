@@ -759,9 +759,12 @@ def index():
 def home():
     db = get_db()
     usual = db.execute("SELECT id, name, items_json FROM favorites WHERE user_id=? AND is_usual=1", (g.user["id"],)).fetchone()
-    usual_text = ""
+    usual_text = usual_total = ""
     if usual:       # what is in the usual, shown under the button so people see what one tap will order
         lines, err = build_order_lines(db, json.loads(usual["items_json"]))
+        if lines and not err and prices.prices_visible(db, SHOP_SETTINGS):
+            _cents, total = priced_lines(db, lines)
+            usual_total = prices.cents_text(total) if total is not None else ""
         if lines and not err:
             usual_text = "; ".join((f"{l['qty']} \u00d7 " if l["qty"] > 1 else "") + " \u00b7 ".join([l["p"]["name"]] + line_options(l))
                                    for l in lines)
@@ -769,7 +772,7 @@ def home():
     first_order = (not g.user["is_admin"]
                    and db.execute("SELECT 1 FROM orders WHERE user_id=? LIMIT 1", (g.user["id"],)).fetchone() is None)
     msg = db.execute("SELECT value FROM settings WHERE key='shop_message'").fetchone()
-    return render_template("home.html", active="home", usual=usual, usual_text=usual_text, first_order=first_order,
+    return render_template("home.html", active="home", usual=usual, usual_text=usual_text, usual_total=usual_total, first_order=first_order,
                            hours_line=hours_note(), shop_message=(msg["value"] if msg else ""))
 
 
@@ -998,13 +1001,20 @@ def favorites_old_address():
 @login_required
 def api_favorites_list():
     db = get_db()
+    show_prices = prices.prices_visible(db, SHOP_SETTINGS)
     out = []
     for f in db.execute("SELECT * FROM favorites WHERE user_id=? ORDER BY is_usual DESC, name COLLATE NOCASE",
                         (g.user["id"],)):
         lines, err = build_order_lines(db, json.loads(f["items_json"]))
-        out.append({"id": f["id"], "name": f["name"], "usual": bool(f["is_usual"]), "available": err is None,
-                    "items": [{"qty": l["qty"], "name": l["p"]["name"], "options": line_options(l)}
-                              for l in lines] if lines else []})
+        item = {"id": f["id"], "name": f["name"], "usual": bool(f["is_usual"]), "available": err is None,
+                "items": [{"qty": l["qty"], "name": l["p"]["name"], "options": line_options(l)}
+                          for l in lines] if lines else []}
+        if show_prices and lines and err is None:       # priced on today's list; absent entirely while prices are off
+            cents, total = priced_lines(db, lines)
+            for row, c in zip(item["items"], cents):
+                row["price"] = None if c is None else prices.cents_text(c)
+            item["total"] = None if total is None else prices.cents_text(total)
+        out.append(item)
     return {"favorites": out, "max": FAV_MAX}
 
 
@@ -1073,7 +1083,7 @@ def api_favorites_order(fid):
     if err:
         return {"error": "Some drinks in this favourite are no longer available. Please delete it and make a new one."}, 400
     order_id, summary = save_order(db, g.user["id"], lines)
-    return {"order_id": order_id, "summary": summary, "name": f["name"]}, 201
+    return {"order_id": order_id, "summary": summary, "name": f["name"], **placed_total(db, order_id)}, 201
 
 
 @app.route("/place-order")
@@ -1204,6 +1214,15 @@ def items_and_total(db, order):
     """{"items": [...lines...], "total": "$9.50"} - the total only appears when prices are showing."""
     lines = order_item_rows(db, order)
     return {"items": lines, **order_total_fields(db, lines)}
+
+
+def priced_lines(db, lines):
+    """For validated cart lines (a saved favourite, the usual): [(cents or None, ...)] and the total in cents, or None.
+    Uses today's prices. Only call this when prices are showing."""
+    cents = [prices.line_price(db, l["p"]["id"], l["size"]["id"], l["milk"]["id"] if l["milk"] else None,
+                               l["flavour"]["id"] if l["flavour"] else None, [e["id"] for e in l["extras"]], l["qty"])
+             for l in lines]
+    return cents, (sum(cents) if cents and all(c is not None for c in cents) else None)
 
 
 def placed_total(db, order_id):
