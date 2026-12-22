@@ -52,23 +52,26 @@
     snap.missing.forEach(function (m) { ul.appendChild(h('li', null, m)); });
   }
 
+  var SINGLE = 'single-size';       // a drink that comes in one size only: its box says "Price", not the size's name
+  function groupOf(d, s) { return d.sizes.length === 1 ? SINGLE : s.name; }
   function renderDrinks() {
     var q = $('pxQuick'); q.textContent = '';
     var names = [];
-    snap.drinks.forEach(function (d) { d.sizes.forEach(function (s) { if (names.indexOf(s.name) < 0) names.push(s.name); }); });
+    snap.drinks.forEach(function (d) { d.sizes.forEach(function (s) { var g = groupOf(d, s); if (names.indexOf(g) < 0) names.push(g); }); });
     if (snap.plus && names.length > 1) {
       q.appendChild(h('div', 'muted', 'Quick fill: put one price in every empty box of a size (you can still change each one).'));
       names.forEach(function (n) {
         var w = h('span', 'px-q'), i = h('input', 'px-price'); i.type = 'text'; i.inputMode = 'decimal'; i.placeholder = '0.00';
-        i.setAttribute('aria-label', 'Price for every empty ' + n);
-        var b = h('button', 'btn btn-small btn-ghost', 'Fill ' + n); b.type = 'button';
+        var nice = n === SINGLE ? 'single-size drinks' : n;
+        i.setAttribute('aria-label', 'Price for every empty ' + nice);
+        var b = h('button', 'btn btn-small btn-ghost', 'Fill ' + nice); b.type = 'button';
         b.addEventListener('click', function () {
           var c = toCents(i.value);
           if (c === null || isNaN(c)) { say('Type a price like 4.50 first.', true); return; }
           document.querySelectorAll('#pxDrinkRows input[data-size-name="' + n + '"]').forEach(function (x) { if (x.value.trim() === '') x.value = toDollars(c); });
           dirty = true; $('pxSave').disabled = false; say('Filled. Check the prices, then tap Save prices.');
         });
-        w.appendChild(h('span', 'px-qname', n)); w.appendChild(i); w.appendChild(b); q.appendChild(w);
+        w.appendChild(h('span', 'px-qname', n === SINGLE ? 'Single size' : n)); w.appendChild(i); w.appendChild(b); q.appendChild(w);
       });
     }
     var rows = $('pxDrinkRows'); rows.textContent = '';
@@ -80,9 +83,9 @@
       r.appendChild(head);
       var cells = h('div', 'px-cells');
       d.sizes.forEach(function (s) {
-        var c = h('label', 'px-cell'); c.appendChild(h('span', 'px-size', s.name));
-        var i = priceBox(s.price_cents, d.name + ' ' + s.name + ' price in dollars');
-        i.dataset.product = d.id; i.dataset.size = s.size_id; i.dataset.sizeName = s.name; i.dataset.role = 'size';
+        var c = h('label', 'px-cell'); c.appendChild(h('span', 'px-size', d.sizes.length === 1 ? 'Price' : s.name));
+        var i = priceBox(s.price_cents, d.name + (d.sizes.length === 1 ? '' : ' ' + s.name) + ' price in dollars');
+        i.dataset.product = d.id; i.dataset.size = s.size_id; i.dataset.sizeName = groupOf(d, s); i.dataset.role = 'size';
         c.appendChild(i); cells.appendChild(c);
       });
       r.appendChild(cells); rows.appendChild(r);

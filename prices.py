@@ -58,7 +58,13 @@ def _option_rows(db, table):
 
 def missing_prices(db):
     """Readable names of every price not set yet. Empty list = all set = the switch may be turned on."""
-    out = [f"{r['product']} ({r['size']})" for r in _drink_rows(db) if r["price_cents"] is None]
+    rows = _drink_rows(db)
+    sizes_of = {}
+    for r in rows:
+        sizes_of[r["product_id"]] = sizes_of.get(r["product_id"], 0) + 1
+    # a drink with one size is just "Macchiato", not "Macchiato (Regular)"
+    out = [r["product"] if sizes_of[r["product_id"]] == 1 else f"{r['product']} ({r['size']})"
+           for r in rows if r["price_cents"] is None]
     out += [f"{r['name']} (milk)" for r in _option_rows(db, "milk_types") if r["active"] and r["add_on_cents"] is None]
     # the default flavour ("None") means no flavour, so it never has a price
     out += [f"{r['name']} (flavour)" for r in _option_rows(db, "flavour_options")

@@ -407,3 +407,10 @@ def test_the_order_page_data_carries_prices_per_size_and_add_on(admin, customer,
     assert pick(m, "milk_types", "Oat milk")["add_on_cents"] == 80
     assert next(e for e in latte["extras"] if e["name"] == "Extra shot")["add_on_cents"] == 100
     assert pick(m, "flavours", "Vanilla")["add_on_cents"] == 60
+
+
+def test_a_single_size_drink_is_listed_by_its_name_alone(admin, monkeypatch):
+    go_plus(monkeypatch)
+    gaps = admin[0].get("/admin/api/prices").get_json()["missing"]
+    assert "Macchiato" in gaps and "Macchiato (Regular)" not in gaps
+    assert "Latte (Small)" in gaps                              # drinks with sizes keep the size
