@@ -178,11 +178,15 @@ Prices let customers see what their order costs while they order. They still **p
 
 If your badge on Home says **Starter plan**, the price boxes and the switch are greyed out with "Available on Plus. Contact us to upgrade." The lists above still work.
 
+![Menu & Prices on the Starter plan](manual-images/37-prices-locked.png)
+
 **To set your prices (Plus):**
 
 1. Open **Menu & Prices**. Under **Drinks** you will see each coffee with a price box for each size (Small, Medium, Large). Drinks that come in one size, like a macchiato, have one box called **Price**.
 2. Type each price in dollars, for example `4.50`. Use `0.00` for something free (it counts as a price). A box left empty means "not set yet".
 3. To save typing, use **Quick fill** at the top of Drinks. Type one price next to a size, for example `4.50` next to **Small**, and tap **Fill empty**. It fills every empty Small box, and you can still change any of them.
+
+![Quick fill](manual-images/38-prices-quickfill.png)
 4. Scroll down and set the add-on price for each **milk**, **flavour** and **extra**. This is what it adds to the drink. For example, regular milk `0.00`, oat milk `0.80`, extra shot `1.00`. (The **None** flavour is always free.)
 5. Tap **Save prices**. A "Prices saved" message appears.
 
@@ -192,9 +196,17 @@ If your badge on Home says **Starter plan**, the price boxes and the switch are 
 2. When every price is set, turn the switch **on**. It now says **Prices are ON**.
 3. Open **Place Order** to check. Each drink shows a price (or **from** price), sizes show their prices, milks, flavours and extras show what they add, and the running total shows on the button and in the review sheet.
 
+![Prices switched on](manual-images/40-prices-on.png)
+
+![Place Order with prices](manual-images/41-place-order-prices.png)
+
+![Building a drink with prices](manual-images/42-build-drink-prices.png)
+
 **What customers and staff see once prices are on:**
 
 - Menu cards, sizes and extras show prices. The review sheet shows each drink and a **Total**, with "pay at pick up".
+
+![Review order with total](manual-images/43-review-order-total.png)
 - **My Orders**, the Home page, saved **Favourites**, the **Order my usual** button and your **Orders** screen show prices and totals too.
 - Orders placed **before** prices were switched on also show a price. They are worked out from today's prices.
 - Orders placed **while prices are on** keep the price the customer saw, even if you change your prices later.
