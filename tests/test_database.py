@@ -123,3 +123,15 @@ def test_deploy_script_can_pass_the_plan_and_the_readme_explains_it():
     assert subprocess.run(["bash", "-n", os.path.join(root, "deploy", "deploy.sh")]).returncode == 0
     readme = open(os.path.join(root, "README.md"), encoding="utf-8").read()
     assert "Plans: Starter and Plus" in readme and '"plan": "plus"' in readme and "PLAN=plus deploy/deploy.sh" in readme
+
+
+def test_staff_guide_explains_prices_and_the_new_settings_tabs():
+    import os
+    root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    guide = open(os.path.join(root, "docs", "pickmeup-staff.md"), encoding="utf-8").read()
+    for needed in ("## 8. Menu & Prices", "Plus plan", "Quick fill", "Fill empty", "Save prices", "still to set",
+                   "Show prices to customers", "pay at pick up", "off by default"):
+        assert needed in guide, needed
+    # the pages that moved into Settings tabs are described where they now live
+    assert "Open **Poster** from the menu" not in guide
+    assert "open **Alerts** from the menu" not in guide

@@ -41,7 +41,7 @@ Tap it. A panel opens with the steps for your phone.
 
 - **Open the app from its new icon on your Home screen**, not from the browser. This matters: on iPhone and iPad, notifications only work when you use the Home screen icon, and on Android it also keeps them more reliable.
 - Once the app is installed and opened from the icon, the **phone with + icon disappears** from the top bar. If you can't see it, you are already using the installed app.
-- Then turn on alerts: open **Alerts** from the menu (see section 6).
+- Then turn on alerts: open **Settings**, then the **Alerts** tab (see section 6).
 
 ---
 
@@ -53,6 +53,8 @@ After you sign in, the top-right corner shows two small **status pills**:
 - **Ordering open/paused**: whether customers can order.
 
 They are read-only here. You change them in **Settings** (section 5).
+
+Under **Get directions** on the left, a small badge shows your plan: **Starter plan** or **Plus plan**. Only staff see it. Menu prices (section 8) need the Plus plan.
 
 ![Admin Home](manual-images/21-admin-home.png)
 
@@ -119,13 +121,12 @@ Use it to decide what to stock, when to roster extra staff and which drinks to p
 
 ## 5. Settings (staff)
 
-Open **Settings** from the menu. Admins get extra cards above the customer ones.
+Open **Settings** from the menu. A row of tabs across the top takes you to **General**, **Alerts**, **QR Poster** and **Password**. (Suggestion Box and Menu & Prices have their own place in the menu.) The **General** tab has these cards; admins get the extra ones above the customer ones.
 
 ![Admin settings](manual-images/28-settings-admin.png)
 
 | Card | What it does |
 |---|---|
-| **New-order alerts** | Turns chime and notifications on or off for this device. |
 | **Pause ordering** | Stops customers placing orders (for example when you run out of milk or are about to close). They see a banner. Turn it off to reopen. |
 | **Message for customers** | A short message shown on every customer's Home page (for example "No oat milk today"). Clear it to remove it. |
 | **Text size** | Larger text for this device. |
@@ -134,7 +135,7 @@ Open **Settings** from the menu. Admins get extra cards above the customer ones.
 
 ## 6. Alerts on a staff phone
 
-Open **Alerts** from the menu and turn alerts on for each staff device. The page shows what is working (notifications allowed, chime, and so on).
+Open **Settings**, then the **Alerts** tab, and turn alerts on for each staff device. The page shows what is working (notifications allowed, chime, and so on). The new-order alerts on/off switch lives here too.
 
 ![Staff alerts](manual-images/29-alerts-admin.png)
 
@@ -149,7 +150,7 @@ Open **Alerts** from the menu and turn alerts on for each staff device. The page
 
 ## 7. QR code poster
 
-Open **Poster** from the menu to print the page that customers scan to reach the app.
+Open **Settings**, then the **QR Poster** tab, to print the page that customers scan to reach the app.
 
 ![QR poster](manual-images/30-qr-poster.png)
 
@@ -157,13 +158,69 @@ Open **Poster** from the menu to print the page that customers scan to reach the
 
 ---
 
-## 8. Staff quick answers
+## 8. Menu & Prices
+
+Open **Menu & Prices** from the menu. Everything about your drink choices and what they cost is on this one page.
+
+### Your milks, flavours and extras (every cafe)
+
+The **Milk**, **Flavours** and **Extras** cards list the choices customers see when they order. Each row has these buttons:
+
+- **Up and down arrows** change the order customers see them in.
+- **Rename** changes the name.
+- **Remove** takes it off the order page. Past orders keep it. You can bring it back later from **Removed** at the bottom of the card.
+
+To add one, type its name in the box at the bottom of the card and tap **Add**. A new **extra** is offered on every drink. You always need at least one milk, and **None** (no flavour) can't be removed.
+
+### Prices (Plus plan only)
+
+Prices let customers see what their order costs while they order. They still **pay at pick up**. Prices are **off by default**, and nobody sees them until you switch them on.
+
+If your badge on Home says **Starter plan**, the price boxes and the switch are greyed out with "Available on Plus. Contact us to upgrade." The lists above still work.
+
+**To set your prices (Plus):**
+
+1. Open **Menu & Prices**. Under **Drinks** you will see each coffee with a price box for each size (Small, Medium, Large). Drinks that come in one size, like a macchiato, have one box called **Price**.
+2. Type each price in dollars, for example `4.50`. Use `0.00` for something free (it counts as a price). A box left empty means "not set yet".
+3. To save typing, use **Quick fill** at the top of Drinks. Type one price next to a size, for example `4.50` next to **Small**, and tap **Fill empty**. It fills every empty Small box, and you can still change any of them.
+4. Scroll down and set the add-on price for each **milk**, **flavour** and **extra**. This is what it adds to the drink. For example, regular milk `0.00`, oat milk `0.80`, extra shot `1.00`. (The **None** flavour is always free.)
+5. Tap **Save prices**. A "Prices saved" message appears.
+
+**To turn prices on:**
+
+1. At the top of the page, look at **Show prices to customers**. While any price is missing it says how many are **still to set**, and tapping it lists them. The switch stays locked until nothing is missing.
+2. When every price is set, turn the switch **on**. It now says **Prices are ON**.
+3. Open **Place Order** to check. Each drink shows a price (or **from** price), sizes show their prices, milks, flavours and extras show what they add, and the running total shows on the button and in the review sheet.
+
+**What customers and staff see once prices are on:**
+
+- Menu cards, sizes and extras show prices. The review sheet shows each drink and a **Total**, with "pay at pick up".
+- **My Orders**, the Home page, saved **Favourites**, the **Order my usual** button and your **Orders** screen show prices and totals too.
+- Orders placed **before** prices were switched on also show a price. They are worked out from today's prices.
+- Orders placed **while prices are on** keep the price the customer saw, even if you change your prices later.
+- If an old order includes something with no price (for example an extra you removed), that order shows no total rather than a wrong one.
+
+**Good to know:**
+
+- Match your prices to your till or POS, so the price on the phone is the price at the counter.
+- **Changing a price?** Edit the box and tap **Save prices**. New orders use the new price straight away.
+- **Clearing a price** while prices are on switches prices **off** automatically (customers can't be shown a drink with no price). Fill it in and switch them on again.
+- **Adding a new milk, flavour or extra while prices are on?** It needs a price at the time. Type it in the price box next to the name before tapping **Add**.
+- **To hide prices again**, turn the switch off. Everything goes back to how it was, and your prices are kept for next time.
+- You can save as you go. Prices are not shown to anyone until the switch is on.
+
+---
+
+## 9. Staff quick answers
 
 | Question | Answer |
 |---|---|
 | A customer forgot their password. | Customers, tap the person, then reset the password. |
 | I got no alert for a new order. | Check the Alerts pill on Home, then the phone settings in section 6. |
 | We are too busy. | Settings, then Pause ordering. |
+| The price boxes are greyed out. | Prices need the **Plus plan** (check the badge on Home). Contact us to upgrade. |
+| I can't turn prices on. | Some prices are still to set. Open **Menu & Prices**, tap the "still to set" line to see which, fill them in (use `0.00` for free) and tap **Save prices**. |
+| Customers can see no prices. | Check the switch on **Menu & Prices** is on. Clearing a price while prices are on switches them off. |
 | I made an order by mistake. | Mark it as done, or tell the customer. |
 | Shop hours. | Open every day, 4:30 am to 4:30 pm. |
 
