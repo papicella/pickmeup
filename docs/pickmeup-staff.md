@@ -16,7 +16,7 @@ Admin accounts see extra screens. Everything in the [Customer Guide](pickmeup-cu
 
 Look at the **top bar**, on the right, just left of your name. There is a small **phone with a + sign** icon. That is the **Add to Home Screen** button.
 
-![The Add to Home Screen button in the top bar](manual-images/35-install-icon-header.png)
+<img src="manual-images/35-install-icon-header.png" alt="The Add to Home Screen button in the top bar" width="390">
 
 Tap it. A panel opens with the steps for your phone.
 
@@ -27,7 +27,7 @@ Tap it. A panel opens with the steps for your phone.
 3. Scroll down and tap **Add to Home Screen**.
 4. Tap **Add**.
 
-![The panel on iPhone](manual-images/33-add-to-home-iphone.png)
+<img src="manual-images/33-add-to-home-iphone.png" alt="The panel on iPhone" width="390">
 
 ### Android phone (open the site in Chrome)
 
@@ -35,7 +35,7 @@ Tap it. A panel opens with the steps for your phone.
 2. If you see a button **Add to Home screen now**, tap it, then tap **Install**. Done.
 3. Otherwise tap the Chrome **menu** (three dots, top right), then **Add to Home screen** (or **Install app**), then **Add**.
 
-![The panel on Android](manual-images/34-add-to-home-android.png)
+<img src="manual-images/34-add-to-home-android.png" alt="The panel on Android" width="390">
 
 ### Afterwards
 
@@ -56,13 +56,13 @@ They are read-only here. You change them in **Settings** (section 5).
 
 Under **Get directions** on the left, a small badge shows your plan: **Starter plan** or **Plus plan**. Only staff see it. Menu prices (section 8) need the Plus plan.
 
-![Admin Home](manual-images/21-admin-home.png)
+<img src="manual-images/21-admin-home.png" alt="Admin Home" width="390">
 
 ### New order pop-up
 
 When an order arrives, a banner appears on whichever page you are on, with a chime (three times, then it stops). Tap **View** to go to the order, or **Got it** to dismiss.
 
-![New order pop-up](manual-images/22-new-order-popup.png)
+<img src="manual-images/22-new-order-popup.png" alt="New order pop-up" width="390">
 
 ---
 
@@ -70,7 +70,7 @@ When an order arrives, a banner appears on whichever page you are on, with a chi
 
 Open **View Orders** from the menu.
 
-![Pending orders](manual-images/23-orders-pending.png)
+<img src="manual-images/23-orders-pending.png" alt="Pending orders" width="390">
 
 ### What you see
 
@@ -91,7 +91,7 @@ Make the drink, then tap the big green **Mark as done** (it shows **Saving…** 
 
 **Tapped by mistake?** A bar appears at the bottom for 8 seconds saying "Order #N marked done" with an **Undo** button. Tap it and the order goes straight back to Pending. Later in the day, open the **Completed** tab and tap **↩ Move back to pending** on that order. This is only offered for orders completed **today**; older orders can't be moved back. If an order is marked done a second time, the customer is told again.
 
-![Completed orders](manual-images/24-orders-completed.png)
+<img src="manual-images/24-orders-completed.png" alt="Completed orders" width="390">
 
 ---
 
@@ -99,11 +99,11 @@ Make the drink, then tap the big green **Mark as done** (it shows **Saving…** 
 
 Open **Customers** from the menu to see everyone who has registered.
 
-![Customers](manual-images/25-customers.png)
+<img src="manual-images/25-customers.png" alt="Customers" width="390">
 
 Tap a customer to open their **details**: contact info, number of orders, favourite drinks and recent orders.
 
-![Customer details](manual-images/26-customer-details.png)
+<img src="manual-images/26-customer-details.png" alt="Customer details" width="390">
 
 From here you can help with account problems, such as resetting a forgotten password.
 
@@ -113,7 +113,7 @@ From here you can help with account problems, such as resetting a forgotten pass
 
 Open **Analytics** from the menu to see how the cafe is doing: orders over time, busiest hours, popular drinks and milks, and customer growth.
 
-![Analytics](manual-images/27-analytics.png)
+<img src="manual-images/27-analytics.png" alt="Analytics" width="390">
 
 Use it to decide what to stock, when to roster extra staff and which drinks to promote.
 
@@ -123,7 +123,7 @@ Use it to decide what to stock, when to roster extra staff and which drinks to p
 
 Open **Settings** from the menu. A row of tabs across the top takes you to **General**, **Alerts**, **QR Poster** and **Password**. (Suggestion Box and Menu & Prices have their own place in the menu.) The **General** tab has these cards; admins get the extra ones above the customer ones.
 
-![Admin settings](manual-images/28-settings-admin.png)
+<img src="manual-images/28-settings-admin.png" alt="Admin settings" width="390">
 
 | Card | What it does |
 |---|---|
@@ -137,7 +137,7 @@ Open **Settings** from the menu. A row of tabs across the top takes you to **Gen
 
 Open **Settings**, then the **Alerts** tab, and turn alerts on for each staff device. The page shows what is working (notifications allowed, chime, and so on). The new-order alerts on/off switch lives here too.
 
-![Staff alerts](manual-images/29-alerts-admin.png)
+<img src="manual-images/29-alerts-admin.png" alt="Staff alerts" width="390">
 
 **To get alerts when the phone is locked:**
 
@@ -152,7 +152,7 @@ Open **Settings**, then the **Alerts** tab, and turn alerts on for each staff de
 
 Open **Settings**, then the **QR Poster** tab, to print the page that customers scan to reach the app.
 
-![QR poster](manual-images/30-qr-poster.png)
+<img src="manual-images/30-qr-poster.png" alt="QR poster" width="390">
 
 > Do not change the site address once posters are printed, or the old QR codes stop working.
 
@@ -178,7 +178,7 @@ Prices let customers see what their order costs while they order. They still **p
 
 If your badge on Home says **Starter plan**, the price boxes and the switch are greyed out with "Available on Plus. Contact us to upgrade." The lists above still work.
 
-![Menu & Prices on the Starter plan](manual-images/37-prices-locked.png)
+<img src="manual-images/37-prices-locked.png" alt="Menu & Prices on the Starter plan" width="390">
 
 **To set your prices (Plus):**
 
@@ -186,7 +186,7 @@ If your badge on Home says **Starter plan**, the price boxes and the switch are 
 2. Type each price in dollars, for example `4.50`. Use `0.00` for something free (it counts as a price). A box left empty means "not set yet".
 3. To save typing, use **Quick fill** at the top of Drinks. Type one price next to a size, for example `4.50` next to **Small**, and tap **Fill empty**. It fills every empty Small box, and you can still change any of them.
 
-![Quick fill](manual-images/38-prices-quickfill.png)
+<img src="manual-images/38-prices-quickfill.png" alt="Quick fill" width="390">
 4. Scroll down and set the add-on price for each **milk**, **flavour** and **extra**. This is what it adds to the drink. For example, regular milk `0.00`, oat milk `0.80`, extra shot `1.00`. (The **None** flavour is always free.)
 5. Tap **Save prices**. A "Prices saved" message appears.
 
@@ -196,17 +196,17 @@ If your badge on Home says **Starter plan**, the price boxes and the switch are 
 2. When every price is set, turn the switch **on**. It now says **Prices are ON**.
 3. Open **Place Order** to check. Each drink shows a price (or **from** price), sizes show their prices, milks, flavours and extras show what they add, and the running total shows on the button and in the review sheet.
 
-![Prices switched on](manual-images/40-prices-on.png)
+<img src="manual-images/40-prices-on.png" alt="Prices switched on" width="390">
 
-![Place Order with prices](manual-images/41-place-order-prices.png)
+<img src="manual-images/41-place-order-prices.png" alt="Place Order with prices" width="390">
 
-![Building a drink with prices](manual-images/42-build-drink-prices.png)
+<img src="manual-images/42-build-drink-prices.png" alt="Building a drink with prices" width="390">
 
 **What customers and staff see once prices are on:**
 
 - Menu cards, sizes and extras show prices. The review sheet shows each drink and a **Total**, with "pay at pick up".
 
-![Review order with total](manual-images/43-review-order-total.png)
+<img src="manual-images/43-review-order-total.png" alt="Review order with total" width="390">
 - **My Orders**, the Home page, saved **Favourites**, the **Order my usual** button and your **Orders** screen show prices and totals too.
 - Orders placed **before** prices were switched on also show a price. They are worked out from today's prices.
 - Orders placed **while prices are on** keep the price the customer saw, even if you change your prices later.
