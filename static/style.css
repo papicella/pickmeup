@@ -732,3 +732,26 @@ html.text-large .ts-sample.ts-lg{zoom:1}
 .px-add .px-price{height:46px;box-sizing:border-box;margin:0}
 
 .u-total{display:block;margin-top:3px;font-weight:700}
+
+/* Prices page: quick-fill in three aligned columns (size | price | button), and tighter spacing */
+.px-quick{display:grid;grid-template-columns:auto 96px 1fr;gap:6px 10px;align-items:center;margin:4px 0 8px}
+.px-quick .muted{grid-column:1 / -1;margin:0 0 2px}
+.px-q{display:contents}
+.px-qname{font-weight:600;white-space:nowrap}
+.px-q .px-price{width:100%;box-sizing:border-box}
+.px-q .btn{justify-self:start;white-space:nowrap}
+.px-card p{margin:4px 0 8px}
+.px-card h2{margin:0 0 4px}
+.px-row{padding:6px 0}
+.px-drinkhead{margin-bottom:4px}
+.px-drink .px-cells{gap:6px 8px}
+.px-cell{gap:1px}
+.px-item{row-gap:4px}
+.px-add{padding-top:8px}
+
+/* plan badge on the admin Home card (admins only) */
+.plan-badge{font-size:11px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;padding:2px 9px;border-radius:999px;border:1px solid rgba(255,255,255,.55);color:#fff;background:rgba(255,255,255,.14)}
+.plan-badge.plan-plus{background:#fff;color:#7a4a1f;border-color:#fff}
+
+/* the plan badge sits at the left, just under "Get directions" (admins only) */
+.plan-left{position:absolute;top:44px;left:10px}

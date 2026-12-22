@@ -64,7 +64,7 @@
         var w = h('span', 'px-q'), i = h('input', 'px-price'); i.type = 'text'; i.inputMode = 'decimal'; i.placeholder = '0.00';
         var nice = n === SINGLE ? 'single-size drinks' : n;
         i.setAttribute('aria-label', 'Price for every empty ' + nice);
-        var b = h('button', 'btn btn-small btn-ghost', 'Fill ' + nice); b.type = 'button';
+        var b = h('button', 'btn btn-small btn-ghost', 'Fill empty'); b.type = 'button'; b.setAttribute('aria-label', 'Fill every empty ' + nice + ' price');
         b.addEventListener('click', function () {
           var c = toCents(i.value);
           if (c === null || isNaN(c)) { say('Type a price like 4.50 first.', true); return; }

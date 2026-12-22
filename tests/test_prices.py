@@ -472,3 +472,16 @@ def test_the_usual_button_and_favourite_orders_carry_the_total(admin, customer, 
     html = sam.get("/home").get_data(as_text=True)
     assert "Total $13.80" in html.split("u-sub")[1].split("</button>")[0]
     assert sam.post("/api/favorites/%d/order" % fid).get_json()["total"] == "$13.80"
+
+
+# ---------- plan badge on Home (admins only) ----------
+def test_home_shows_the_plan_badge_to_admins_only(admin, customer, monkeypatch):
+    boss, _ = admin
+    sam, _ = customer
+    assert "Starter plan" in boss.get("/home").get_data(as_text=True)              # standard shows as Starter
+    go_plus(monkeypatch)
+    html = boss.get("/home").get_data(as_text=True)
+    assert "Plus plan" in html and "Starter plan" not in html
+    for page in ("/home", "/place-order", "/settings"):
+        body = sam.get(page).get_data(as_text=True)
+        assert "Plus plan" not in body and "Starter plan" not in body and "plan-badge" not in body

@@ -7,6 +7,9 @@
     {% if customer_guide_url and not g.user['is_admin'] %}<a class="dir-badge guide-badge" href="{{ customer_guide_url }}" target="_blank" rel="noopener" title="How to use the app">{{ icon('bulb') }}<span>Customer guide</span></a>{% endif %}
   </div>
   {% if g.user['is_admin'] %}
+  <div class="plan-left">
+    <span class="plan-badge plan-{{ shop.plan }}" title="{{ 'Your plan includes menu prices and priority support' if shop.plan == 'plus' else 'Menu prices are available on Plus. Contact us to upgrade.' }}">{{ 'Plus' if shop.plan == 'plus' else 'Starter' }} plan</span>
+  </div>
   <div class="admin-corner">
     <span class="admin-badge" title="You are signed in as an admin">Admin</span>
     <a id="stAlerts" class="pill {{ 'on' if g.user['alerts_enabled'] else 'off' }}" data-short="1" href="{{ url_for('settings') }}" title="Order alerts on this device. Change in Settings">{{ 'Alerts ON' if g.user['alerts_enabled'] else 'Alerts OFF' }}</a>
