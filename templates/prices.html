@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block title %}Menu & Prices - {{ shop.name }}{% endblock %}
+{% block body %}
+<h1>Menu &amp; Prices</h1>
+<p class="muted fav-intro">Edit the milks, flavours and extras your customers can choose. With the Plus plan you can also set prices and show them on the order page.</p>
+
+<div class="card prices-switch" id="pxSwitchCard">
+  <label class="done-switch alert-toggle"><span class="done-label" id="pxSwitchLabel">Prices are OFF</span><input type="checkbox" class="sw-input" id="pxSwitch" disabled><span class="sw-track"></span></label>
+  <div>
+    <strong>Show prices to customers</strong> <span class="muted">(off by default)</span>
+    <div class="muted" id="pxSwitchNote">Loading&hellip;</div>
+    <details id="pxGaps" hidden><summary id="pxGapsSummary"></summary><ul id="pxGapsList" class="px-gaps"></ul></details>
+  </div>
+</div>
+<div class="flash error" id="pxPlus" hidden>Prices are available on Plus. Contact us to upgrade. You can still edit the lists below.</div>
+<p class="muted" id="pxStatus" role="status"></p>
+
+<div class="card px-card" id="pxDrinks">
+  <h2>Drinks</h2>
+  <p class="muted">The price of each drink, per size, in dollars. $0.00 counts as a price; leave a box empty and it is not set yet.</p>
+  <div class="px-quick" id="pxQuick"></div>
+  <div id="pxDrinkRows"></div>
+</div>
+
+<div id="pxLists"></div>
+
+<div class="px-savebar">
+  <button type="button" class="btn" id="pxSave" disabled>Save prices</button>
+</div>
+<script src="{{ url_for('static', filename='drink_icons.js') }}"></script>
+<script src="{{ url_for('static', filename='prices.js') }}"></script>
+{% endblock %}

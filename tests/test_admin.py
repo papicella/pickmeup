@@ -197,7 +197,7 @@ def test_side_menu_is_short_and_the_rest_live_in_settings(admin, customer):
     boss, _ = admin
     menu = _side_menu(boss.get("/settings").get_data(as_text=True))
     assert menu == ["Home", "Place Order", "Favourites", "View Orders", "Admin", "Analytics",
-                    "Customers", "Settings", "Suggestion Box"]
+                    "Customers", "Menu &amp; Prices", "Settings", "Suggestion Box"]
     for gone in ("Alerts", "QR Poster", "Change Passwd"):
         assert gone not in menu
     sam, _ = customer

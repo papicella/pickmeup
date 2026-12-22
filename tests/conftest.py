@@ -32,13 +32,21 @@ def pytest_sessionfinish(session, exitstatus):
     shutil.rmtree(_TMP, ignore_errors=True)
 
 
+# A copy of the freshly built database (menu only). Every test starts from it, so a test that edits the menu
+# or its prices can never leak into the next one.
+_BASELINE = sqlite3.connect(":memory:")
+with sqlite3.connect(appmod.DB_PATH) as _src:
+    _src.backup(_BASELINE)
+
+
 @pytest.fixture(autouse=True)
 def clean_state(monkeypatch):
-    """Every test starts with the menu only: no users, orders, favourites, settings or failed sign-ins."""
-    with sqlite3.connect(appmod.DB_PATH) as db:
-        for table in ("order_item_extras", "order_items", "orders", "favorites", "suggestions",
-                      "push_subscriptions", "login_failures", "settings", "users"):
-            db.execute(f"DELETE FROM {table}")
+    """Every test starts with the menu only: no users, orders, favourites, settings or failed sign-ins,
+    prices unset and switched off, and the shop on the standard plan."""
+    live = sqlite3.connect(appmod.DB_PATH)
+    _BASELINE.backup(live)
+    live.close()
+    monkeypatch.setitem(appmod.SHOP_SETTINGS, "plan", "standard")
     # the shop is "open" unless a test says otherwise, and no real push is ever attempted
     monkeypatch.setattr(appmod, "shop_closed", lambda *a, **k: False)
     monkeypatch.setattr(appmod, "notify_admins_async", lambda *a, **k: None)

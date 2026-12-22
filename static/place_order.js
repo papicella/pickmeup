@@ -5,7 +5,8 @@
   try { cart = JSON.parse(sessionStorage.getItem(KEY) || '[]'); } catch (e) { cart = []; }
 
   function save() { try { sessionStorage.setItem(KEY, JSON.stringify(cart)); } catch (e) {} }
-  var B = window.PregoBuilder, h = B.h, describe = B.describe;
+  var B = window.PregoBuilder, h = B.h, describe = B.describe, fmt = B.fmt;
+  var pricesOn = false;        // set from the menu: with prices off, no money is shown anywhere on this page
 
   // ---------- toast ----------
   var toast = h('div', { class: 'toast', hidden: '' });
@@ -19,11 +20,19 @@
       sTitle = document.getElementById('sheetTitle'), sSubmit = document.getElementById('sheetSubmit'),
       sClose = document.getElementById('sheetClose');
   function total() { return cart.reduce(function (n, l) { return n + l.qty; }, 0); }
+  // the cart's price, or null if prices are off or any line has none (so a total is never too low)
+  function cartCents() {
+    if (!pricesOn || !cart.length) return null;
+    var sum = 0;
+    for (var i = 0; i < cart.length; i++) { if (typeof cart[i].cents !== 'number') return null; sum += cart[i].cents; }
+    return sum;
+  }
   function renderCart() {
     var n = total();
     bar.hidden = n === 0;
     count.textContent = '';
-    count.appendChild(h('strong', { text: n + (n === 1 ? ' item' : ' items') + ' in your order' }));
+    var cc = cartCents();
+    count.appendChild(h('strong', { text: n + (n === 1 ? ' item' : ' items') + ' in your order' + (cc == null ? '' : ' \u00b7 ' + fmt(cc)) }));
     if (n) {      // what is in it, so nobody has to open the review sheet to check
       var names = cart.slice(0, 2).map(function (l) { return (l.qty > 1 ? l.qty + ' \u00d7 ' : '') + l.name; }).join(', ');
       if (cart.length > 2) names += ' + ' + (cart.length - 2) + ' more';
@@ -47,10 +56,13 @@
       sBody.appendChild(h('div', { class: 'line' }, [
         h('div', { class: 'line-txt oi-row' }, [
           window.PregoIcons ? window.PregoIcons.make(l.name, true) : null,
-          h('div', { class: 'oi-txt' }, [h('strong', { text: l.qty + ' × ' + l.name }), h('div', { class: 'muted', text: describe(l) })])]),
+          h('div', { class: 'oi-txt' }, [h('strong', { text: l.qty + ' × ' + l.name }), h('div', { class: 'muted', text: describe(l) })]),
+          pricesOn && typeof l.cents === 'number' ? h('div', { class: 'oi-price', text: fmt(l.cents) }) : null]),
         h('button', { type: 'button', class: 'btn btn-small btn-ghost', text: 'Remove',
           onclick: function () { cart.splice(i, 1); save(); renderCart(); if (!cart.length) closeSheet(); else renderSheet(); } })]));
     });
+    var tc = cartCents();
+    if (tc != null) sBody.appendChild(h('div', { class: 'order-total', text: 'Total ' + fmt(tc) + ' \u00b7 pay at pick up' }));
     sBody.appendChild(noteBox()); syncNote();
     sBody.appendChild(h('button', { type: 'button', class: 'btn btn-ghost fav-save', text: '\u2605 Save these drinks as a favourite', onclick: saveAsFavorite }));
   }
@@ -103,6 +115,7 @@
         sBody.textContent = '';
         sBody.appendChild(h('p', { text: 'Thanks! Order #' + res.d.order_id + ' has been sent to the cafe.' }));
         sBody.appendChild(h('p', { class: 'muted', text: res.d.summary }));
+        if (res.d.total) sBody.appendChild(h('p', { class: 'order-total', text: 'Total ' + res.d.total + ' \u00b7 pay at pick up' }));
         if (res.d.comments) sBody.appendChild(h('p', { class: 'muted', text: 'Your note: ' + res.d.comments }));
         sSubmit.hidden = true; sClose.textContent = 'Done';
       })
@@ -143,6 +156,8 @@
   // ---------- load menu ----------
   fetch('/api/menu', { credentials: 'same-origin' }).then(function (r) { return r.json(); }).then(function (menu) {
     menuEl.textContent = '';
+    pricesOn = !!menu.prices_on;
+    cart.forEach(function (l) { if (!pricesOn) delete l.cents; });      // prices were switched off: forget old amounts
     var cat = menu.categories[0];
     if (!cat) { menuEl.textContent = 'No products yet.'; return; }
     cat.products.forEach(function (p) {

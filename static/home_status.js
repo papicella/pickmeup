@@ -30,7 +30,7 @@
       var c = h('div', 'hs-card hs-ready' + (pulsed[o.id] ? '' : ' hs-pulse')); pulsed[o.id] = 1;
       c.appendChild(h('div', 'hs-bignum', '#' + o.id));
       c.appendChild(h('strong', null, '\u2713 Your order is ready to collect'));
-      c.appendChild(drinks(o.items));
+      c.appendChild(drinks(o.items)); if (o.total) c.appendChild(h('div', 'order-total', 'Total ' + o.total));
       c.appendChild(h('div', 'muted', 'Ready at ' + o.completed_at + '. Please collect it from the counter.'));
       var b = h('button', 'btn btn-small', 'Got it'); b.type = 'button';
       b.addEventListener('click', function () {
@@ -43,7 +43,7 @@
     d.pending.forEach(function (o) {
       var c = h('div', 'hs-card hs-making');
       c.appendChild(h('strong', null, 'Order #' + o.id + ' is being made'));
-      c.appendChild(drinks(o.items));
+      c.appendChild(drinks(o.items)); if (o.total) c.appendChild(h('div', 'order-total', 'Total ' + o.total));
       c.appendChild(h('div', 'muted', o.ahead === 0 ? 'You\u2019re next up!' : 'There ' + (o.ahead === 1 ? 'is 1 order' : 'are ' + o.ahead + ' orders') + ' ahead of yours.'));
       openOrder(c, o.id); statusEl.appendChild(c);
     });
@@ -55,7 +55,7 @@
     if (hasUsual || !d.last || !d.last.can_reorder || d.pending.length) return;
     var c = h('div', 'hs-card hs-last');
     c.appendChild(h('div', 'hs-head', 'Your last order \u2013 ' + d.last.when));
-    c.appendChild(drinks(d.last.items));
+    c.appendChild(drinks(d.last.items)); if (d.last.total) c.appendChild(h('div', 'order-total', 'Total ' + d.last.total));
     var b = h('button', 'btn needs-ordering', 'Order again'); b.type = 'button';
     b.addEventListener('click', function () {
       if (Prego.blocked) { Prego.say(Prego.message); return; }

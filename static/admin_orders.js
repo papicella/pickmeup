@@ -119,9 +119,11 @@
       txt.appendChild(h('strong', null, it.qty + ' × ' + it.name));
       if (it.options.length) txt.appendChild(h('div', 'opts', it.options.join(' · ')));
       li.appendChild(txt);
+      if (it.price) li.appendChild(h('div', 'oi-price', it.price));     // only present when the shop shows prices
       ul.appendChild(li);
     });
     card.appendChild(ul);
+    if (o.total) card.appendChild(h('div', 'order-total', 'Total ' + o.total + ' \u00b7 pay at pick up'));
     if (o.comments) { var nt = h('div', 'order-note'); nt.appendChild(h('strong', null, '\u26A0 Note: ')); nt.appendChild(document.createTextNode(o.comments)); card.appendChild(nt); }
 
     function setStatus(target, control) {

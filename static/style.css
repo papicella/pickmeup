@@ -672,3 +672,61 @@ html.text-large .ts-sample.ts-lg{zoom:1}
 .stab{display:inline-flex;align-items:center;min-height:44px;padding:8px 16px;border-radius:20px;font-weight:600;font-size:15px;background:var(--latte);color:var(--espresso);text-decoration:none}
 .stab.current{background:var(--coffee);color:var(--white)}
 @media print{.stabs{display:none}}
+
+/* Menu & Prices tab */
+.px-card h2{margin-top:0}
+.px-row{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;padding:10px 0;border-top:1px solid var(--latte)}
+.px-name{font-weight:600;flex:1 1 140px;min-width:120px}
+.px-cells{display:flex;flex-wrap:wrap;gap:8px;flex:2 1 260px}
+.px-cell{display:flex;flex-direction:column;gap:2px;font-size:13px}
+.px-size{color:var(--mocha)}
+.px-price{width:92px;min-height:44px;padding:8px 10px;border:1px solid var(--mocha);border-radius:10px;font-size:16px;background:var(--white);color:var(--espresso)}
+.px-price:disabled{background:var(--latte);color:#8a7a6f;border-style:dashed}
+.px-price.px-invalid{border-color:#b3261e;background:#fdecea}
+.px-tools{display:flex;flex-wrap:wrap;gap:6px}
+.px-add{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding-top:12px;border-top:1px solid var(--latte)}
+.px-add .search-box{flex:1 1 160px}
+.px-quick{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin-bottom:8px}
+.px-quick .muted{flex:1 1 100%}
+.px-q{display:inline-flex;align-items:center;gap:6px}
+.px-qname{font-weight:600}
+.px-gaps{margin:8px 0 0;padding-left:20px;font-size:14px;max-height:220px;overflow:auto}
+.px-locked{opacity:.75}
+.px-bad{color:#b3261e;font-weight:600}
+.px-removed{margin-top:10px}
+.px-savebar{position:sticky;bottom:0;padding:12px 0;background:linear-gradient(transparent,var(--cream,#fff) 40%)}
+
+/* Menu & Prices: option rows line up (name | price) with the buttons underneath; the add row matches */
+.px-item{display:grid;grid-template-columns:1fr 96px;align-items:center}
+.px-item .px-name{min-width:0}
+.px-item .px-tools{grid-column:1 / -1}
+.px-nopr{justify-self:end;padding-right:12px}
+.px-add{display:grid;grid-template-columns:1fr 96px;align-items:center}
+.px-add .search-box{min-width:0;width:100%}
+.px-add .btn{grid-column:1 / -1;justify-self:start}
+.px-hint{margin:6px 0 0;font-size:13px}
+.toast.toast-bad{background:#b3261e}
+
+/* order prices (only shown when the cafe shows prices) */
+.oi-price{margin-left:auto;font-weight:600;white-space:nowrap;padding-left:10px}
+.order-total{margin:8px 0 2px;font-weight:700;text-align:right}
+
+/* drinks: icon + name on top, the size prices underneath */
+.px-drink{display:block}
+.px-drinkhead{display:flex;align-items:center;gap:10px;margin-bottom:8px}
+.px-drinkhead .px-name{flex:0 1 auto}
+.px-drink .px-cells{display:flex;flex-wrap:wrap;gap:10px}
+.px-drink .px-price{width:96px}
+
+/* Place Order with prices on */
+.prod-from{margin-left:auto;margin-right:10px;font-size:15px;font-weight:600;color:var(--mocha);white-space:nowrap}
+.seg-btn{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
+.seg-price{font-size:12px;font-weight:500;opacity:.85}
+.sheet-card .order-total{margin:12px 0 4px;font-weight:700;font-size:1.05rem;text-align:right}
+
+.add-row .btn{white-space:nowrap;padding-left:12px;padding-right:12px}
+
+/* add row: both boxes the same height and on the same line (the search box carries a bottom margin) */
+.px-add{align-items:start}
+.px-add .search-box{margin:0;height:46px;box-sizing:border-box}
+.px-add .px-price{height:46px;box-sizing:border-box;margin:0}

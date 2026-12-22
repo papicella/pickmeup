@@ -20,6 +20,7 @@ from flask import (Flask, abort, flash, g, redirect, render_template,
 from py_vapid import Vapid
 from pywebpush import WebPushException, webpush
 import menu
+import prices
 import segno
 from werkzeug.middleware.proxy_fix import ProxyFix
 from werkzeug.security import check_password_hash, generate_password_hash
@@ -122,6 +123,12 @@ def load_shop(name):
     s["icons_dir"] = f"{s['static_dir']}/icons"
     s["logo_file"] = f"{s['static_dir']}/{s['logo']}"                         # as url_for('static', filename=...) wants it
     s["footer"]["phone_tel"] = re.sub(r"[^+\d]", "", s["footer"]["phone"])   # +61456444211 for the tap-to-call link
+    # the plan decides which paid features the cafe has. "standard" unless the owner says "plus" here or with the
+    # PLAN setting when deploying (each cafe is its own deploy, so the owner controls it).
+    plan = str(os.environ.get("PLAN") or s.get("plan") or "standard").strip().lower()
+    if plan not in ("standard", "plus"):
+        raise SystemExit(f"{path}: plan must be 'standard' or 'plus', not {plan!r}")
+    s["plan"] = plan
     s["key"] = name
     return s
 
@@ -247,6 +254,8 @@ def init_db():
         menu.set_default_size_small(db)
         menu.fix_magic_spelling(db)
         menu.add_piccolo(db)
+        if "line_cents" not in {r[1] for r in db.execute("PRAGMA table_info(order_items)")}:
+            db.execute("ALTER TABLE order_items ADD COLUMN line_cents INTEGER")   # price saved with the line (NULL = none saved)
         cols = {r[1] for r in db.execute("PRAGMA table_info(orders)")}
         if "completed_at" not in cols:
             db.execute("ALTER TABLE orders ADD COLUMN completed_at TEXT")
@@ -767,7 +776,8 @@ def home():
 @app.route("/api/menu")
 @login_required
 def api_menu():
-    return menu.get_menu(get_db())
+    db = get_db()
+    return menu.get_menu(db, prices=prices.prices_visible(db, SHOP_SETTINGS))
 
 
 def build_order_lines(db, raw_items):
@@ -877,17 +887,21 @@ def save_order(db, user_id, lines, comments=""):
     order_id = db.execute("INSERT INTO orders (user_id, items, comments) VALUES (?, ?, ?)",
                           (user_id, summary, comments)).lastrowid
     log_activity("order placed", g.user["username"] if g.get("user") else f"id{user_id}", f"order=#{order_id}")
+    show_prices = prices.prices_visible(db, SHOP_SETTINGS)
     for l in lines:
+        saved = prices.line_price(db, l["p"]["id"], l["size"]["id"], l["milk"]["id"] if l["milk"] else None,
+                                  l["flavour"]["id"] if l["flavour"] else None, [e["id"] for e in l["extras"]], l["qty"]) \
+            if show_prices else None            # only saved while prices are showing; earlier orders are priced when viewed
         item_id = db.execute(
             "INSERT INTO order_items (order_id, product_id, product_name, size_id, size_name,"
-            " milk_type_id, milk_type_name, milk_amount_id, milk_amount_name, sugar_id, sugar_name, flavour_id, flavour_name, quantity)"
-            " VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+            " milk_type_id, milk_type_name, milk_amount_id, milk_amount_name, sugar_id, sugar_name, flavour_id, flavour_name, quantity, line_cents)"
+            " VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
             (order_id, l["p"]["id"], l["p"]["name"], l["size"]["id"], l["size"]["name"],
              l["milk"]["id"] if l["milk"] else None, l["milk"]["name"] if l["milk"] else None,
              l["amt"]["id"] if l["amt"] else None, l["amt"]["name"] if l["amt"] else None,
              l["sugar"]["id"] if l["sugar"] else None, l["sugar"]["name"] if l["sugar"] else None,
              l["flavour"]["id"] if l["flavour"] else None, l["flavour"]["name"] if l["flavour"] else None,
-             l["qty"])).lastrowid
+             l["qty"], saved)).lastrowid
         for e in l["extras"]:
             db.execute("INSERT INTO order_item_extras (order_item_id, extra_id, extra_name) VALUES (?,?,?)",
                        (item_id, e["id"], e["name"]))
@@ -915,7 +929,7 @@ def api_place_order():
     if len(comments) > COMMENT_MAX:
         return {"error": f"Comments are too long (maximum {COMMENT_MAX} characters)."}, 400
     order_id, summary = save_order(db, g.user["id"], lines, comments)
-    return {"order_id": order_id, "summary": summary, "comments": comments}, 201
+    return {"order_id": order_id, "summary": summary, "comments": comments, **placed_total(db, order_id)}, 201
 
 
 @app.route("/api/orders/<int:order_id>/reorder", methods=["POST"])
@@ -947,7 +961,7 @@ def api_reorder(order_id):
     if err:
         return {"error": "Some items are no longer available, so this order can't be repeated."}, 400
     new_id, summary = save_order(db, g.user["id"], lines)
-    return {"order_id": new_id, "summary": summary}, 201
+    return {"order_id": new_id, "summary": summary, **placed_total(db, new_id)}, 201
 
 
 # ---------- favourites (internal names keep the American spelling: table, API paths, functions) ----------
@@ -1159,7 +1173,9 @@ def api_alerts_setting():
 
 
 def order_item_rows(db, order):
-    """Structured lines for one order (falls back to the summary text for old orders)."""
+    """Structured lines for one order (falls back to the summary text for old orders).
+    Each line also carries its price when (and only when) the shop is showing prices."""
+    show_prices = prices.prices_visible(db, SHOP_SETTINGS)
     lines = []
     for it in db.execute("SELECT * FROM order_items WHERE order_id=? ORDER BY id", (order["id"],)):
         opts = [it["size_name"]] if it["size_name"] else []
@@ -1173,10 +1189,37 @@ def order_item_rows(db, order):
             opts.append(it["flavour_name"])
         opts += [e["extra_name"] for e in db.execute(
             "SELECT extra_name FROM order_item_extras WHERE order_item_id=?", (it["id"],))]
-        lines.append({"qty": it["quantity"], "name": it["product_name"], "options": opts})
+        line = {"qty": it["quantity"], "name": it["product_name"], "options": opts}
+        if show_prices:
+            cents = prices.saved_line_price(db, it)
+            line["price"] = None if cents is None else prices.cents_text(cents)
+            line["cents"] = cents
+        lines.append(line)
     if not lines and order["items"]:
         lines.append({"qty": 1, "name": order["items"], "options": []})
     return lines
+
+
+def items_and_total(db, order):
+    """{"items": [...lines...], "total": "$9.50"} - the total only appears when prices are showing."""
+    lines = order_item_rows(db, order)
+    return {"items": lines, **order_total_fields(db, lines)}
+
+
+def placed_total(db, order_id):
+    """{"total": "$13.80"} for an order just placed, or {} when prices are off (or it can't be priced in full)."""
+    order = db.execute("SELECT * FROM orders WHERE id=?", (order_id,)).fetchone()
+    fields = order_total_fields(db, order_item_rows(db, order)) if order else {}
+    return {"total": fields["total"]} if fields.get("total") else {}
+
+
+def order_total_fields(db, lines):
+    """{"total": "$9.50"} for an order's lines, or {} when prices are off. No total at all if any line has no price
+    (so it is never too low): the page then shows the lines without a total."""
+    if not lines or "cents" not in lines[0]:
+        return {}
+    cents = [l.get("cents") for l in lines]
+    return {"total": prices.cents_text(sum(cents)) if all(c is not None for c in cents) else None}
 
 
 @app.route("/manifest.webmanifest")
@@ -1211,6 +1254,73 @@ def poster():
     return render_template("poster.html", active="poster", qr_svg=svg, qr_url=url, default_url=default,
                            notice=notice, local_only=host in ("localhost", "127.0.0.1") and url == default,
                            shown_url=re.sub(r"^https?://", "", url))
+
+
+# ---------- Prices tab (admin). Editing the lists is for every cafe; the prices and the switch are Plus only ----------
+PLUS_NOTE = "Prices are available on Plus. Contact us to upgrade."
+
+
+@app.route("/prices")
+@admin_required
+def prices_page():
+    return render_template("prices.html", active="prices")
+
+
+@app.route("/admin/api/prices")
+@admin_required
+def api_prices():
+    return prices.snapshot(get_db(), SHOP_SETTINGS)
+
+
+@app.route("/admin/api/prices", methods=["POST"])
+@admin_required
+def api_prices_save():
+    if not prices.plan_is_plus(SHOP_SETTINGS):
+        return {"error": PLUS_NOTE, "upgrade": True}, 403
+    err = prices.set_prices(get_db(), request.get_json(silent=True) or {})
+    if err:
+        return {"error": err}, 400
+    return prices.snapshot(get_db(), SHOP_SETTINGS)
+
+
+@app.route("/admin/api/prices/enabled", methods=["POST"])
+@admin_required
+def api_prices_enabled():
+    data = request.get_json(silent=True) or {}
+    ok, err, gaps = prices.set_switch(get_db(), SHOP_SETTINGS, data.get("enabled") is True)
+    if not ok:
+        return {"error": err, "missing": gaps, "upgrade": not prices.plan_is_plus(SHOP_SETTINGS)}, (
+            403 if not prices.plan_is_plus(SHOP_SETTINGS) else 400)
+    log_activity("prices " + ("on" if data.get("enabled") is True else "off"), g.user["username"])
+    return prices.snapshot(get_db(), SHOP_SETTINGS)
+
+
+@app.route("/admin/api/options/<kind>", methods=["POST"])
+@admin_required
+def api_option_add(kind):
+    if kind not in prices.KINDS:
+        abort(404)
+    data = request.get_json(silent=True) or {}
+    price = data.get("price_cents")
+    if price is not None and not prices.plan_is_plus(SHOP_SETTINGS):
+        return {"error": PLUS_NOTE, "upgrade": True}, 403      # a price can only be set on Plus
+    _id, err = prices.add_option(get_db(), SHOP_SETTINGS, kind, data.get("name"), price)
+    if err:
+        return {"error": err}, 400
+    return prices.snapshot(get_db(), SHOP_SETTINGS), 201
+
+
+@app.route("/admin/api/options/<kind>/<int:option_id>", methods=["POST"])
+@admin_required
+def api_option_update(kind, option_id):
+    if kind not in prices.KINDS:
+        abort(404)
+    data = request.get_json(silent=True) or {}
+    changes = {k: data[k] for k in ("name", "active", "move") if k in data}
+    err = prices.update_option(get_db(), kind, option_id, changes)
+    if err:
+        return {"error": err}, 400
+    return prices.snapshot(get_db(), SHOP_SETTINGS)
 
 
 @app.route("/privacy")
@@ -1312,7 +1422,7 @@ def api_user_detail(user_id):
     return {"usual": usual, "orders_total": total,
             "favourite_drink": {"name": top["n"], "count": top["q"]} if top else None,
             "orders": [{"id": r["id"], "placed": fmt_local(r["created_at"]), "done": r["status"] == "done",
-                        "items": order_item_rows(db, r), "comments": r["comments"] or ""} for r in rows]}
+                        **items_and_total(db, r), "comments": r["comments"] or ""} for r in rows]}
 
 
 @app.route("/admin/api/users/<int:user_id>", methods=["DELETE"])
@@ -1873,7 +1983,7 @@ def api_admin_orders():
         "completed_at": fmt_local(r["completed_at"], with_date=False) if r["completed_at"] else None,
         "completed_by": r["completed_by_name"],
         "comments": r["comments"],
-        "items": order_item_rows(db, r),
+        **items_and_total(db, r),
     } for r in rows]
     # "Completed today" = completed since midnight, Melbourne time
     start = datetime.now(LOCAL_TZ).replace(hour=0, minute=0, second=0, microsecond=0)
@@ -1906,9 +2016,9 @@ def api_home_status():
     pending = []
     for r in db.execute("SELECT * FROM orders WHERE user_id=? AND status='new' ORDER BY id LIMIT 3", (me,)).fetchall():
         ahead = db.execute("SELECT COUNT(*) FROM orders WHERE status='new' AND id < ?", (r["id"],)).fetchone()[0]
-        pending.append({"id": r["id"], "ahead": ahead, "items": order_item_rows(db, r)})
+        pending.append({"id": r["id"], "ahead": ahead, **items_and_total(db, r)})
     cutoff = (datetime.now(timezone.utc) - timedelta(hours=READY_NOTICE_HOURS)).strftime("%Y-%m-%d %H:%M:%S")
-    ready = [{"id": r["id"], "completed_at": fmt_local(r["completed_at"], with_date=False), "items": order_item_rows(db, r)}
+    ready = [{"id": r["id"], "completed_at": fmt_local(r["completed_at"], with_date=False), **items_and_total(db, r)}
              for r in db.execute(
                  "SELECT * FROM orders WHERE user_id=? AND status='done' AND customer_seen=0 AND completed_at >= ? "
                  "AND (completed_by IS NULL OR completed_by != ?) ORDER BY completed_at DESC LIMIT 3",
@@ -1920,7 +2030,7 @@ def api_home_status():
                  for it in db.execute("SELECT * FROM order_items WHERE order_id=?", (r["id"],))]
         days = (datetime.now(LOCAL_TZ).date() - to_local(r["created_at"]).date()).days
         when = "today" if days <= 0 else "yesterday" if days == 1 else f"{days} days ago"
-        last = {"id": r["id"], "when": when, "items": order_item_rows(db, r),
+        last = {"id": r["id"], "when": when, **items_and_total(db, r),
                 "can_reorder": bool(items) and all(i["product_id"] and i["size_id"] for i in items)}
     return {"pending": pending, "ready": ready, "last": last}
 
@@ -1950,7 +2060,7 @@ def api_my_orders():
         "placed_utc": r["created_at"].replace(" ", "T") + "Z",
         "completed_at": fmt_local(r["completed_at"], with_date=False) if r["completed_at"] else None,
         "comments": r["comments"],
-        "items": order_item_rows(db, r),
+        **items_and_total(db, r),
     } for r in rows]
     return {"orders": orders, "page": page, "pages": pages, "total": total, "per_page": MY_ORDERS_PER_PAGE,
             "now": fmt_local(datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S"), with_date=False)}
@@ -1971,7 +2081,7 @@ def api_my_updates():
     pending = db.execute("SELECT COUNT(*) FROM orders WHERE user_id=? AND status='new'", (me,)).fetchone()[0]
     return {"pending": pending, "ready": [{
         "id": r["id"], "completed_at": fmt_local(r["completed_at"], with_date=False),
-        "items": order_item_rows(db, r)} for r in rows]}
+        **items_and_total(db, r)} for r in rows]}
 
 
 @app.route("/api/my-updates/seen", methods=["POST"])

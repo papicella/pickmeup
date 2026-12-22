@@ -1,0 +1,185 @@
+// Menu & Prices tab. The server decides everything (Plus plan, "every price set" rule); this page only shows it.
+(function () {
+  var KINDS = [['milks', 'Milk', 'milk'], ['flavours', 'Flavours', 'flavour'], ['extras', 'Extras', 'extra']];
+  var snap = null, dirty = false;
+  var $ = function (id) { return document.getElementById(id); };
+  function h(tag, cls, text) { var n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; }
+  function api(method, url, body) {
+    return fetch(url, { method: method, credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: body ? JSON.stringify(body) : undefined })
+      .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, d: d }; }); });
+  }
+  var toast = h('div', 'toast'); toast.hidden = true; toast.setAttribute('role', 'status'); document.body.appendChild(toast);
+  var toastTimer;
+  // The message shows at the top of the page AND as a pop-up where the finger is, so a save is never missed.
+  function say(msg, bad) {
+    var s = $('pxStatus'); s.textContent = msg || ''; s.className = 'muted' + (bad ? ' px-bad' : '');
+    clearTimeout(toastTimer);
+    if (!msg) { toast.hidden = true; return; }
+    toast.textContent = (bad ? '' : '\u2713 ') + msg; toast.classList.toggle('toast-bad', !!bad); toast.hidden = false;
+    toastTimer = setTimeout(function () { toast.hidden = true; }, bad ? 6000 : 3500);
+  }
+
+  function toCents(text) {                       // "4.50" -> 450, "" -> null, anything else -> NaN
+    var t = String(text).trim().replace(/^\$/, '');
+    if (t === '') return null;
+    if (!/^\d{1,4}(\.\d{1,2})?$/.test(t)) return NaN;
+    var p = t.split('.');
+    return parseInt(p[0], 10) * 100 + (p[1] ? parseInt((p[1] + '0').slice(0, 2), 10) : 0);
+  }
+  function toDollars(c) { return c == null ? '' : (Math.floor(c / 100) + '.' + ('0' + (c % 100)).slice(-2)); }
+
+  function priceBox(cents, label) {
+    var i = h('input', 'px-price'); i.type = 'text'; i.inputMode = 'decimal'; i.autocomplete = 'off';
+    i.placeholder = '0.00'; i.value = toDollars(cents); i.setAttribute('aria-label', label); i.disabled = !snap.plus;
+    i.addEventListener('input', function () { dirty = true; $('pxSave').disabled = !snap.plus; });
+    return i;
+  }
+
+  function renderSwitch() {
+    var sw = $('pxSwitch'), note = $('pxSwitchNote');
+    sw.checked = snap.enabled;
+    $('pxSwitchLabel').textContent = snap.enabled ? 'Prices are ON' : 'Prices are OFF';
+    sw.disabled = !snap.plus || (!snap.enabled && snap.missing.length > 0);
+    $('pxPlus').hidden = snap.plus;
+    $('pxSwitchCard').classList.toggle('px-locked', !snap.plus);
+    if (!snap.plus) note.textContent = 'Available on Plus. Contact us to upgrade.';
+    else if (snap.enabled) note.textContent = 'Customers can see prices on the order page. Staff see them too.';
+    else if (snap.missing.length) note.textContent = 'Set every price below first (' + snap.missing.length + ' still to set), then turn this on.';
+    else note.textContent = 'Every price is set. Turn this on to show prices to customers.';
+    var gaps = $('pxGaps'); gaps.hidden = !snap.plus || !snap.missing.length;
+    $('pxGapsSummary').textContent = snap.missing.length + ' still to set';
+    var ul = $('pxGapsList'); ul.textContent = '';
+    snap.missing.forEach(function (m) { ul.appendChild(h('li', null, m)); });
+  }
+
+  function renderDrinks() {
+    var q = $('pxQuick'); q.textContent = '';
+    var names = [];
+    snap.drinks.forEach(function (d) { d.sizes.forEach(function (s) { if (names.indexOf(s.name) < 0) names.push(s.name); }); });
+    if (snap.plus && names.length > 1) {
+      q.appendChild(h('div', 'muted', 'Quick fill: put one price in every empty box of a size (you can still change each one).'));
+      names.forEach(function (n) {
+        var w = h('span', 'px-q'), i = h('input', 'px-price'); i.type = 'text'; i.inputMode = 'decimal'; i.placeholder = '0.00';
+        i.setAttribute('aria-label', 'Price for every empty ' + n);
+        var b = h('button', 'btn btn-small btn-ghost', 'Fill ' + n); b.type = 'button';
+        b.addEventListener('click', function () {
+          var c = toCents(i.value);
+          if (c === null || isNaN(c)) { say('Type a price like 4.50 first.', true); return; }
+          document.querySelectorAll('#pxDrinkRows input[data-size-name="' + n + '"]').forEach(function (x) { if (x.value.trim() === '') x.value = toDollars(c); });
+          dirty = true; $('pxSave').disabled = false; say('Filled. Check the prices, then tap Save prices.');
+        });
+        w.appendChild(h('span', 'px-qname', n)); w.appendChild(i); w.appendChild(b); q.appendChild(w);
+      });
+    }
+    var rows = $('pxDrinkRows'); rows.textContent = '';
+    snap.drinks.forEach(function (d) {
+      var r = h('div', 'px-row px-drink');
+      var head = h('div', 'px-drinkhead');
+      if (window.PregoIcons) head.appendChild(window.PregoIcons.make(d.name, true));
+      head.appendChild(h('div', 'px-name', d.name));
+      r.appendChild(head);
+      var cells = h('div', 'px-cells');
+      d.sizes.forEach(function (s) {
+        var c = h('label', 'px-cell'); c.appendChild(h('span', 'px-size', s.name));
+        var i = priceBox(s.price_cents, d.name + ' ' + s.name + ' price in dollars');
+        i.dataset.product = d.id; i.dataset.size = s.size_id; i.dataset.sizeName = s.name; i.dataset.role = 'size';
+        c.appendChild(i); cells.appendChild(c);
+      });
+      r.appendChild(cells); rows.appendChild(r);
+    });
+  }
+
+  function renderLists() {
+    var box = $('pxLists'); box.textContent = '';
+    KINDS.forEach(function (k) {
+      var kind = k[0], title = k[1], label = k[2], items = snap[kind];
+      var card = h('div', 'card px-card'); card.appendChild(h('h2', null, title));
+      var active = items.filter(function (x) { return x.active; }), removed = items.filter(function (x) { return !x.active; });
+      active.forEach(function (it, idx) {
+        var r = h('div', 'px-row px-item');
+        r.appendChild(h('div', 'px-name', it.name));
+        if (it.is_default && kind === 'flavours') r.appendChild(h('span', 'muted px-nopr', 'free'));
+        else { var i = priceBox(it.add_on_cents, it.name + ' extra price in dollars'); i.dataset.kind = kind; i.dataset.id = it.id; i.dataset.role = 'opt'; r.appendChild(i); }
+        var tools = h('div', 'px-tools');
+        tools.appendChild(tool('▲', 'Move up', idx === 0, function () { act(kind, it.id, { move: 'up' }); }));
+        tools.appendChild(tool('▼', 'Move down', idx === active.length - 1, function () { act(kind, it.id, { move: 'down' }); }));
+        tools.appendChild(tool('Rename', 'Rename ' + it.name, false, function () {
+          var n = window.prompt('New name for ' + it.name, it.name); if (n != null && n.trim()) act(kind, it.id, { name: n });
+        }));
+        if (!(it.is_default && kind === 'flavours')) tools.appendChild(tool('Remove', 'Remove ' + it.name, false, function () {
+          if (window.confirm('Remove ' + it.name + ' from the order page? Past orders keep it.')) act(kind, it.id, { active: false });
+        }));
+        r.appendChild(tools); card.appendChild(r);
+      });
+      var add = h('div', 'px-add');
+      var ni = h('input', 'search-box'); ni.type = 'text'; ni.maxLength = 40; ni.placeholder = 'New ' + label + ' name'; ni.setAttribute('aria-label', 'New ' + label + ' name');
+      var pi = h('input', 'px-price'); pi.type = 'text'; pi.inputMode = 'decimal'; pi.placeholder = snap.enabled ? 'price' : '0.00'; pi.disabled = !snap.plus; pi.setAttribute('aria-label', 'New ' + label + ' price in dollars');
+      var ab = h('button', 'btn btn-small', 'Add'); ab.type = 'button';
+      ab.addEventListener('click', function () {
+        if (guardDirty()) return;
+        var c = toCents(pi.value);
+        if (isNaN(c)) { say('Type the price like 0.80.', true); return; }
+        var body = { name: ni.value }; if (c !== null) body.price_cents = c;
+        api('POST', '/admin/api/options/' + kind, body).then(function (res) { done(res, 'Added.'); });
+      });
+      add.appendChild(ni); add.appendChild(pi); add.appendChild(ab); card.appendChild(add);
+      if (!snap.plus) card.appendChild(h('p', 'muted px-hint', 'Prices for new items are available on Plus.'));
+      if (removed.length) {
+        var det = h('details', 'px-removed'); det.appendChild(h('summary', null, 'Removed (' + removed.length + ')'));
+        removed.forEach(function (it) {
+          var r = h('div', 'px-row'); r.appendChild(h('div', 'px-name', it.name));
+          r.appendChild(tool('Bring back', 'Bring back ' + it.name, false, function () { act(kind, it.id, { active: true }); }));
+          det.appendChild(r);
+        });
+        card.appendChild(det);
+      }
+      box.appendChild(card);
+    });
+  }
+  function tool(text, label, disabled, fn) {
+    var b = h('button', 'btn btn-small btn-ghost', text); b.type = 'button'; b.setAttribute('aria-label', label); b.disabled = disabled;
+    b.addEventListener('click', fn); return b;
+  }
+  function guardDirty() { if (dirty) { say('Save your price changes first (or reload the page to drop them).', true); return true; } return false; }
+  function act(kind, id, body) {
+    if (guardDirty()) return;
+    api('POST', '/admin/api/options/' + kind + '/' + id, body).then(function (res) { done(res, 'Saved.'); });
+  }
+  function done(res, okMsg) {
+    if (!res.ok) { say(res.d.error || 'That did not work.', true); return; }
+    snap = res.d; dirty = false; render(); say(okMsg);
+  }
+  function render() { renderSwitch(); renderDrinks(); renderLists(); $('pxSave').disabled = true; $('pxSave').hidden = !snap.plus; }
+
+  $('pxSwitch').addEventListener('change', function () {
+    var want = this.checked;
+    if (want && guardDirty()) { this.checked = false; return; }
+    api('POST', '/admin/api/prices/enabled', { enabled: want }).then(function (res) {
+      if (!res.ok) { say(res.d.error || 'That did not work.', true); $('pxSwitch').checked = !want; return; }
+      snap = res.d; render(); say(want ? 'Prices are now showing to customers.' : 'Prices are hidden.');
+    });
+  });
+
+  $('pxSave').addEventListener('click', function () {
+    var body = { sizes: [], milks: [], flavours: [], extras: [] }, bad = false;
+    document.querySelectorAll('input[data-role]').forEach(function (i) {
+      var c = toCents(i.value);
+      if (isNaN(c)) { bad = true; i.classList.add('px-invalid'); return; }
+      i.classList.remove('px-invalid');
+      if (i.dataset.role === 'size') body.sizes.push({ product_id: +i.dataset.product, size_id: +i.dataset.size, price_cents: c });
+      else body[i.dataset.kind].push({ id: +i.dataset.id, price_cents: c });
+    });
+    if (bad) { say('Some prices are not valid. Use dollars like 4.50.', true); return; }
+    api('POST', '/admin/api/prices', body).then(function (res) {
+      if (!res.ok) { say(res.d.error || 'That did not work.', true); return; }
+      var wasOn = snap.enabled; snap = res.d; dirty = false; render();
+      var sb = $('pxSave'); sb.textContent = 'Saved \u2713'; setTimeout(function () { sb.textContent = 'Save prices'; }, 2500);
+      say(wasOn && !snap.enabled ? 'Saved. A price is empty, so prices were switched off. Fill it in and turn them on again.' : 'Prices saved.');
+    });
+  });
+
+  api('GET', '/admin/api/prices').then(function (res) {
+    if (!res.ok) { say(res.d.error || 'Could not load.', true); return; }
+    snap = res.d; render(); say('');
+  });
+})();

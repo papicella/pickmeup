@@ -56,6 +56,7 @@ CREATE TABLE IF NOT EXISTS milk_types (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     name TEXT NOT NULL UNIQUE,
     surcharge_cents INTEGER NOT NULL DEFAULT 0,
+    add_on_cents INTEGER,                 -- the price this adds (NULL = not set yet; 0 = free)
     is_default INTEGER NOT NULL DEFAULT 0,
     sort_order INTEGER NOT NULL DEFAULT 0,
     active INTEGER NOT NULL DEFAULT 1
@@ -77,6 +78,7 @@ CREATE TABLE IF NOT EXISTS sugar_options (
 CREATE TABLE IF NOT EXISTS flavour_options (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     name TEXT NOT NULL UNIQUE,
+    add_on_cents INTEGER,                 -- the price this adds (NULL = not set yet; 0 = free)
     is_default INTEGER NOT NULL DEFAULT 0,
     sort_order INTEGER NOT NULL DEFAULT 0,
     active INTEGER NOT NULL DEFAULT 1
@@ -89,6 +91,7 @@ CREATE TABLE IF NOT EXISTS extras (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     name TEXT NOT NULL UNIQUE,
     surcharge_cents INTEGER NOT NULL DEFAULT 0,
+    add_on_cents INTEGER,                 -- the price this adds (NULL = not set yet; 0 = free)
     sort_order INTEGER NOT NULL DEFAULT 0,
     active INTEGER NOT NULL DEFAULT 1
 );
@@ -165,6 +168,9 @@ def migrate_menu(db):
         db.execute("ALTER TABLE order_items ADD COLUMN flavour_id INTEGER REFERENCES flavour_options(id)")
     if "flavour_name" not in cols("order_items"):
         db.execute("ALTER TABLE order_items ADD COLUMN flavour_name TEXT")
+    for table in ("milk_types", "flavour_options", "extras"):     # add-on prices; NULL = not set (so prices stay OFF)
+        if "add_on_cents" not in cols(table):
+            db.execute(f"ALTER TABLE {table} ADD COLUMN add_on_cents INTEGER")
     if not db.execute("SELECT COUNT(*) FROM flavour_options").fetchone()[0]:
         for i, name in enumerate(FLAVOURS, 1):
             db.execute("INSERT INTO flavour_options (name, is_default, sort_order) VALUES (?,?,?)",
@@ -329,26 +335,30 @@ def add_piccolo(db):
     db.execute("INSERT INTO menu_migrations (name) VALUES ('piccolo-v1')")
 
 
-def get_menu(db):
-    """Everything the Place Order page needs, as plain JSON-able data."""
+def get_menu(db, prices=False):
+    """Everything the Place Order page needs, as plain JSON-able data.
+    Prices are left OUT unless prices=True (the shop switched them on AND has the Plus plan), so with
+    prices off nothing price-related ever reaches a customer's phone."""
     rows = lambda q, *a: [dict(r) for r in db.execute(q, a).fetchall()]
+    add_on = ", add_on_cents" if prices else ""
     menu = {
-        "milk_types": rows("SELECT id, name, surcharge_cents, is_default FROM milk_types "
+        "milk_types": rows(f"SELECT id, name, is_default{add_on} FROM milk_types "
                            "WHERE active=1 ORDER BY sort_order"),
         "milk_amounts": rows("SELECT id, name, is_default FROM milk_amounts "
                              "WHERE active=1 ORDER BY sort_order"),
         "sugars": rows("SELECT id, name, is_default FROM sugar_options WHERE active=1 ORDER BY sort_order"),
-        "flavours": rows("SELECT id, name, is_default FROM flavour_options WHERE active=1 ORDER BY sort_order"),
+        "flavours": rows(f"SELECT id, name, is_default{add_on} FROM flavour_options WHERE active=1 ORDER BY sort_order"),
         "categories": [],
+        "prices_on": bool(prices),
     }
     for c in rows("SELECT id, name FROM categories WHERE active=1 ORDER BY sort_order"):
         c["products"] = rows("SELECT id, name, description, milk_mode, allow_milk_amount, allow_sugar, allow_flavour "
                              "FROM products WHERE category_id=? AND active=1 ORDER BY sort_order", c["id"])
         for p in c["products"]:
-            p["sizes"] = rows("SELECT s.id, s.code, s.name, ps.price_cents, ps.is_default "
+            p["sizes"] = rows("SELECT s.id, s.code, s.name, ps.is_default" + (", ps.price_cents" if prices else "") + " "
                               "FROM product_sizes ps JOIN sizes s ON s.id=ps.size_id "
                               "WHERE ps.product_id=? ORDER BY s.sort_order", p["id"])
-            p["extras"] = rows("SELECT e.id, e.name, e.surcharge_cents FROM product_extras pe "
+            p["extras"] = rows(f"SELECT e.id, e.name{', e.add_on_cents' if prices else ''} FROM product_extras pe "
                                "JOIN extras e ON e.id=pe.extra_id WHERE pe.product_id=? AND e.active=1 "
                                "ORDER BY e.sort_order", p["id"])
         menu["categories"].append(c)

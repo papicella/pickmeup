@@ -82,3 +82,18 @@ def test_menu_json_matches_what_the_order_check_accepts(customer, menu, db):
         for p in cat["products"]:
             lines, err = appmod.build_order_lines(db, [drink(menu, p["name"])])
             assert err is None, f"{p['name']}: {err}"
+
+
+def test_every_python_module_the_app_imports_is_copied_into_the_container():
+    """A new module that the Dockerfile does not copy would crash the deployed app on start."""
+    import os
+    import re
+    root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    source = open(os.path.join(root, "app.py"), encoding="utf-8").read()
+    local = {m for m in re.findall(r"^import (\w+)$", source, re.M) if os.path.isfile(os.path.join(root, m + ".py"))}
+    local.add("app")
+    copied = set()
+    for line in open(os.path.join(root, "Dockerfile"), encoding="utf-8"):
+        if line.startswith("COPY ") and ".py" in line:
+            copied |= {w[:-3] for w in line.split()[1:-1] if w.endswith(".py")}
+    assert local <= copied, f"not copied by the Dockerfile: {sorted(local - copied)}"

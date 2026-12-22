@@ -12,6 +12,9 @@
     (kids || []).forEach(function (c) { if (c) n.appendChild(c); });
     return n;
   }
+  // Money is only ever shown when the server says prices are on (menu.prices_on); with them off none of this runs.
+  function fmt(c) { return '$' + (c / 100).toFixed(2); }
+  function addOn(a) { return a && a.add_on_cents > 0 ? ' (+' + fmt(a.add_on_cents) + ')' : ''; }
   function describe(l) {
     var o = [l.sizeName];
     if (l.milkName) o.push(l.milkName);
@@ -32,11 +35,20 @@
       flavour: (menu.flavours || []).filter(function (a) { return a.is_default; })[0] || null,
       extras: {}, qty: 1
     };
+    var money = !!menu.prices_on;
     var body = h('div', { class: 'opt-body', hidden: '' });
     var root = h('div', { class: 'prod' });
+    var from = null;
+    if (money) {          // "from $4.00" on the card, or just the price when every size costs the same
+      var ps = p.sizes.map(function (s) { return s.price_cents; }).filter(function (c) { return c != null; });
+      if (ps.length) {
+        var lo = Math.min.apply(null, ps), hi = Math.max.apply(null, ps);
+        from = h('span', { class: 'prod-from', text: (lo !== hi ? 'from ' : '') + fmt(lo) });
+      }
+    }
     var head = h('button', { class: 'prod-head', type: 'button', 'aria-expanded': 'false' }, [
       window.PregoIcons ? window.PregoIcons.make(p.name) : null,
-      h('span', { class: 'prod-name', text: p.name }), h('span', { class: 'chev', text: '▾' })]);
+      h('span', { class: 'prod-name', text: p.name }), from, h('span', { class: 'chev', text: '▾' })]);
     head.addEventListener('click', function () {
       var open = body.hasAttribute('hidden');
       document.querySelectorAll('.opt-body').forEach(function (b) { b.setAttribute('hidden', ''); });
@@ -48,9 +60,11 @@
     if (p.sizes.length > 1) {
       var seg = h('div', { class: 'seg', role: 'group', 'aria-label': 'Size' });
       p.sizes.forEach(function (s) {
-        var b = h('button', { type: 'button', class: 'seg-btn', text: s.name, 'aria-pressed': String(s === st.size) });
+        var b = h('button', { type: 'button', class: 'seg-btn', 'aria-pressed': String(s === st.size) },
+          [h('span', { class: 'seg-name', text: s.name }),
+           money && s.price_cents != null ? h('span', { class: 'seg-price', text: fmt(s.price_cents) }) : null]);
         b.addEventListener('click', function () {
-          st.size = s;
+          st.size = s; refresh();
           seg.querySelectorAll('.seg-btn').forEach(function (x) { x.setAttribute('aria-pressed', 'false'); });
           b.setAttribute('aria-pressed', 'true');
         });
@@ -64,7 +78,7 @@
       var sel = h('select', { 'aria-label': 'Milk' });
       if (p.milk_mode === 'optional') sel.appendChild(h('option', { value: '', text: 'No milk' }));
       menu.milk_types.forEach(function (m) {
-        var o = h('option', { value: m.id, text: m.name });
+        var o = h('option', { value: m.id, text: m.name + (money ? addOn(m) : '') });
         if (st.milk && st.milk.id === m.id) o.selected = true;
         sel.appendChild(o);
       });
@@ -72,6 +86,7 @@
       sel.addEventListener('change', function () {
         st.milk = menu.milk_types.filter(function (m) { return String(m.id) === sel.value; })[0] || null;
         if (amtWrap) amtWrap.hidden = !st.milk;
+        refresh();
       });
       body.appendChild(h('div', { class: 'field' }, [h('div', { class: 'lbl', text: 'Milk' }), sel]));
       if (p.allow_milk_amount) {
@@ -108,12 +123,13 @@
     if (p.allow_flavour && menu.flavours && menu.flavours.length) {
       var fsel = h('select', { 'aria-label': 'Flavour' });
       menu.flavours.forEach(function (a) {
-        var o = h('option', { value: a.id, text: a.name });
+        var o = h('option', { value: a.id, text: a.name + (money && !a.is_default ? addOn(a) : '') });
         if (st.flavour && st.flavour.id === a.id) o.selected = true;
         fsel.appendChild(o);
       });
       fsel.addEventListener('change', function () {
         st.flavour = menu.flavours.filter(function (a) { return String(a.id) === fsel.value; })[0];
+        refresh();
       });
       body.appendChild(h('div', { class: 'field' }, [h('div', { class: 'lbl', text: 'Flavour' }), fsel]));
     }
@@ -121,19 +137,34 @@
     // extras as toggle switches
     p.extras.forEach(function (e) {
       var cb = h('input', { type: 'checkbox', class: 'sw-input' });
-      cb.addEventListener('change', function () { if (cb.checked) st.extras[e.id] = e; else delete st.extras[e.id]; });
+      cb.addEventListener('change', function () { if (cb.checked) st.extras[e.id] = e; else delete st.extras[e.id]; refresh(); });
       body.appendChild(h('label', { class: 'switch' }, [
-        h('span', { text: e.name }), cb, h('span', { class: 'sw-track' })]));
+        h('span', { text: e.name + (money && e.add_on_cents > 0 ? ' +' + fmt(e.add_on_cents) : '') }), cb, h('span', { class: 'sw-track' })]));
     });
 
     // quantity + add
     var qtyN = h('span', { class: 'qty-n', text: '1' });
-    function setQty(n) { st.qty = Math.max(1, Math.min(20, n)); qtyN.textContent = st.qty; }
+    function setQty(n) { st.qty = Math.max(1, Math.min(20, n)); qtyN.textContent = st.qty; refresh(); }
     var qty = h('div', { class: 'qty' }, [
       h('button', { type: 'button', class: 'qty-b', text: '−', 'aria-label': 'Fewer', onclick: function () { setQty(st.qty - 1); } }),
       qtyN,
       h('button', { type: 'button', class: 'qty-b', text: '+', 'aria-label': 'More', onclick: function () { setQty(st.qty + 1); } })]);
     var add = h('button', { type: 'button', class: 'btn', text: 'Add to order' });
+    // what this drink costs with the choices made so far (size + milk + flavour + extras, times the quantity), or null
+    function linePrice() {
+      if (!money || st.size.price_cents == null) return null;
+      var c = st.size.price_cents;
+      if (st.milk) { if (st.milk.add_on_cents == null) return null; c += st.milk.add_on_cents; }
+      if (p.allow_flavour && st.flavour && !st.flavour.is_default) { if (st.flavour.add_on_cents == null) return null; c += st.flavour.add_on_cents; }
+      var ks = Object.keys(st.extras);
+      for (var i = 0; i < ks.length; i++) { var a = st.extras[ks[i]].add_on_cents; if (a == null) return null; c += a; }
+      return c * st.qty;
+    }
+    function refresh() {
+      if (!money) return;
+      var c = linePrice();
+      add.textContent = 'Add to order' + (c == null ? '' : ' \u00b7 ' + fmt(c));
+    }
     add.addEventListener('click', function () {
       var line = {
         productId: p.id, name: p.name, sizeId: st.size.id, sizeName: st.size.name,
@@ -147,13 +178,14 @@
         flavourName: (p.allow_flavour && st.flavour) ? st.flavour.name : null,
         flavourIsDefault: !!(st.flavour && st.flavour.is_default),
         extras: Object.keys(st.extras).map(function (k) { return { id: st.extras[k].id, name: st.extras[k].name }; }),
-        qty: st.qty
+        qty: st.qty, cents: money ? linePrice() : null
       };
       onAdd(line);
       body.setAttribute('hidden', ''); head.setAttribute('aria-expanded', 'false');
       setQty(1);
     });
     body.appendChild(h('div', { class: 'add-row' }, [qty, add]));
+    refresh();
 
     root.appendChild(head); root.appendChild(body);
     return root;
@@ -192,5 +224,5 @@
     return { product_id: l.productId, size_id: l.sizeId, milk_type_id: l.milkId, milk_amount_id: l.amountId,
              sugar_id: l.sugarId, flavour_id: l.flavourId, extra_ids: l.extras.map(function (e) { return e.id; }), quantity: l.qty };
   }
-  window.PregoBuilder = { h: h, describe: describe, card: card, toPayload: toPayload, attachSearch: attachSearch };
+  window.PregoBuilder = { h: h, fmt: fmt, describe: describe, card: card, toPayload: toPayload, attachSearch: attachSearch };
 })();
