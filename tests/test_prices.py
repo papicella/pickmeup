@@ -254,8 +254,26 @@ def test_customers_and_visitors_cannot_use_the_prices_tools(customer, anon):
     assert sam.get("/prices").status_code == 403
 
 
-def test_plan_defaults_to_standard_and_must_be_valid():
+def test_plan_setting_is_checked_and_can_be_overridden(monkeypatch):
+    monkeypatch.setenv("PLAN", "standard")
     assert appmod.load_shop("pregocafe")["plan"] == "standard"
+    monkeypatch.setenv("PLAN", "gold")
+    try:
+        appmod.load_shop("pregocafe")
+        assert False, "an unknown plan must stop the app"
+    except SystemExit as e:
+        assert "plan must be" in str(e)
+
+
+def test_prego_has_plus_but_prices_are_still_off_until_the_owner_switches_them_on(db, monkeypatch):
+    """Plus only UNLOCKS the feature. A fresh or just-upgraded Prego database shows no prices."""
+    monkeypatch.delenv("PLAN", raising=False)
+    prego = appmod.load_shop("pregocafe")
+    assert prego["plan"] == "plus"
+    import prices
+    assert prices.plan_is_plus(prego) is True
+    assert prices.prices_visible(db, prego) is False
+    assert find_price_keys(menu.get_menu(db, prices=prices.prices_visible(db, prego))) == set()
 
 
 def test_prices_page_is_admin_only_and_in_the_menu(admin, customer):
