@@ -295,6 +295,7 @@ def login_required(view):
             if request.path.startswith(("/api/", "/admin/api/")):
                 # a background check from a page left open after the session ended: say so plainly, so the
                 # page can stop asking (a redirect to the login page just looked like a normal answer)
+                log_signed_out(request.path)
                 return {"error": "You have been signed out. Please sign in again.", "signed_out": True}, 401
             return redirect(url_for("login"))
         return view(*a, **kw)
@@ -311,16 +312,29 @@ def admin_required(view):
     return wrapped
 
 
+def log_signed_out(path):
+    """Say WHY a background check was refused (401), so a burst of them in the logs explains itself:
+    no-cookie = no session at all (signed out, expired or cleared); user-missing = account deleted;
+    password-changed = password reset since this device signed in. Only fires on a refusal, never on normal polling."""
+    ua = "".join(ch for ch in request.headers.get("User-Agent", "") if ch.isprintable())[:70]
+    print(f"[prego] signed-out poll: reason={getattr(g, 'auth_reason', 'no-cookie')} path={path} ua={ua}", flush=True)
+
+
 @app.before_request
 def load_user():
     g.user = None
+    g.auth_reason = "no-cookie"
     uid = session.get("user_id")
     if uid:
         g.user = get_db().execute(
             "SELECT * FROM users WHERE id = ?", (uid,)).fetchone()
-        if g.user is None or session.get("pwv", 0) != g.user["pw_version"]:
-            g.user = None          # deleted account, or the password was changed/reset since this device signed in
-            session.clear()
+        if g.user is None:
+            g.auth_reason = "user-missing"
+        elif session.get("pwv", 0) != g.user["pw_version"]:
+            g.auth_reason = "password-changed"
+            g.user = None
+        if g.user is None:
+            session.clear()        # deleted account, or the password was changed/reset since this device signed in
 
 
 @app.before_request

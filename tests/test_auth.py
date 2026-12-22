@@ -144,3 +144,26 @@ def test_register_page_shows_the_trust_message_up_front(anon):
     assert "never sold or shared for advertising" in html
     assert "/privacy" in html
     assert html.index("Quick and private") < html.index('id="regForm"')   # above the form, not buried below it
+
+
+def test_a_refused_background_check_logs_why(anon, customer, db, capsys):
+    """The 401 log line names the cause, so a burst of them in production can be explained."""
+    anon.get("/api/menu")
+    assert "signed-out poll: reason=no-cookie path=/api/menu" in capsys.readouterr().out
+
+    c, uid = customer
+    db.execute("UPDATE users SET pw_version = 5 WHERE id=?", (uid,))
+    db.commit()
+    assert c.get("/api/menu").status_code == 401
+    assert "reason=password-changed" in capsys.readouterr().out
+
+    ghost = appmod.app.test_client()
+    sign_in(ghost, 99999)
+    assert ghost.get("/api/menu").status_code == 401
+    assert "reason=user-missing" in capsys.readouterr().out
+
+
+def test_normal_polling_does_not_log_signed_out_lines(customer, capsys):
+    c, _ = customer
+    assert c.get("/api/menu").status_code == 200
+    assert "signed-out poll" not in capsys.readouterr().out
