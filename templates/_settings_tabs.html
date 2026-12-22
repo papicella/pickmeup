@@ -1,0 +1,7 @@
+{# The row of sections inside Settings. Each is still its own page, so links and bookmarks keep working. #}
+<nav class="stabs" aria-label="Settings sections">
+  <a class="stab{{ ' current' if active=='settings' }}" href="{{ url_for('settings') }}"{% if active=='settings' %} aria-current="page"{% endif %}>General</a>
+  <a class="stab{{ ' current' if active=='alerts' }}" href="{{ url_for('alerts') }}"{% if active=='alerts' %} aria-current="page"{% endif %}>{{ 'Alerts' if g.user['is_admin'] else 'Reminders' }}</a>
+  {% if g.user['is_admin'] %}<a class="stab{{ ' current' if active=='poster' }}" href="{{ url_for('poster') }}"{% if active=='poster' %} aria-current="page"{% endif %}>QR Poster</a>{% endif %}
+  <a class="stab{{ ' current' if active=='password' }}" href="{{ url_for('change_password') }}"{% if active=='password' %} aria-current="page"{% endif %}>Password</a>
+</nav>

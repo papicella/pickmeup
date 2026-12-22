@@ -4,6 +4,7 @@
 {% block body %}
 <div class="no-print">
   <h1>QR Poster</h1>
+  {% include "_settings_tabs.html" %}
   <p class="muted fav-intro">Print this and put it on the counter. Customers scan it with their phone camera to register.</p>
   {% if local_only %}
   <div class="flash error">You are looking at this on your own computer, so the QR code points to <strong>{{ shown_url }}</strong>, which only works here. Open this page from your live site to get the right code.</div>

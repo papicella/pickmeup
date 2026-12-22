@@ -67,14 +67,11 @@
     <a href="{{ url_for('admin') }}" class="{{ 'active' if active=='admin' }}">{{ icon('shield') }}<span>Admin</span></a>
     {% endif %}
     <a href="{{ url_for('analytics') }}" class="{{ 'active' if active=='analytics' }}">{{ icon('chart') }}<span>Analytics</span></a>
-    <a href="{{ url_for('alerts') }}" class="{{ 'active' if active=='alerts' }}">{{ icon('bell') }}<span>Alerts</span></a>
     {% if g.user['is_admin'] %}
     <a href="{{ url_for('users_page') }}" class="{{ 'active' if active=='customers' }}">{{ icon('users') }}<span>Customers</span></a>
-    <a href="{{ url_for('poster') }}" class="{{ 'active' if active=='poster' }}">{{ icon('qr') }}<span>QR Poster</span></a>
     {% endif %}
-    <a href="{{ url_for('settings') }}" class="{{ 'active' if active=='settings' }}">{{ icon('gear') }}<span>Settings</span></a>
+    <a href="{{ url_for('settings') }}" class="{{ 'active' if active in ('settings','alerts','poster','password') }}">{{ icon('gear') }}<span>Settings</span></a>
     <a href="{{ url_for('suggestions') }}" class="{{ 'active' if active=='suggestions' }}">{{ icon('bulb') }}<span>Suggestion Box</span></a>
-    <a href="{{ url_for('change_password') }}" class="{{ 'active' if active=='password' }}">{{ icon('key') }}<span>Change Passwd</span></a>
   </nav>
   <div class="scrim" id="scrim"></div>
   <main class="content{% block mainclass %}{% endblock %}">

@@ -666,3 +666,9 @@ html.text-large .ts-sample.ts-lg{zoom:1}
 .poster-trust{list-style:none;margin:2.6cqw 0 0;padding:2.2cqw 3.4cqw;width:100%;background:#eaf3ea;border:.35cqw solid #b9d8bd;border-radius:2.4cqw;text-align:left;font-size:3cqw;line-height:1.25}
 .poster-trust li{position:relative;padding:.7cqw 0 .7cqw 5.2cqw;color:#24512d;font-weight:600}
 .poster-trust li::before{content:"\2713";position:absolute;left:0;top:.5cqw;font-weight:800;color:#2f6b3a}
+
+/* Settings sections: General / Alerts / QR Poster / Suggestions / Password */
+.stabs{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 16px}
+.stab{display:inline-flex;align-items:center;min-height:44px;padding:8px 16px;border-radius:20px;font-weight:600;font-size:15px;background:var(--latte);color:var(--espresso);text-decoration:none}
+.stab.current{background:var(--coffee);color:var(--white)}
+@media print{.stabs{display:none}}

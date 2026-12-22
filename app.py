@@ -1123,7 +1123,7 @@ def asset_links():
 @app.route("/settings")
 @login_required
 def settings():
-    """Settings for everyone (text size, saved on the device). Admins also get the order-alerts and pause-ordering switches."""
+    """Settings for everyone (text size, saved on the device). Admins also get the pause-ordering switch. Alerts, QR Poster, Suggestions and Password are tabs inside Settings."""
     return render_template("settings.html", active="settings")
 
 

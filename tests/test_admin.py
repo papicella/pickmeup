@@ -184,3 +184,53 @@ def test_poster_reassures_customers_there_is_no_app_and_no_card(admin):
     assert "No card details" in html
     assert "Delete any time" in html
     assert "Home Screen" not in html             # the old 'save it to your phone' step sounded like installing an app
+
+
+def _side_menu(html):
+    """The link labels in the left-hand menu, in order."""
+    import re
+    nav = html.split('id="sidenav"', 1)[1].split("</nav>", 1)[0]
+    return re.findall(r"<span>([^<]+)</span>", nav)
+
+
+def test_side_menu_is_short_and_the_rest_live_in_settings(admin, customer):
+    boss, _ = admin
+    menu = _side_menu(boss.get("/settings").get_data(as_text=True))
+    assert menu == ["Home", "Place Order", "Favourites", "View Orders", "Admin", "Analytics",
+                    "Customers", "Settings", "Suggestion Box"]
+    for gone in ("Alerts", "QR Poster", "Change Passwd"):
+        assert gone not in menu
+    sam, _ = customer
+    assert _side_menu(sam.get("/settings").get_data(as_text=True)) == [
+        "Home", "Place Order", "Favourites", "View Orders", "Analytics", "Settings", "Suggestion Box"]
+
+
+def test_every_settings_section_shows_the_tabs_and_lights_up_settings(admin, customer):
+    boss, _ = admin
+    for path, label in (("/settings", "General"), ("/alerts", "Alerts"), ("/poster", "QR Poster"),
+                        ("/change-password", "Password")):
+        html = boss.get(path).get_data(as_text=True)
+        assert 'class="stabs"' in html, path
+        assert f'class="stab current" href="{path}" aria-current="page">{label}<' in html, path
+        assert 'class="active"' in html.split('id="sidenav"')[1].split("</nav>")[0], path
+    sam, _ = customer
+    html = sam.get("/alerts").get_data(as_text=True)
+    assert ">Reminders<" in html and ">QR Poster<" not in html
+    assert sam.get("/poster").status_code == 403          # still staff only
+    # Suggestion Box is its own menu item, not a Settings tab
+    sug = boss.get("/suggestions").get_data(as_text=True)
+    assert 'class="stabs"' not in sug
+    nav = sug.split('id="sidenav"')[1].split("</nav>")[0]
+    assert nav.count('class="active"') == 1 and "Suggestion Box" in nav.split('class="active"')[1].split("</a>")[0]
+
+
+def test_order_alerts_switch_lives_on_alerts_only(admin):
+    boss, _ = admin
+    assert 'id="alertsToggle"' in boss.get("/alerts").get_data(as_text=True)
+    assert 'id="alertsToggle"' not in boss.get("/settings").get_data(as_text=True)
+    assert 'id="pauseToggle"' in boss.get("/settings").get_data(as_text=True)
+
+
+def test_poster_tabs_are_not_printed(admin):
+    html = admin[0].get("/poster").get_data(as_text=True)
+    assert html.index('class="no-print"') < html.index('class="stabs"') < html.index('id="poster"')

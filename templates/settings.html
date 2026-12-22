@@ -2,18 +2,8 @@
 {% block title %}Settings - {{ shop.name }}{% endblock %}
 {% block body %}
 <h1>Settings</h1>
+{% include "_settings_tabs.html" %}
 {% if g.user['is_admin'] %}
-<div class="card alerts">
-  <label class="done-switch alert-toggle"><span class="done-label" id="alertToggleLabel">Alerts are ON</span><input type="checkbox" class="sw-input" id="alertsToggle" checked><span class="sw-track"></span></label>
-  <div>
-    <strong>Order alerts</strong> <span class="muted">(on by default)</span>
-    <div id="alertStatus" class="muted">Checking&hellip;</div>
-  </div>
-  <div class="alert-btns">
-    <button class="btn btn-small" id="enableAlerts" type="button">Turn on sound</button>
-    <button class="btn btn-small btn-ghost" id="testAlert" type="button">Test alert</button>
-  </div>
-</div>
 <div class="card alerts pause-card">
   <label class="done-switch alert-toggle"><span class="done-label" id="pauseLabel">Ordering is open</span><input type="checkbox" class="sw-input" id="pauseToggle"><span class="sw-track"></span></label>
   <div>
