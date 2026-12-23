@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Pick Me Up - mobile ordering for cafes</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  /* One A4 page. Open in Chrome, Print, "Save as PDF" (Margins: None, Background graphics: on). */
+  @page { size: A4; margin: 0; }
+  :root { --esp:#2b1a10; --brown:#5a3520; --orange:#ff8a1f; --amber:#ffb454; --cream:#fff7ec; --sand:#f6e8d4; --ink:#3a2618; --mute:#7d6755; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: #ddd; }
+  body { font-family: -apple-system, "Segoe UI", Helvetica, Arial, sans-serif; color: var(--ink); -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .page { width: 210mm; height: 297mm; margin: 0 auto; background: var(--cream); overflow: hidden; display: flex; flex-direction: column; }
+  @media print { html, body { background: none; } .page { margin: 0; } }
+
+  header { background: var(--esp); color: #fff; padding: 9mm 14mm 7mm; position: relative; }
+  .brand { color: var(--amber); font-weight: 800; letter-spacing: .08em; text-transform: uppercase; font-size: 10pt; }
+  h1 { margin: 3mm 0 2mm; font-size: 30pt; line-height: 1.05; }
+  h1 span { color: var(--orange); }
+  header p { margin: 0; font-size: 12pt; max-width: 118mm; color: #f1e3d2; line-height: 1.4; }
+
+  .body { padding: 6mm 14mm 0; display: grid; grid-template-columns: 1fr 62mm; gap: 10mm; flex: 1; }
+  h2 { margin: 0 0 3mm; font-size: 14pt; color: var(--brown); }
+  .steps { display: grid; gap: 2.2mm; margin-bottom: 5mm; }
+  .step { display: flex; gap: 3.5mm; align-items: flex-start; }
+  .num { flex: none; width: 8mm; height: 8mm; border-radius: 50%; background: var(--orange); color: #fff; font-weight: 800; text-align: center; line-height: 8mm; font-size: 11pt; }
+  .step b { display: block; font-size: 11.5pt; }
+  .step span { font-size: 10.5pt; color: var(--mute); line-height: 1.35; }
+
+  ul.ticks { list-style: none; margin: 0 0 5mm; padding: 0; display: grid; gap: 1.4mm; }
+  ul.ticks li { font-size: 10.8pt; padding-left: 6mm; position: relative; line-height: 1.35; }
+  ul.ticks li::before { content: "\2713"; position: absolute; left: 0; color: #2f8f4b; font-weight: 800; }
+
+  .plans { display: grid; grid-template-columns: 1fr 1fr; gap: 4mm; }
+  .plan { background: #fff; border: 0.4mm solid #e7d3b8; border-radius: 4mm; padding: 4mm 4.5mm; }
+  .plan.plus { border-color: var(--orange); }
+  .plan h3 { margin: 0 0 1.5mm; font-size: 12.5pt; color: var(--brown); }
+  .plan h3 em { font-style: normal; font-size: 8pt; background: var(--orange); color: #fff; padding: .6mm 2mm; border-radius: 3mm; margin-left: 1.5mm; vertical-align: 1pt; }
+  .plan ul { margin: 0; padding-left: 4mm; font-size: 9.6pt; color: var(--mute); line-height: 1.4; }
+  .note { font-size: 9.5pt; color: var(--mute); margin-top: 2.5mm; }
+
+  .side { display: flex; flex-direction: column; align-items: center; gap: 5mm; }
+  .phone { width: 100%; border: 1.6mm solid var(--esp); border-radius: 7mm; overflow: hidden; background: #fff; box-shadow: 0 2mm 6mm rgba(60,30,10,.2); }
+  .phone img { display: block; width: 100%; }
+  .phone.crop1 { height: 92mm; } .phone.crop2 { height: 70mm; } .phone.crop1 img, .phone.crop2 img { object-fit: cover; object-position: top; height: 100%; }
+  .cap { font-size: 9pt; color: var(--mute); text-align: center; margin-top: -2mm; }
+
+  footer { margin-top: 4mm; background: var(--esp); color: #fff; padding: 6mm 14mm; display: flex; align-items: center; gap: 8mm; }
+  footer img { width: 27mm; height: 27mm; background: #fff; padding: 1.8mm; border-radius: 2mm; flex: none; }
+  footer h2 { color: var(--amber); margin-bottom: 1.5mm; }
+  footer p { margin: 0; font-size: 10.5pt; line-height: 1.45; color: #f1e3d2; }
+  footer b { color: #fff; }
+</style>
+</head>
+<body>
+<div class="page">
+  <header>
+    <div class="brand">&#9749; Pick Me Up</div>
+    <h1>Coffee ordered.<br><span>Queue skipped.</span></h1>
+    <p>Customers order from their phone. Your team sees every order the moment it lands and taps it Ready. No app to download, no card fees, no fuss.</p>
+  </header>
+
+  <div class="body">
+    <div>
+      <h2>How it works</h2>
+      <div class="steps">
+        <div class="step"><div class="num">1</div><div><b>Customer orders</b><span>They scan your QR code, pick a drink, choose milk and extras, and send it.</span></div></div>
+        <div class="step"><div class="num">2</div><div><b>Your team is alerted</b><span>The order appears on the staff screen with a sound or phone notification, even with the screen locked.</span></div></div>
+        <div class="step"><div class="num">3</div><div><b>Ready for pickup</b><span>Tap Ready and the customer is told on their phone. They collect, pay at the counter and go.</span></div></div>
+      </div>
+
+      <h2>What you get</h2>
+      <ul class="ticks">
+        <li>Your menu, sizes, milks and extras, with your logo and colours</li>
+        <li>Works in any phone browser. Nothing to download</li>
+        <li>Favourites and "my usual" so regulars reorder in two taps</li>
+        <li>Pause ordering when you are slammed, set your opening hours</li>
+        <li>Order numbers, busy times and top drinks</li>
+        <li>QR poster for the counter, ready to print</li>
+        <li>Pay at pick up. No payment set-up, no card fees</li>
+      </ul>
+
+      <div class="plans">
+        <div class="plan"><h3>Starter</h3>
+          <ul><li>Everything above</li><li>Staff alerts</li><li>Email support</li></ul></div>
+        <div class="plan plus"><h3>Plus <em>PLUS</em></h3>
+          <ul><li>Everything in Starter</li><li>Show prices: customers see their total before they order</li><li>Priority support</li></ul></div>
+      </div>
+      <div class="note">Monthly pricing to be confirmed. Your first month is free.</div>
+    </div>
+
+    <div class="side">
+      <div class="phone crop1"><img src="place-order.png" alt="The ordering screen on a phone"></div>
+      <div class="cap">What your customers see</div>
+      <div class="phone crop2"><img src="staff-orders.png" alt="The staff orders screen"></div>
+      <div class="cap">What your team sees</div>
+    </div>
+  </div>
+
+  <footer>
+    <img src="qr.svg" alt="QR code to pickmeup.cafe">
+    <div>
+      <h2>Try it free for one month</h2>
+      <p>Scan the code or visit <b>pickmeup.cafe</b>.<br>Email <b>hello@pickmeup.cafe</b> and we will set it up with your menu.</p>
+    </div>
+  </footer>
+</div>
+</body>
+</html>
