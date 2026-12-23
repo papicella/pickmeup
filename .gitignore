@@ -23,3 +23,6 @@ docs/*.pdf
 docs/*.mp4
 docs/*.webm
 start-postgres.sh
+
+# personal deploy notes (may contain secrets)
+deployments.txt

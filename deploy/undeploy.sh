@@ -42,7 +42,7 @@ if [ "$PURGE" = 1 ]; then
   echo "    - the bucket gs://$BUCKET  (ALL orders and users, including old saved versions)"
   echo "    - the secrets $KEY_SECRET, $ADMIN_SECRET and $REMINDER_SECRET"
   echo "    - the service account $SA_EMAIL"
-  echo "    - the built app images"
+  echo "    - this shop's built app images and its morning-reminder job"
   echo
   read -r -p "Type the project id ($PROJECT_ID) to confirm: " ans
   [ "$ans" = "$PROJECT_ID" ] || { echo "Cancelled."; exit 0; }
@@ -67,9 +67,13 @@ if [ "$PURGE" = 1 ]; then
   done
   echo "==> Deleting the service account"
   g iam service-accounts delete "$SA_EMAIL" --quiet 2>/dev/null || echo "    (service account not found)"
-  echo "==> Deleting built images"
-  g artifacts repositories delete cloud-run-source-deploy --location "$REGION" --quiet 2>/dev/null \
-    || echo "    (image repository not found)"
+  echo "==> Deleting this shop's built images (only this shop's: the image repository is shared by every shop)"
+  # Never delete the repository itself: every shop's images live in it, and a running service needs its image.
+  g artifacts packages delete "$SERVICE" --repository=cloud-run-source-deploy --location "$REGION" --quiet 2>/dev/null \
+    || echo "    (no images found for $SERVICE)"
+  echo "==> Deleting the morning-reminder job, if there is one"
+  g scheduler jobs delete "${SERVICE}-morning-reminders" --location "$SCHED_REGION" --quiet 2>/dev/null \
+    || echo "    (no reminder job)"
   echo "Everything has been removed."
 else
   echo "Done. The service is gone; data, secrets and the admin password are kept."

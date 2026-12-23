@@ -145,3 +145,10 @@ def test_a_name_missing_from_the_file_is_not_filled_in_from_the_shell(tmp_path):
     new_shop(tmp_path, SERVICE=None)
     r, _ = load("coffeeco", root=str(tmp_path), env=dict(os.environ, SERVICE="prego-cafe"))
     assert r.returncode != 0 and "does not set SERVICE" in r.stderr
+
+
+def test_undeploy_never_deletes_the_shared_image_repository():
+    """Every shop's images live in one repository (cloud-run-source-deploy); deleting it would break the other shops."""
+    text = open(os.path.join(ROOT, "deploy", "undeploy.sh"), encoding="utf-8").read()
+    assert "repositories delete" not in text
+    assert 'packages delete "$SERVICE" --repository=cloud-run-source-deploy' in text      # only this shop's images
