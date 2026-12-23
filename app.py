@@ -2325,7 +2325,8 @@ def announce_database():
     print(f"[prego] shop: {SHOP} | database: {DB_PATH} ({users} users, {orders} orders)", flush=True)
     # /app/data is where the live container keeps its database; the default is this folder's data/.
     # Anything else (usually a leftover PREGO_DATA_DIR from testing) means this is NOT your real data.
-    if DATA_DIR not in (os.path.join(BASE_DIR, "data"), "/app/data"):
+    # (scripts/start.sh <shop> keeps another shop's local data in data/<shop>/, which is also expected.)
+    if DATA_DIR not in (os.path.join(BASE_DIR, "data"), os.path.join(BASE_DIR, "data", SHOP), "/app/data"):
         bar = "!" * 70
         print(f"{bar}\n[prego] WARNING: using a NON-STANDARD data folder: {DATA_DIR}\n"
               f"[prego] This is not your real database. If that is not on purpose, stop and run: unset PREGO_DATA_DIR\n{bar}",

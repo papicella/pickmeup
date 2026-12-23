@@ -9,14 +9,37 @@ Prego keeps its current project and names and must keep working unchanged.
 Do not start before a shop agrees. Free first month is offered in the leave-behind (`docs/leave-behind/`); when the
 month starts (set-up day or first order) is not decided yet.
 
-**1. The owner supplies**
-- Shop name, address, phone, opening hours.
-- Logo image.
-- Full menu: drinks and sizes, milks, flavours, extras (and prices if they are on Plus).
-- Whether they want the morning staff reminder, and when.
-- An email or phone number for the shop's admin login.
+**1. What to collect from each new shop** (the user provides this; Claude then builds the shop)
 
-**2. Do these two things first (both still open, about a morning's work)**
+*Must have*
+- Shop name as customers know it, and the longer full name if different (for example "Prego Espresso Bar").
+- Address: street, suburb, state, postcode (footer, "Get directions", QR poster).
+- Phone number (footer).
+- Logo, highest quality, ideally a PNG with a transparent background: a wide version that reads on the dark brown
+  header bar (light or coloured), and a square version (at least 512 x 512) for the Home Screen icon. If they have only
+  one, Claude makes the three icons from it.
+- Opening hours: open and close times and days (customers can't order outside them, staff can).
+- Admin contact: who runs the admin login, and an email or phone number.
+
+*Menu*
+- Which of Prego's drinks they do NOT sell, any they sell that Prego doesn't, their milks, flavours and extras, and
+  any extra charge (oat milk, extra shot).
+- Prices, if they want Plus: every drink and size, plus the milk, flavour and extra add-ons (they can also enter
+  these themselves in Menu & Prices).
+
+*Nice to have*
+- Welcome wording ("What are we having today?") and the short note under it ("Pay at pick up only").
+- Morning reminder: yes or no, the time, the days.
+- Colours (note only: every shop gets Prego's brown and orange until the colours move into the shop file).
+
+*Claude decides / the user decides*
+- Short name for the Home Screen (up to about 12 characters).
+- The plan (Starter or Plus) and the free first month (when it starts is not decided: set-up day or first order).
+
+*Ask on the visit:* which POS they use (only matters if they ask for POS), and whether their customers would sign up.
+Tip: one WhatsApp message with the logo attached and answers to the must-haves, then drinks and prices on a second visit.
+
+**2. The two things that had to be done first: both DONE 2026-12-23**
 - **Menu: DECIDED 2026-12-23, nothing to build.** Every new shop starts with Prego's current menu (a new database is
   seeded from `menu.py` and the later menu migrations bring it up to today's list: iced drinks in Medium and Large,
   Extra shot, Weak, Piccolo). The owner then adds, removes, renames and reorders drinks, and edits the milks,
@@ -30,8 +53,9 @@ month starts (set-up day or first order) is not decided yet.
 - `static/<shop>/` with the logo and `icons/` (`icon-192.png`, `icon-512.png`, `apple-touch-icon.png`, made from the logo).
 - Colours (`theme_color`, brand colours in `static/style.css`) and the Melbourne time zone are still in code, so a new
   shop gets Prego's brown and orange unless they are moved into the shop file.
-- Test locally with `SHOP=<shop>` and a throwaway data folder (never export `PREGO_DATA_DIR` in a shared shell), and
-  check the `[prego] shop: ...` start-up line.
+- Test locally with `scripts/start.sh <shop>` (its own database in `data/<shop>/` and its own port, printed; never
+  touches Prego's local data; stop with `scripts/stop.sh <shop>`) and check the `[prego] shop: ...` start-up line.
+  Never export `PREGO_DATA_DIR` in a shared shell.
 
 **4. Deploy** (the user runs deploys)
 - **Decision (2026-12-23): all shops share ONE Google project** (`my-project-for-pas`), with strict per-shop names.

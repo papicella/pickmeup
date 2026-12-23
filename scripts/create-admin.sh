@@ -2,12 +2,18 @@
 # Create the "admin" account (admin rights, alerts on) with a random 8 character
 # password, and print the password. The password is only shown once.
 #
-# Usage: scripts/create-admin.sh           create the account
-#        scripts/create-admin.sh --reset   admin already exists: set a NEW random password
+# Usage: scripts/create-admin.sh [shop]           create the account (no shop name = Prego)
+#        scripts/create-admin.sh [shop] --reset   admin already exists: set a NEW random password
 cd "$(dirname "$0")/.." || exit 1
 [ -x .venv/bin/python ] || { echo "No .venv found. Run scripts/start.sh once first."; exit 1; }
+. scripts/shop-local.sh
+case "${1:-}" in -*|"") SHOP_ARG=""; FLAG="${1:-}" ;; *) SHOP_ARG="$1"; FLAG="${2:-}" ;; esac
+local_shop "$SHOP_ARG" || exit 1
+unset PREGO_DATA_DIR ADMIN_PASSWORD
+[ "$SHOP" = "pregocafe" ] || { mkdir -p "$SHOP_DATA"; export PREGO_DATA_DIR="$PWD/$SHOP_DATA"; }
+export SHOP
 
-.venv/bin/python - "$1" <<'PY'
+.venv/bin/python - "$FLAG" <<'PY'
 import secrets, sqlite3, sys
 sys.path.insert(0, ".")
 import app                                  # creates/updates the database tables if needed

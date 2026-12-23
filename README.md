@@ -113,13 +113,29 @@ once with `ADMIN_PASSWORD=<something>` set; it creates the user `admin` if there
 
 Helper scripts in `scripts/`: `start.sh` / `stop.sh` run the app in the background on port 8006 (use these,
 they also make sure the real database is used), `create-admin.sh` creates or resets the `admin` account with a
-random password, `make_admin.sh <user>` grants or removes admin, `backup-db.sh` runs the backup, and
+random password, `make_admin.sh <user>` grants or removes admin (all of these take an optional shop, see
+"Running another shop on this computer" below), `backup-db.sh` runs the backup, and
 `PregoCafe/monthly_cost.py` estimates the month's Google Cloud cost. (`deploy/trim-generations.sh`, which tidies old
 database copies in the bucket, is described under Deploy.)
 
 Do not leave `PREGO_DATA_DIR` set in your shell. It points the app at a different database. On start-up
 the app prints which shop and database it is using (`[prego] shop: ... | database: ... (N users, N orders)`) and warns loudly
 if the folder is not the standard one.
+
+### Running another shop on this computer
+
+```
+scripts/start.sh               # Prego Cafe, http://localhost:8006, database data/prego.db (as always)
+scripts/start.sh coffeeco      # the shop in shops/coffeeco.json: its OWN database in data/coffeeco/ and its own port
+scripts/stop.sh coffeeco       # stop it (scripts/stop.sh alone stops Prego)
+scripts/create-admin.sh coffeeco --reset         # a new admin password for that shop
+scripts/make_admin.sh --shop coffeeco <username> # grant admin in that shop
+```
+
+A shop other than Prego never touches Prego's local data, so both can run at once. Its port (8100-8199) is worked out
+from the name, so it is the same every time, and `start.sh` prints it. On a shop's first start it creates the `admin`
+account with a random password and prints it once. A new local shop starts with Prego's current menu. The start-up line
+(`[prego] shop: ... | database: ...`) in `data/<shop>/app.log` shows which shop and database it is using.
 
 ## Deploy
 

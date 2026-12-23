@@ -797,6 +797,7 @@ All routes are in `app.py`. "C" = signed-in customer, "A" = admin only, "pub" = 
 
 ```bash
 scripts/start.sh     # creates .venv, installs requirements, starts on http://localhost:8006, log in data/app.log
+scripts/start.sh <shop>   # another shop: its own data/<shop>/ folder and port (8100-8199); scripts/stop.sh [shop]
 scripts/stop.sh
 scripts/make_admin.sh <username>   # promote an account to admin
 ```
