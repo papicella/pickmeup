@@ -1,0 +1,27 @@
+{
+  "name": "Vorea Polaris",
+  "full_name": "Vorea Polaris",
+  "short_name": "Vorea Pol",
+  "description": "Order your coffee from Vorea Polaris",
+  "plan": "plus",
+  "static_dir": "vorea-pol",
+  "logo": "vorea-polaris-header.png",
+  "welcome": {
+    "greeting": "Hi {first_name}, welcome to",
+    "title": "Vorea Polaris Order Page",
+    "question": "What are we having today?",
+    "note": "Pay at pick up only"
+  },
+  "hours": {
+    "open": "08:00",
+    "close": "16:00"
+  },
+  "footer": {
+    "address_lines": [
+      "2-6 Copernicus Cres",
+      "Bundoora VIC 3083"
+    ],
+    "phone": "(03) 9468 5053",
+    "powered_by": true
+  }
+}
