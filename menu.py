@@ -335,6 +335,23 @@ def add_piccolo(db):
     db.execute("INSERT INTO menu_migrations (name) VALUES ('piccolo-v1')")
 
 
+def iced_medium_large_only(db):
+    """Iced drinks come in Medium and Large only (no Small); Medium is the preselected size.
+    Applied once, so a size added back later from the tables is not removed again. Past orders keep
+    their size name; a saved favourite that used Small can no longer be re-ordered."""
+    if db.execute("SELECT 1 FROM menu_migrations WHERE name='iced-medium-large-v1'").fetchone():
+        return
+    small = db.execute("SELECT id FROM sizes WHERE code='S'").fetchone()
+    medium = db.execute("SELECT id FROM sizes WHERE code='M'").fetchone()
+    if small and medium:
+        for (pid,) in db.execute("SELECT id FROM products WHERE name LIKE 'Iced %'").fetchall():
+            if not db.execute("SELECT 1 FROM product_sizes WHERE product_id=? AND size_id=?", (pid, medium[0])).fetchone():
+                continue                      # no Medium to fall back on: leave this drink alone
+            db.execute("DELETE FROM product_sizes WHERE product_id=? AND size_id=?", (pid, small[0]))
+            db.execute("UPDATE product_sizes SET is_default = (size_id=?) WHERE product_id=?", (medium[0], pid))
+    db.execute("INSERT INTO menu_migrations (name) VALUES ('iced-medium-large-v1')")
+
+
 def get_menu(db, prices=False):
     """Everything the Place Order page needs, as plain JSON-able data.
     Prices are left OUT unless prices=True (the shop switched them on AND has the Plus plan), so with

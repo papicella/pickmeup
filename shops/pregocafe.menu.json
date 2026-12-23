@@ -113,11 +113,10 @@
           "sugar": true,
           "flavour": true,
           "sizes": [
-            "S",
             "M",
             "L"
           ],
-          "default_size": "S",
+          "default_size": "M",
           "extras": [
             "Extra shot",
             "Weak"
@@ -276,11 +275,10 @@
           "sugar": true,
           "flavour": true,
           "sizes": [
-            "S",
             "M",
             "L"
           ],
-          "default_size": "S",
+          "default_size": "M",
           "extras": [
             "Extra shot",
             "Weak"
@@ -293,11 +291,10 @@
           "sugar": true,
           "flavour": true,
           "sizes": [
-            "S",
             "M",
             "L"
           ],
-          "default_size": "S",
+          "default_size": "M",
           "extras": []
         },
         {
@@ -307,11 +304,10 @@
           "sugar": true,
           "flavour": true,
           "sizes": [
-            "S",
             "M",
             "L"
           ],
-          "default_size": "S",
+          "default_size": "M",
           "extras": []
         },
         {
@@ -321,11 +317,10 @@
           "sugar": true,
           "flavour": false,
           "sizes": [
-            "S",
             "M",
             "L"
           ],
-          "default_size": "S",
+          "default_size": "M",
           "extras": []
         },
         {
@@ -335,11 +330,10 @@
           "sugar": true,
           "flavour": true,
           "sizes": [
-            "S",
             "M",
             "L"
           ],
-          "default_size": "S",
+          "default_size": "M",
           "extras": [
             "Extra shot",
             "Weak"
@@ -352,11 +346,10 @@
           "sugar": true,
           "flavour": true,
           "sizes": [
-            "S",
             "M",
             "L"
           ],
-          "default_size": "S",
+          "default_size": "M",
           "extras": []
         }
       ]

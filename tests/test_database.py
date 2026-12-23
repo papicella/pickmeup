@@ -135,3 +135,30 @@ def test_staff_guide_explains_prices_and_the_new_settings_tabs():
     # the pages that moved into Settings tabs are described where they now live
     assert "Open **Poster** from the menu" not in guide
     assert "open **Alerts** from the menu" not in guide
+
+
+def _sizes(db, name):
+    return [(r["code"], r["is_default"]) for r in db.execute(
+        "SELECT s.code, ps.is_default FROM product_sizes ps JOIN sizes s ON s.id=ps.size_id "
+        "JOIN products p ON p.id=ps.product_id WHERE p.name=? ORDER BY s.sort_order", (name,))]
+
+
+def test_iced_drinks_are_medium_and_large_only_with_medium_preselected(db):
+    names = [r[0] for r in db.execute("SELECT name FROM products WHERE name LIKE 'Iced %'")]
+    assert len(names) == 7
+    for n in names:
+        assert _sizes(db, n) == [("M", 1), ("L", 0)], n
+
+
+def test_other_drinks_keep_their_sizes(db):
+    assert [c for c, _ in _sizes(db, "Latte")] == ["S", "M", "L"]
+    assert dict(_sizes(db, "Latte"))["S"] == 1
+
+
+def test_putting_small_back_on_an_iced_drink_is_not_undone_at_next_start(db):
+    pid = db.execute("SELECT id FROM products WHERE name='Iced Coffee'").fetchone()[0]
+    small = db.execute("SELECT id FROM sizes WHERE code='S'").fetchone()[0]
+    db.execute("INSERT INTO product_sizes (product_id, size_id, is_default) VALUES (?,?,0)", (pid, small))
+    db.commit()
+    appmod.init_db()
+    assert [c for c, _ in _sizes(db, "Iced Coffee")] == ["S", "M", "L"]

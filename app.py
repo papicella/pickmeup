@@ -254,6 +254,7 @@ def init_db():
         menu.set_default_size_small(db)
         menu.fix_magic_spelling(db)
         menu.add_piccolo(db)
+        menu.iced_medium_large_only(db)
         if "line_cents" not in {r[1] for r in db.execute("PRAGMA table_info(order_items)")}:
             db.execute("ALTER TABLE order_items ADD COLUMN line_cents INTEGER")   # price saved with the line (NULL = none saved)
         cols = {r[1] for r in db.execute("PRAGMA table_info(orders)")}
