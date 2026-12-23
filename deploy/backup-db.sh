@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Back up the LIVE Prego Cafe database. Run this before every deploy:
 #
-#   deploy/backup-db.sh && deploy/deploy.sh      (deploy.sh already runs it for you)
+#   deploy/backup-db.sh <shop>      (deploy.sh already runs it for you)
 #
 # It copies the live database copy (the Litestream replica in the Cloud Storage bucket) to ONE
 # backup folder in the same bucket:  gs://<bucket>/backups/latest/   (each run replaces the last).
@@ -12,8 +12,9 @@
 set -Eeuo pipefail
 trap 'echo "!! backup FAILED at line $LINENO - do NOT deploy until this works." >&2' ERR
 
-PROJECT_ID="${PROJECT_ID:-my-project-for-pas}"
-BUCKET="${BUCKET:-${PROJECT_ID}-prego-data}"
+cd "$(dirname "$0")/.."
+. deploy/shop-env.sh
+load_shop_env "${1:-}" || exit 1          # PROJECT_ID and BUCKET come from shops/<shop>.deploy.env
 SRC="gs://${BUCKET}/prego"
 DEST="gs://${BUCKET}/backups/latest"
 NEW="gs://${BUCKET}/backups/incoming"

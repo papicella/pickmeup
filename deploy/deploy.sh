@@ -1,44 +1,57 @@
 #!/usr/bin/env bash
-# Deploy Prego Cafe to Google Cloud Run.
+# Deploy one shop to Google Cloud Run.
 #
-#   deploy/deploy.sh          ask for confirmation, then deploy
-#   deploy/deploy.sh --yes    deploy without asking
+#   deploy/deploy.sh <shop>          show what it is about to do, ask for confirmation, then deploy
+#   deploy/deploy.sh <shop> --yes    deploy without asking
+#   e.g.  deploy/deploy.sh pregocafe
 #
+# The shop name is required. Its Google project, service, bucket, service account and secret names come from
+# shops/<shop>.deploy.env (see deploy/shop-env.sh). There are no defaults, so nothing runs without a shop.
 # Safe to run again: it updates the existing service and keeps all data.
-# Settings can be overridden, e.g.  REGION=australia-southeast1 deploy/deploy.sh
 set -Eeuo pipefail
 # If anything fails, say where instead of stopping silently.
 trap 'rc=$?; echo; echo "!! deploy.sh stopped at line $LINENO (exit code $rc). Nothing after that line ran." >&2; echo "   Fix the problem above and run it again - it is safe to re-run." >&2' ERR
 
-PROJECT_ID="${PROJECT_ID:-my-project-for-pas}"
-REGION="${REGION:-australia-southeast2}"            # Melbourne
-SERVICE="${SERVICE:-prego-cafe}"
-SHOP="${SHOP:-pregocafe}"                            # which shops/<name>.json settings file to use (name, logo, welcome, footer)
-BUCKET="${BUCKET:-${PROJECT_ID}-prego-data}"        # holds the database copy (Litestream)
-SA_NAME="prego-cafe-run"
-SA_EMAIL="${SA_NAME}@${PROJECT_ID}.iam.gserviceaccount.com"
-KEY_SECRET="prego-secret-key"                       # session signing key
-ADMIN_SECRET="prego-admin-password"                 # password for the 'admin' account
-REMINDER_SECRET="prego-reminder-token"              # shared secret between Cloud Scheduler and the morning-reminder address
-
 cd "$(dirname "$0")/.."
+# PROJECT_ID, REGION, SERVICE, BUCKET, SA_NAME and the three secret names all come from shops/<shop>.deploy.env.
+. deploy/shop-env.sh
+load_shop_env "${1:-}" || exit 1
+SA_EMAIL="${SA_NAME}@${PROJECT_ID}.iam.gserviceaccount.com"
+
 command -v gcloud >/dev/null || { echo "gcloud is not installed. See https://cloud.google.com/sdk/docs/install"; exit 1; }
 ACCOUNT="$(gcloud auth list --filter=status:ACTIVE --format='value(account)' 2>/dev/null || true)"
 [ -n "$ACCOUNT" ] || { echo "Not logged in to Google Cloud. Run:  gcloud auth login"; exit 1; }
 
-echo "About to deploy Prego Cafe"
+echo "About to deploy the shop '$SHOP'"
 echo "  Google project : $PROJECT_ID"
 echo "  Region         : $REGION"
 echo "  Service name   : $SERVICE"
 echo "  Shop settings  : shops/${SHOP}.json"
 echo "  Data bucket    : gs://$BUCKET"
+echo "  Service account: $SA_NAME"
+echo "  Secrets        : $KEY_SECRET, $ADMIN_SECRET, $REMINDER_SECRET"
+echo "  Names from     : shops/${SHOP}.deploy.env"
 echo "  Signed in as   : $ACCOUNT"
-if [ "${1:-}" != "--yes" ]; then
+if [ "${2:-}" != "--yes" ]; then
   read -r -p "Continue? [y/N] " ans
   [[ "$ans" =~ ^[Yy]$ ]] || { echo "Cancelled."; exit 0; }
 fi
 
 g() { gcloud "$@" --project "$PROJECT_ID"; }
+
+# Last line of defence: if this service already exists it must belong to THIS shop. A service that is running a
+# different shop (its SHOP setting differs) means the names in the .deploy.env point at someone else's site.
+if g run services describe "$SERVICE" --region "$REGION" >/dev/null 2>&1; then
+  LIVE_SHOP="$(g run services describe "$SERVICE" --region "$REGION" --format=json | python3 -c '
+import json, sys
+env = json.load(sys.stdin)["spec"]["template"]["spec"]["containers"][0].get("env", [])
+print(next((e.get("value", "") for e in env if e.get("name") == "SHOP"), ""))')"
+  if [ -n "$LIVE_SHOP" ] && [ "$LIVE_SHOP" != "$SHOP" ]; then
+    echo "!! STOP: the service '$SERVICE' is running the shop '$LIVE_SHOP', not '$SHOP'. Nothing was changed." >&2
+    echo "   Check SERVICE in shops/${SHOP}.deploy.env." >&2
+    exit 1
+  fi
+fi
 
 echo "==> Turning on the Google Cloud services needed"
 g services enable run.googleapis.com cloudbuild.googleapis.com artifactregistry.googleapis.com \
@@ -54,7 +67,7 @@ done
 
 echo "==> Service account for the app"
 if ! g iam service-accounts describe "$SA_EMAIL" >/dev/null 2>&1; then
-  g iam service-accounts create "$SA_NAME" --display-name "Prego Cafe (Cloud Run)"
+  g iam service-accounts create "$SA_NAME" --display-name "${SHOP} (Cloud Run)"
   echo "    waiting for the new account to be ready..."; sleep 20
 fi
 
@@ -108,11 +121,11 @@ echo "==> Backing up the live database first"
 # If the backup fails, set -e stops the deploy here, before anything changes. A brand-new site has nothing to back up.
 if g run services describe "$SERVICE" --region "$REGION" >/dev/null 2>&1; then
   [ -x deploy/backup-db.sh ] || { echo "deploy/backup-db.sh is missing or not executable, so I will not deploy without a backup." >&2; exit 1; }
-  PROJECT_ID="$PROJECT_ID" BUCKET="$BUCKET" deploy/backup-db.sh
+  deploy/backup-db.sh "$SHOP"
   # Tidy old Litestream generations (keeps the newest 3) so the next backup stays quick. It only runs after the
   # backup above succeeded, and a problem here never stops the deploy - it just means the bucket is not tidied this time.
   if [ -x deploy/trim-generations.sh ]; then
-    PROJECT_ID="$PROJECT_ID" BUCKET="$BUCKET" deploy/trim-generations.sh --yes \
+    deploy/trim-generations.sh "$SHOP" --yes \
       || echo "    (could not tidy old database copies this time - the deploy goes on; the backup is safe)"
   fi
 else
@@ -121,7 +134,7 @@ fi
 
 echo "==> Noting what the live database holds now (checked again after the deploy)"
 export CHECK_DB_STATE="$(mktemp)"
-PROJECT_ID="$PROJECT_ID" REGION="$REGION" SERVICE="$SERVICE" deploy/check-db.sh before || echo "    (could not read the current counts - the deploy goes on)"
+deploy/check-db.sh "$SHOP" before || echo "    (could not read the current counts - the deploy goes on)"
 
 echo "==> Building and deploying (this takes a few minutes)"
 # Scales to zero: no instance (and no compute charge) while nobody is using the site; Cloud Run
@@ -142,7 +155,7 @@ g run deploy "$SERVICE" --source . --region "$REGION" \
 URL="$(g run services describe "$SERVICE" --region "$REGION" --format='value(status.url)')"
 echo
 echo "============================================================"
-echo " Prego Cafe is live:  $URL"
+echo " $SHOP is live:  $URL"
 echo "============================================================"
 # Shown on EVERY deploy: the command to read the admin password, and the password itself.
 ADMIN_COMMAND="gcloud secrets versions access latest --secret=${ADMIN_SECRET} --project ${PROJECT_ID}"
@@ -163,4 +176,4 @@ echo " Logs: gcloud run services logs read $SERVICE --region $REGION --project $
 # error and prints how to roll back; the backup taken at the start is untouched.
 echo
 echo "==> Checking the database after the deploy"
-PROJECT_ID="$PROJECT_ID" REGION="$REGION" SERVICE="$SERVICE" BUCKET="$BUCKET" deploy/check-db.sh after
+deploy/check-db.sh "$SHOP" after

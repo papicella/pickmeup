@@ -4,6 +4,59 @@ Decision (2026-12-09): stay with one codebase and a separate deployment per shop
 own Cloud Run service, own SQLite database replicated by Litestream to its own bucket). Not multi-tenant.
 Prego keeps its current project and names and must keep working unchanged.
 
+## Checklist for when a shop signs up (added 2026-12-23)
+
+Do not start before a shop agrees. Free first month is offered in the leave-behind (`docs/leave-behind/`); when the
+month starts (set-up day or first order) is not decided yet.
+
+**1. The owner supplies**
+- Shop name, address, phone, opening hours.
+- Logo image.
+- Full menu: drinks and sizes, milks, flavours, extras (and prices if they are on Plus).
+- Whether they want the morning staff reminder, and when.
+- An email or phone number for the shop's admin login.
+
+**2. Do these two things first (both still open, about a morning's work)**
+- **Menu loading.** A new database is still seeded with Prego's menu from `menu.py`, and `shops/pregocafe.menu.json`
+  is only a reference the app does not read. Drinks cannot be added in the admin screens (only milks, flavours,
+  extras and prices). Build `seed_menu` to read `shops/<shop>.menu.json` on an empty database, keeping Prego identical.
+  Check the later menu migrations in `menu.py` (for example the iced drinks one matches names starting "Iced ") so they
+  cannot change another shop's menu.
+- **Deploy guard: DONE 2026-12-23** (see step 4). Each shop's service account, secrets, bucket and reminder job name
+  are now set per shop in `shops/<shop>.deploy.env`.
+
+**3. Repo work for the shop**
+- `shops/<shop>.json` (name, welcome text, footer, hours, `plan` as `standard` or `plus`).
+- `static/<shop>/` with the logo and `icons/` (`icon-192.png`, `icon-512.png`, `apple-touch-icon.png`, made from the logo).
+- Colours (`theme_color`, brand colours in `static/style.css`) and the Melbourne time zone are still in code, so a new
+  shop gets Prego's brown and orange unless they are moved into the shop file.
+- Test locally with `SHOP=<shop>` and a throwaway data folder (never export `PREGO_DATA_DIR` in a shared shell), and
+  check the `[prego] shop: ...` start-up line.
+
+**4. Deploy** (the user runs deploys)
+- **Decision (2026-12-23): all shops share ONE Google project** (`my-project-for-pas`), with strict per-shop names.
+  Each shop gets its own Cloud Run service, its own bucket, its own three secrets, its own service account and its
+  own reminder job, all named from the shop. Not Prego's names. A shop can be moved to its own project later if it
+  wants to own its hosting or there are more than about 5 to 10 shops.
+- **Safety guard: BUILT 2026-12-23.** Every `deploy/*.sh` script takes the shop name as its first argument and reads
+  the shop's Google Cloud names from `shops/<shop>.deploy.env` (loader: `deploy/shop-env.sh`). No defaults: no shop
+  name, an unknown shop, a missing name in the file, or a name that clashes with another shop's file in the same
+  project all stop the script before it does anything. Stray `PROJECT_ID`/`SERVICE`/`BUCKET` in your shell are
+  ignored. `deploy.sh` prints the shop, project, service, bucket and secrets and asks for a yes, and refuses if the
+  existing Cloud Run service is running a different shop. Prego's file keeps its existing names. Tests:
+  `tests/test_deploy_guard.py`.
+- Prego: `deploy/deploy.sh pregocafe`. A new shop: copy `shops/new-shop.deploy.env.example` to
+  `shops/<shop>.deploy.env`, replace `<shop>` on every line, then `deploy/deploy.sh <shop>`.
+- The script prints the admin password. The owner must change it.
+- Costs are mixed in one bill: split them by service name and bucket (or add labels), and extend
+  `scripts/PregoCafe/monthly_cost.py` to take a service.
+
+**5. After the deploy**
+- Check login, place an order, push alerts on the owner's phone, Add to Home Screen.
+- Print the QR poster.
+- Add the project to the monthly cost check (`scripts/PregoCafe/monthly_cost.py`).
+- Review the logs after the first week, and do a Litestream restore test once real orders exist.
+
 ## Already done (per-shop, no code change)
 - `shops/<shop>.json`: name, short name, full name, description, welcome text, footer address/phone, page titles,
   Home Screen name.

@@ -1,22 +1,20 @@
 #!/usr/bin/env bash
 # Create or update the Cloud Scheduler job that sends the morning order reminders (run AFTER deploy/deploy.sh).
 #
-#   deploy/reminder-job.sh            create/update the job from shops/<shop>.json ("reminders" time and days)
-#   deploy/reminder-job.sh --pause    stop the reminders (the job still counts towards the free three)
-#   deploy/reminder-job.sh --resume   start them again
-#   deploy/reminder-job.sh --delete   remove the job
+#   deploy/reminder-job.sh <shop>            create/update the job from shops/<shop>.json ("reminders" time and days)
+#   deploy/reminder-job.sh <shop> --pause    stop the reminders (the job still counts towards the free three)
+#   deploy/reminder-job.sh <shop> --resume   start them again
+#   deploy/reminder-job.sh <shop> --delete   remove the job
 #
-# Same overrides as deploy.sh: PROJECT_ID, REGION, SERVICE, SHOP. SCHED_REGION is where the job itself lives
-# (default Sydney, because Cloud Scheduler is not offered in Melbourne). Cost: Cloud Scheduler gives 3 free jobs per billing account, then $0.10 a job a month.
+# The shop name is required; the project, region, service and secret names come from shops/<shop>.deploy.env.
+# SCHED_REGION (in that file) is where the job itself lives (Sydney, because Cloud Scheduler is not offered in
+# Melbourne; it still calls the Melbourne app). Cost: Cloud Scheduler gives 3 free jobs per billing account, then $0.10 a job a month.
 set -Eeuo pipefail
-PROJECT_ID="${PROJECT_ID:-my-project-for-pas}"
-REGION="${REGION:-australia-southeast2}"
-SCHED_REGION="${SCHED_REGION:-australia-southeast1}"   # Cloud Scheduler is not offered in Melbourne (southeast2); Sydney is the nearest. It still calls the Melbourne app.
-SERVICE="${SERVICE:-prego-cafe}"
-SHOP="${SHOP:-pregocafe}"
-REMINDER_SECRET="prego-reminder-token"
-JOB="${SERVICE}-morning-reminders"
 cd "$(dirname "$0")/.."
+. deploy/shop-env.sh
+load_shop_env "${1:-}" || exit 1
+shift
+JOB="${SERVICE}-morning-reminders"
 g() { gcloud "$@" --project "$PROJECT_ID"; }
 
 case "${1:-}" in

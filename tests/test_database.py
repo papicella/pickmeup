@@ -105,13 +105,13 @@ def test_deploy_script_checks_the_database_before_and_after():
     import subprocess
     root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
     deploy = open(os.path.join(root, "deploy", "deploy.sh"), encoding="utf-8").read()
-    assert deploy.index("check-db.sh before") < deploy.index("g run deploy")
-    assert deploy.index('g run deploy') < deploy.index("check-db.sh after")
-    assert deploy.index("deploy/backup-db.sh") < deploy.index("check-db.sh before")        # backup first, then note the counts
+    assert deploy.index('check-db.sh "$SHOP" before') < deploy.index("g run deploy")
+    assert deploy.index('g run deploy') < deploy.index('check-db.sh "$SHOP" after')
+    assert deploy.index('deploy/backup-db.sh "$SHOP"') < deploy.index('check-db.sh "$SHOP" before')        # backup first, then note the counts
     check = os.path.join(root, "deploy", "check-db.sh")
     assert os.access(check, os.X_OK)
     assert subprocess.run(["bash", "-n", check]).returncode == 0
-    assert subprocess.run(["bash", check, "nonsense"], capture_output=True).returncode == 2   # refuses unknown modes
+    assert subprocess.run(["bash", check, "pregocafe", "nonsense"], capture_output=True).returncode == 2   # refuses unknown modes
 
 
 def test_deploy_script_can_pass_the_plan_and_the_readme_explains_it():

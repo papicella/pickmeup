@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 # Database check for a deploy. deploy/deploy.sh runs it twice:
 #
-#   deploy/check-db.sh before    BEFORE the new version goes out: note how many users and orders the live site
+#   deploy/check-db.sh <shop> before    BEFORE the new version goes out: note how many users and orders the live site
 #                                has (read from the line the app prints every time it starts) and which
 #                                revision is serving now. Never stops the deploy.
-#   deploy/check-db.sh after     AFTER it goes out: wake the new version, wait for it to report what it loaded, and
+#   deploy/check-db.sh <shop> after     AFTER it goes out: wake the new version, wait for it to report what it loaded, and
 #                                compare. FAILS (exit 1) if orders went down, every user vanished, or the new version
 #                                never reported in. The message says how to roll back and where the backup is.
 #
@@ -12,14 +12,14 @@
 # deleting their own account), so a smaller user count is a warning, not a failure; orders never go down.
 set -Eeuo pipefail
 
-MODE="${1:-}"
-PROJECT_ID="${PROJECT_ID:-my-project-for-pas}"
-REGION="${REGION:-australia-southeast2}"
-SERVICE="${SERVICE:-prego-cafe}"
-STATE="${CHECK_DB_STATE:-${TMPDIR:-/tmp}/prego-db-before.txt}"
+cd "$(dirname "$0")/.."
+. deploy/shop-env.sh
+load_shop_env "${1:-}" || exit 1          # PROJECT_ID, REGION, SERVICE and BUCKET come from shops/<shop>.deploy.env
+MODE="${2:-}"
+STATE="${CHECK_DB_STATE:-${TMPDIR:-/tmp}/prego-db-before-${SHOP}.txt}"
 WAIT_TRIES="${CHECK_DB_TRIES:-15}"        # x 10 seconds = how long the "after" check waits for the new version to report
 
-[ "$MODE" = "before" ] || [ "$MODE" = "after" ] || { echo "usage: deploy/check-db.sh before|after" >&2; exit 2; }
+[ "$MODE" = "before" ] || [ "$MODE" = "after" ] || { echo "usage: deploy/check-db.sh <shop> before|after" >&2; exit 2; }
 command -v gcloud >/dev/null || { echo "gcloud is not installed."; exit 1; }
 g() { gcloud "$@" --project "$PROJECT_ID"; }
 
@@ -56,12 +56,12 @@ if [ "$MODE" = "before" ]; then
 fi
 
 # ---- after ----
-[ -f "$STATE" ] || { echo "No 'before' record ($STATE). Run: deploy/check-db.sh before" >&2; exit 1; }
+[ -f "$STATE" ] || { echo "No 'before' record ($STATE). Run: deploy/check-db.sh $SHOP before" >&2; exit 1; }
 before_users="$(sed -n 's/^users=//p' "$STATE")"; before_orders="$(sed -n 's/^orders=//p' "$STATE")"; prev_rev="$(sed -n 's/^prev_rev=//p' "$STATE")"
 URL="$(g run services describe "$SERVICE" --region "$REGION" --format='value(status.url)')"
 NEW_REV="$(serving_revision)"
 rollback_help() {
-  echo "   The data is safe in the bucket, and the pre-deploy backup is at gs://${BUCKET:-${PROJECT_ID}-prego-data}/backups/latest." >&2
+  echo "   The data is safe in the bucket, and the pre-deploy backup is at gs://${BUCKET}/backups/latest." >&2
   if [ -n "$prev_rev" ] && [ "$prev_rev" != "$NEW_REV" ]; then
     echo "   To go back to the previous version right now:" >&2
     echo "     gcloud run services update-traffic $SERVICE --to-revisions=${prev_rev}=100 --region $REGION --project $PROJECT_ID" >&2

@@ -79,6 +79,8 @@ Python dependencies (`requirements.txt`): `Flask`, `gunicorn`, `tzdata`, `segno`
 ├── Dockerfile             python:3.12-slim + the litestream binary; CMD is deploy/container-start.sh
 ├── shops/
 │   ├── pregocafe.json     Everything shop-specific: name, welcome text, hours, reminders, footer, logo
+│   ├── pregocafe.deploy.env  The Google Cloud names for this shop (project, service, bucket, service account, secrets); read by deploy/*.sh
+│   ├── new-shop.deploy.env.example  Template for a new shop's .deploy.env
 │   └── pregocafe.menu.json  Reference menu for a new shop (not read by the app yet; see section 17)
 ├── templates/             Jinja pages: base.html (layout + shared scripts) and one file per page
 ├── static/
@@ -87,7 +89,8 @@ Python dependencies (`requirements.txt`): `Flask`, `gunicorn`, `tzdata`, `segno`
 │   ├── sw.js              Service worker (push notifications)
 │   └── pregocafe/         This shop's logo and Home Screen icons
 ├── deploy/
-│   ├── deploy.sh          One-command deploy to Cloud Run (also backs up first)
+│   ├── deploy.sh <shop>   One-command deploy to Cloud Run (also backs up first); every deploy/ script needs a shop name
+│   ├── shop-env.sh        Sourced by the others: loads shops/<shop>.deploy.env and refuses a missing or clashing shop
 │   ├── container-start.sh Container entry point: restore DB, then run the app under Litestream
 │   ├── backup-db.sh, trim-generations.sh, check-db.sh, reminder-job.sh, undeploy.sh
 ├── scripts/               Local helpers: start.sh / stop.sh, create-admin.sh, make_admin.sh, backup-db.sh, ...
@@ -242,7 +245,7 @@ Environment variables read by the app:
 
 | Variable | Used for | Where it comes from |
 |---|---|---|
-| `SHOP` | Which `shops/<name>.json` to load | `deploy.sh` |
+| `SHOP` | Which `shops/<name>.json` to load | `deploy.sh <shop>` |
 | `PREGO_DATA_DIR` | Where the database and local key live (`/app/data` in the container) | Dockerfile; override locally for tests |
 | `SECRET_KEY` | Signs session cookies | Secret Manager (locally: generated once into `data/secret.key`) |
 | `ADMIN_PASSWORD` | Creates the first `admin` account on a brand-new database | Secret Manager |
@@ -804,9 +807,9 @@ only** and check the `[prego] ... database:` line printed at start-up (never exp
 **Cloud**
 
 ```bash
-deploy/deploy.sh            # asks first; --yes to skip
-deploy/reminder-job.sh      # one-off: create the morning-reminder Cloud Scheduler job
-deploy/backup-db.sh         # take a manual copy of the live database
+deploy/deploy.sh pregocafe  # asks first; --yes to skip (the shop name is required)
+deploy/reminder-job.sh pregocafe  # one-off: create the morning-reminder Cloud Scheduler job
+deploy/backup-db.sh pregocafe   # take a manual copy of the live database
 ```
 
 `deploy.sh` is safe to re-run. It backs up the live database first and stops if the backup fails.
@@ -879,7 +882,7 @@ would need re-testing.
 
 | To add... | Start here |
 |---|---|
-| A new shop | Copy `shops/pregocafe.json`, add `static/<shop>/` with the logo and icons, deploy with `SHOP=<name>` (see `docs/new-shop-plan.md`) |
+| A new shop | Copy `shops/pregocafe.json`, add `static/<shop>/` with the logo and icons, add `shops/<name>.deploy.env`, deploy with `deploy/deploy.sh <name>` (see `docs/new-shop-plan.md`) |
 | Prices on the menu | The columns exist (`price_cents`, `surcharge_cents`). Compute the total in `build_order_lines()` on the server, store a price per order item at order time, and expose it through `menu.get_menu()` only when an admin setting is on |
 | A new drink or option | `menu.py` (add a small idempotent migration recorded in `menu_migrations`) |
 | A new page | A template extending `base.html`, a route in `app.py` with `@login_required`/`@admin_required`, a script in `static/` |

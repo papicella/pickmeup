@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Tidy the live database copy in the Cloud Storage bucket by removing OLD Litestream "generations".
 #
-#   deploy/trim-generations.sh          # dry run: shows what it WOULD delete, deletes nothing
-#   deploy/trim-generations.sh --yes    # really delete
+#   deploy/trim-generations.sh <shop>          # dry run: shows what it WOULD delete, deletes nothing
+#   deploy/trim-generations.sh <shop> --yes    # really delete
 #
 # Why: every time the app wakes up Litestream can start a new generation folder (with its own snapshot),
 # so the bucket slowly fills with hundreds of folders nobody needs. They make deploy/backup-db.sh slow,
@@ -18,8 +18,10 @@
 set -Eeuo pipefail
 trap 'echo "!! trim FAILED at line $LINENO - nothing more was deleted." >&2' ERR
 
-PROJECT_ID="${PROJECT_ID:-my-project-for-pas}"
-BUCKET="${BUCKET:-${PROJECT_ID}-prego-data}"
+cd "$(dirname "$0")/.."
+. deploy/shop-env.sh
+load_shop_env "${1:-}" || exit 1          # PROJECT_ID and BUCKET come from shops/<shop>.deploy.env
+shift
 SRC="${SRC:-gs://${BUCKET}/prego/generations}"       # SRC and NEED_BACKUP are overridden only by tests
 KEEP="${KEEP:-3}"
 NEED_BACKUP="${NEED_BACKUP:-1}"
@@ -32,7 +34,7 @@ case "$KEEP" in ''|*[!0-9]*) echo "KEEP must be a number."; exit 1;; esac
 
 if [ "$NEED_BACKUP" = "1" ]; then
   HAVE="$(gcloud storage ls -r "gs://${BUCKET}/backups/latest/" --project "$PROJECT_ID" 2>/dev/null | grep -c '\.lz4$' || true)"
-  [ "$HAVE" -gt 0 ] || { echo "No backup found at gs://${BUCKET}/backups/latest - run deploy/backup-db.sh first. Nothing deleted."; exit 1; }
+  [ "$HAVE" -gt 0 ] || { echo "No backup found at gs://${BUCKET}/backups/latest - run deploy/backup-db.sh $SHOP first. Nothing deleted."; exit 1; }
 fi
 
 # "size time url" for every file, then: newest write time per generation, newest generation first

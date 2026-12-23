@@ -124,20 +124,29 @@ if the folder is not the standard one.
 ## Deploy
 
 ```
-deploy/deploy.sh
+deploy/deploy.sh pregocafe
 ```
+
+The **shop name is required** (`pregocafe` for Prego). Nothing in `deploy/` runs without one. All shops share one
+Google project, and each shop's Google Cloud names (project, region, Cloud Run service, bucket, service account and
+the three secrets) are in `shops/<shop>.deploy.env`; the scripts read them from there and **ignore** any
+`PROJECT_ID`, `SERVICE` or `BUCKET` left in your shell. Before it changes anything the script lists the shop,
+project, service, bucket and secrets it will use and asks for a yes (`--yes` skips the question). It also refuses to
+go on if a Cloud Run service with that name is already running a different shop, and refuses to load a shop whose
+names match another shop's in the same project (a copied file with forgotten edits). Prego's file keeps the names
+Prego has always had, so deploying Prego is unchanged apart from the shop name on the command line.
 
 Needs the `gcloud` command-line tool, signed in. It is safe to run again: it updates the existing service
 and keeps the data. It first takes a backup of the live database copy by running
-`deploy/backup-db.sh` (one copy, kept in the bucket as `backups/latest`) and refuses to deploy if that
+`deploy/backup-db.sh pregocafe` (one copy, kept in the bucket as `backups/latest`) and refuses to deploy if that
 script is missing or fails. You can also run the backup by itself any time before a risky change.
 
-Right after a good backup it runs `deploy/trim-generations.sh --yes`. Litestream starts a new "generation" folder
+Right after a good backup it runs `deploy/trim-generations.sh pregocafe --yes`. Litestream starts a new "generation" folder
 each time the app restarts, and hundreds of them made the backup slow; the script keeps the **newest 3** and removes
 the rest (it refuses to delete unless a backup exists, never touches the newest 3, and a failure there does not stop
-the deploy). Run `deploy/trim-generations.sh` by itself for a dry run that shows what it would remove.
+the deploy). Run `deploy/trim-generations.sh pregocafe` by itself for a dry run that shows what it would remove.
 
-Two more checks wrap the deploy (`deploy/check-db.sh`, read-only). **Before** the build it notes how many users and
+Two more checks wrap the deploy (`deploy/check-db.sh pregocafe before|after`, read-only). **Before** the build it notes how many users and
 orders the live site holds (from the app's last start-up log line) and which revision is serving. **After** the
 deploy it wakes the new revision, waits for it to report what it loaded, and compares: it **fails** if orders went
 down, if every user vanished, if the new version never reports in, or if the sign-in page is not 200, and it then prints
@@ -145,7 +154,7 @@ the exact command to roll back to the previous revision plus where the backup is
 warning (customers can delete their own accounts). The app itself also refuses to start with an empty database when a
 backup exists (`deploy/container-start.sh`).
 
-`deploy/undeploy.sh` removes the service (it has a safety lock).
+`deploy/undeploy.sh pregocafe` removes the service (it has a safety lock).
 
 ### Plans: Starter and Plus
 
@@ -162,14 +171,14 @@ Admins see the plan as a small badge under "Get directions" on the Home page (cu
 
 1. Open `shops/<shop>.json` and add one line, for example next to `description`:
    `"plan": "plus",`  (use `"standard"` to go back; leave the line out and the shop is Starter).
-2. Commit and push, then deploy as usual: `deploy/deploy.sh`.
+2. Commit and push, then deploy as usual: `deploy/deploy.sh pregocafe`.
 3. Sign in as an admin and check the Home page badge says **Plus plan** and the price boxes on Menu & Prices are no
    longer greyed out.
 
 Turning Plus on does **not** turn prices on. Prices stay hidden from customers and staff until the shop has set every
 price and switched them on in Menu & Prices (the switch stays locked until nothing is missing).
 
-**One-off override.** `PLAN=plus deploy/deploy.sh` sets the plan for that deploy without editing the file. It is not
+**One-off override.** `PLAN=plus deploy/deploy.sh pregocafe` sets the plan for that deploy without editing the file. It is not
 remembered: the next deploy without `PLAN=...` goes back to the shop file. For a permanent change edit the file.
 To try Plus on your own computer: `PLAN=plus ./scripts/start.sh` (this never touches the live site).
 
@@ -188,10 +197,10 @@ Until the job exists, nobody is sent a reminder. Customers only get one if they 
 **Set up, change the time, pause, resume, remove** (run from the project folder):
 
 ```
-deploy/reminder-job.sh            # create the job, or update it after changing shops/<shop>.json (time/days)
-deploy/reminder-job.sh --pause    # stop sending reminders (customers' settings are kept)
-deploy/reminder-job.sh --resume   # start sending again
-deploy/reminder-job.sh --delete   # remove the job completely (run it without options to create it again)
+deploy/reminder-job.sh pregocafe            # create the job, or update it after changing shops/<shop>.json (time/days)
+deploy/reminder-job.sh pregocafe --pause    # stop sending reminders (customers' settings are kept)
+deploy/reminder-job.sh pregocafe --resume   # start sending again
+deploy/reminder-job.sh pregocafe --delete   # remove the job completely (run it without options to create it again)
 ```
 
 Check it or run it now (a run only sends inside the reminder window after the set time, and nobody gets
@@ -218,7 +227,7 @@ Everything that is specific to one shop and is not code lives in a settings file
   logo file (`logo`). The Home Screen and notification icons go in `static/<static_dir>/icons/` as
   `icon-192.png`, `icon-512.png` and `apple-touch-icon.png`.
 
-Choose the shop with the `SHOP` setting: `SHOP=<shop> deploy/deploy.sh` (default `pregocafe`). The app checks the
+Choose the shop on the command line: `deploy/deploy.sh <shop>` (there is no default). The app checks the
 settings file when it starts and refuses to run, with a clear message, if it is missing or incomplete. The start-up
 line shows which shop it is running (`[prego] shop: ...`).
 
@@ -239,8 +248,10 @@ The settings file also sets the page titles, the Home Screen app name (`name`, `
 the icons. Not yet in it (still written into the code): the colours (`theme_color` / `background_color`), the
 drink menu (still seeded from `menu.py`; `shops/pregocafe.menu.json` is a reference copy of the current shop's menu
 for the future, not read by the app yet), and the Melbourne time zone.
-A new shop also needs its own Google Cloud project (or a different `SERVICE`, `BUCKET` and secret names).
-The full plan, including what to change in `deploy.sh` for a second shop, is in `docs/new-shop-plan.md`.
+A new shop also needs `shops/<shop>.deploy.env`: copy `shops/new-shop.deploy.env.example` and replace `<shop>` on every
+line. All shops share one Google project, so the service, bucket, service account and secret names must all be
+different from every other shop's; the scripts refuse a clash. Then `deploy/deploy.sh <shop>`.
+The full plan and checklist are in `docs/new-shop-plan.md`.
 
 ## Tests
 

@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 # Take Prego Cafe off Google Cloud Run.
 #
-#   deploy/undeploy.sh            remove the running service only. Your data (the bucket),
+#   deploy/undeploy.sh <shop>            remove the running service only. Your data (the bucket),
 #                                 secrets and admin password are KEPT, so deploy.sh brings
 #                                 everything back exactly as it was.
-#   deploy/undeploy.sh --purge    also PERMANENTLY delete the database copy, secrets and
+#   deploy/undeploy.sh <shop> --purge    also PERMANENTLY delete the database copy, secrets and
 #                                 service account. Orders and users cannot be recovered.
 set -euo pipefail
 
@@ -26,22 +26,21 @@ if [ "$UNDEPLOY_ENABLED" != "true" ]; then
   exit 1
 fi
 
-PROJECT_ID="${PROJECT_ID:-my-project-for-pas}"
-REGION="${REGION:-australia-southeast2}"
-SERVICE="${SERVICE:-prego-cafe}"
-BUCKET="${BUCKET:-${PROJECT_ID}-prego-data}"
-SA_EMAIL="prego-cafe-run@${PROJECT_ID}.iam.gserviceaccount.com"
-PURGE=0; [ "${1:-}" = "--purge" ] && PURGE=1
+cd "$(dirname "$0")/.."
+. deploy/shop-env.sh
+load_shop_env "${1:-}" || exit 1          # project, service, bucket, service account and secrets: shops/<shop>.deploy.env
+SA_EMAIL="${SA_NAME}@${PROJECT_ID}.iam.gserviceaccount.com"
+PURGE=0; [ "${2:-}" = "--purge" ] && PURGE=1
 
 command -v gcloud >/dev/null || { echo "gcloud is not installed."; exit 1; }
 g() { gcloud "$@" --project "$PROJECT_ID"; }
 
-echo "About to remove the service '$SERVICE' ($REGION) from project $PROJECT_ID."
+echo "About to remove the shop '$SHOP': the service '$SERVICE' ($REGION) from project $PROJECT_ID."
 if [ "$PURGE" = 1 ]; then
   echo
   echo "  --purge will ALSO PERMANENTLY DELETE:"
   echo "    - the bucket gs://$BUCKET  (ALL orders and users, including old saved versions)"
-  echo "    - the secrets prego-secret-key and prego-admin-password"
+  echo "    - the secrets $KEY_SECRET, $ADMIN_SECRET and $REMINDER_SECRET"
   echo "    - the service account $SA_EMAIL"
   echo "    - the built app images"
   echo
@@ -63,7 +62,7 @@ if [ "$PURGE" = 1 ]; then
   echo "==> Deleting the data bucket"
   g storage rm --recursive --all-versions "gs://$BUCKET" 2>/dev/null || echo "    (bucket not found)"
   echo "==> Deleting secrets"
-  for s in prego-secret-key prego-admin-password; do
+  for s in "$KEY_SECRET" "$ADMIN_SECRET" "$REMINDER_SECRET"; do
     g secrets delete "$s" --quiet 2>/dev/null || echo "    ($s not found)"
   done
   echo "==> Deleting the service account"
@@ -74,5 +73,5 @@ if [ "$PURGE" = 1 ]; then
   echo "Everything has been removed."
 else
   echo "Done. The service is gone; data, secrets and the admin password are kept."
-  echo "Run deploy/deploy.sh to bring the app back with all its data."
+  echo "Run deploy/deploy.sh $SHOP to bring the app back with all its data."
 fi
