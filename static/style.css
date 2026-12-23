@@ -755,3 +755,20 @@ html.text-large .ts-sample.ts-lg{zoom:1}
 
 /* the plan badge sits at the left, just under "Get directions" (admins only) */
 .plan-left{position:absolute;top:44px;left:10px}
+
+/* Add a drink (Menu & Prices) */
+.px-newdrink{margin-top:14px;border-top:1px solid var(--latte);padding-top:12px}
+.px-newdrink>summary{cursor:pointer;font-weight:700;color:var(--coffee)}
+.px-form{display:grid;gap:12px;margin-top:12px}
+.px-form .search-box{margin:0;width:100%;box-sizing:border-box}
+.px-checks{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center}
+.px-check{display:inline-flex;align-items:center;gap:6px}
+.px-label{font-weight:600;margin-right:4px}
+.px-drink>.px-tools{margin:0 0 8px}
+.px-form .btn{justify-self:start}
+.px-check{white-space:nowrap;margin:0;font-weight:500;gap:8px}
+.px-check input[type=checkbox]{width:20px;height:20px;margin:0;padding:0;flex:none}
+.px-checks{gap:10px 18px}
+.px-label{margin-right:2px}
+.px-editbox{margin-top:10px;padding:12px;border:1px solid var(--latte);border-radius:12px;background:#fff}
+.px-editbox .px-form{margin-top:8px}

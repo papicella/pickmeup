@@ -75,12 +75,23 @@
       });
     }
     var rows = $('pxDrinkRows'); rows.textContent = '';
-    snap.drinks.forEach(function (d) {
+    snap.drinks.forEach(function (d, di) {
       var r = h('div', 'px-row px-drink');
       var head = h('div', 'px-drinkhead');
       if (window.PregoIcons) head.appendChild(window.PregoIcons.make(d.name, true));
       head.appendChild(h('div', 'px-name', d.name));
       r.appendChild(head);
+      var tools = h('div', 'px-tools');
+      tools.appendChild(tool('\u25B2', 'Move ' + d.name + ' up', di === 0, function () { drinkAct(d.id, { move: 'up' }); }));
+      tools.appendChild(tool('\u25BC', 'Move ' + d.name + ' down', di === snap.drinks.length - 1, function () { drinkAct(d.id, { move: 'down' }); }));
+      tools.appendChild(tool('Edit', 'Edit ' + d.name, false, function () { openEdit(d, r); }));
+      tools.appendChild(tool('Rename', 'Rename ' + d.name, false, function () {
+        var n = window.prompt('New name for ' + d.name, d.name); if (n != null && n.trim()) drinkAct(d.id, { name: n });
+      }));
+      tools.appendChild(tool('Remove', 'Remove ' + d.name, false, function () {
+        if (window.confirm('Remove ' + d.name + ' from the order page? Past orders keep it, and you can bring it back later from Removed drinks.')) drinkAct(d.id, { active: false });
+      }));
+      r.appendChild(tools);
       var cells = h('div', 'px-cells');
       d.sizes.forEach(function (s) {
         var c = h('label', 'px-cell'); c.appendChild(h('span', 'px-size', d.sizes.length === 1 ? 'Price' : s.name));
@@ -90,6 +101,125 @@
       });
       r.appendChild(cells); rows.appendChild(r);
     });
+    renderAddDrink(rows);
+    if (snap.removed_drinks && snap.removed_drinks.length) {
+      var det = h('details', 'px-removed'); det.appendChild(h('summary', null, 'Removed drinks (' + snap.removed_drinks.length + ')'));
+      snap.removed_drinks.forEach(function (it) {
+        var rr = h('div', 'px-row'); rr.appendChild(h('div', 'px-name', it.name));
+        rr.appendChild(tool('Bring back', 'Bring back ' + it.name, false, function () { drinkAct(it.id, { active: true }); }));
+        det.appendChild(rr);
+      });
+      rows.appendChild(det);
+    }
+  }
+
+  // The drink form is used twice: "Add a drink" (d = null) and "Edit" on an existing drink (d = that drink).
+  // It shows sizes, milk, flavours/sugar, extras and (Plus) a price box for each size that is new.
+  function drinkForm(d) {
+    var f = h('div', 'px-form');
+    var ni = null;
+    if (!d) {
+      ni = h('input', 'search-box'); ni.type = 'text'; ni.maxLength = 40; ni.placeholder = 'Drink name, e.g. Mocha'; ni.setAttribute('aria-label', 'New drink name');
+      f.appendChild(ni);
+    }
+    var had = {}; if (d) d.sizes.forEach(function (x) { had[x.size_id] = true; });
+    var sz = h('div', 'px-checks'); sz.appendChild(h('span', 'px-label', 'Sizes'));
+    var sizeBoxes = [];
+    (snap.size_choices || []).forEach(function (c) {
+      var l = h('label', 'px-check'), cb = h('input'); cb.type = 'checkbox'; cb.value = c.id;
+      cb.checked = d ? !!had[c.id] : (c.code === 'S' || c.code === 'M' || c.code === 'L');
+      l.appendChild(cb); l.appendChild(document.createTextNode(' ' + (c.code === 'R' ? 'One size' : c.name)));
+      cb.addEventListener('change', function () {
+        if (cb.checked) sizeBoxes.forEach(function (o) { if (o.cb !== cb && ((o.code === 'R') !== (c.code === 'R'))) o.cb.checked = false; });
+        drawPrices();
+      });
+      sizeBoxes.push({ cb: cb, code: c.code, name: c.name, id: c.id }); sz.appendChild(l);
+    });
+    f.appendChild(sz);
+    var milk = h('select', 'search-box'); milk.setAttribute('aria-label', 'Milk');
+    [['required', 'Comes with milk'], ['optional', 'Milk is optional'], ['none', 'No milk']].forEach(function (o) { var op = h('option', null, o[1]); op.value = o[0]; milk.appendChild(op); });
+    milk.value = d ? d.milk : 'required';
+    f.appendChild(milk);
+    var opts = h('div', 'px-checks'), fl = checkbox('Flavours', d ? d.flavour : true), su = checkbox('Sugar', d ? d.sugar : true);
+    opts.appendChild(fl.l); opts.appendChild(su.l); f.appendChild(opts);
+    var ex = h('div', 'px-checks'), exBoxes = [];
+    if ((snap.extra_choices || []).length) ex.appendChild(h('span', 'px-label', 'Extras offered'));
+    (snap.extra_choices || []).forEach(function (e) {
+      var c = checkbox(e.name, d ? d.extra_ids.indexOf(e.id) >= 0 : false); c.cb.value = e.id; exBoxes.push(c.cb); ex.appendChild(c.l);
+    });
+    f.appendChild(ex);
+    var pr = h('div', 'px-cells px-newprices'); f.appendChild(pr);
+    var priceBoxes = {};
+    function drawPrices() {                                  // a price box only for a size the drink does not have yet
+      pr.textContent = ''; priceBoxes = {};
+      if (!snap.plus) return;
+      sizeBoxes.filter(function (o) { return o.cb.checked && !had[o.id]; }).forEach(function (o) {
+        var c = h('label', 'px-cell'); c.appendChild(h('span', 'px-size', (o.code === 'R' ? 'Price' : o.name) + (d ? ' (new)' : '')));
+        var i = h('input', 'px-price'); i.type = 'text'; i.inputMode = 'decimal'; i.placeholder = snap.enabled ? 'price' : '0.00';
+        i.setAttribute('aria-label', (d ? d.name : 'New drink') + ' ' + o.name + ' price in dollars'); c.appendChild(i); pr.appendChild(c); priceBoxes[o.cb.value] = i;
+      });
+    }
+    drawPrices();
+    if (!snap.plus) f.appendChild(h('p', 'muted px-hint', 'Prices for new sizes are available on Plus.'));
+    function read() {                                        // the form as the server wants it, or null (after saying why)
+      var body = { milk: milk.value, flavour: fl.cb.checked, sugar: su.cb.checked,
+                   sizes: sizeBoxes.filter(function (o) { return o.cb.checked; }).map(function (o) { return +o.cb.value; }),
+                   extra_ids: exBoxes.filter(function (c) { return c.checked; }).map(function (c) { return +c.value; }) };
+      if (ni) body.name = ni.value;
+      if (snap.plus) {
+        body.prices = {};
+        for (var id in priceBoxes) {
+          var c = toCents(priceBoxes[id].value);
+          if (isNaN(c)) { say('Type the prices like 4.50.', true); return null; }
+          if (c !== null) body.prices[id] = c;
+        }
+        if (!Object.keys(body.prices).length) delete body.prices;
+      }
+      return body;
+    }
+    function takenOff() {                                    // names of sizes that were on the drink and are now unticked
+      return sizeBoxes.filter(function (o) { return had[o.id] && !o.cb.checked; }).map(function (o) { return o.code === 'R' ? 'One size' : o.name; });
+    }
+    return { el: f, read: read, takenOff: takenOff };
+  }
+
+  function renderAddDrink(rows) {
+    var box = h('details', 'px-newdrink'); box.appendChild(h('summary', null, '+ Add a drink'));
+    var form = drinkForm(null);
+    var add = h('button', 'btn btn-small', 'Add drink'); add.type = 'button';
+    add.addEventListener('click', function () {
+      if (guardDirty()) return;
+      var body = form.read(); if (!body) return;
+      api('POST', '/admin/api/drinks', body).then(function (res) { done(res, 'Drink added.'); });
+    });
+    form.el.appendChild(add); box.appendChild(form.el); rows.appendChild(box);
+  }
+
+  // "Edit" on a drink: the same form, filled in, in the drink's own row.
+  function openEdit(d, row) {
+    var old = row.querySelector('.px-editbox'); if (old) { old.remove(); return; }
+    var wrap = h('div', 'px-editbox'); wrap.appendChild(h('strong', null, 'Edit ' + d.name));
+    var form = drinkForm(d);
+    var save = h('button', 'btn btn-small', 'Save changes'); save.type = 'button';
+    var cancel = h('button', 'btn btn-small btn-ghost', 'Cancel'); cancel.type = 'button';
+    cancel.addEventListener('click', function () { wrap.remove(); });
+    save.addEventListener('click', function () {
+      if (guardDirty()) return;
+      var body = form.read(); if (!body) return;
+      var gone = form.takenOff();
+      if (gone.length && !window.confirm('Take ' + gone.join(' and ') + ' off ' + d.name + '? Customers will no longer be able to order ' + (gone.length > 1 ? 'those sizes' : 'that size') + ', and its price is deleted.')) return;
+      api('POST', '/admin/api/drinks/' + d.id, { edit: body }).then(function (res) { done(res, 'Saved.'); });
+    });
+    var btns = h('div', 'px-tools'); btns.appendChild(save); btns.appendChild(cancel);
+    form.el.appendChild(btns); wrap.appendChild(form.el); row.appendChild(wrap);
+  }
+  function checkbox(text, on) {
+    var l = h('label', 'px-check'), cb = h('input'); cb.type = 'checkbox'; cb.checked = on;
+    l.appendChild(cb); l.appendChild(document.createTextNode(' ' + text)); return { l: l, cb: cb };
+  }
+  function drinkAct(id, body) {
+    if (guardDirty()) return;
+    api('POST', '/admin/api/drinks/' + id, body).then(function (res) { done(res, 'Saved.'); });
   }
 
   function renderLists() {

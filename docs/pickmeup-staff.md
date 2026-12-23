@@ -162,6 +162,26 @@ Open **Settings**, then the **QR Poster** tab, to print the page that customers 
 
 Open **Menu & Prices** from the menu. Everything about your drink choices and what they cost is on this one page.
 
+### Your drinks (every cafe)
+
+The **Drinks** card lists every drink on your order page. Each drink has these buttons:
+
+- **Up and down arrows** change the order customers see.
+- **Edit** changes the drink's sizes, milk, flavours, sugar and extras (the same choices as when you add one). Taking a size off asks "Are you sure?" first. A size you add while prices are showing needs a price. The prices of sizes it keeps are not touched.
+- **Rename** changes the name.
+- **Remove** takes it off the order page. It always asks "Are you sure?" first. Past orders keep it, and you can bring it back from **Removed drinks** at the bottom of the card. You always need at least one drink.
+
+**To add a drink**, tap **+ Add a drink** at the bottom of the Drinks card and fill in:
+
+1. The **name**.
+2. The **sizes**: any of Small, Medium and Large, or **One size** for a drink with a single size.
+3. Whether it **comes with milk**, has **optional milk**, or has **no milk**.
+4. Whether to offer **Flavours** and **Sugar**.
+5. Which **extras** to offer (for example Extra shot for a coffee).
+6. On Plus, the **price for each size**. If prices are already showing to customers, every size needs a price so a drink is never shown without one.
+
+Tap **Add drink**. It appears at the bottom of the list straight away. A new drink can't be added with a name you already have, including a removed one: bring that one back instead.
+
 ### Your milks, flavours and extras (every cafe)
 
 The **Milk**, **Flavours** and **Extras** cards list the choices customers see when they order. Each row has these buttons:

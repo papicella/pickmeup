@@ -1343,6 +1343,36 @@ def api_option_update(kind, option_id):
     return prices.snapshot(get_db(), SHOP_SETTINGS)
 
 
+@app.route("/admin/api/drinks", methods=["POST"])
+@admin_required
+def api_drink_add():
+    data = request.get_json(silent=True) or {}
+    if data.get("prices") and not prices.plan_is_plus(SHOP_SETTINGS):
+        return {"error": PLUS_NOTE, "upgrade": True}, 403      # prices can only be set on Plus
+    pid, err = prices.add_drink(get_db(), SHOP_SETTINGS, data)
+    if err:
+        return {"error": err}, 400
+    log_activity("drink added", g.user["username"], f"name={str(data.get('name'))[:40]!r}")
+    return prices.snapshot(get_db(), SHOP_SETTINGS), 201
+
+
+@app.route("/admin/api/drinks/<int:product_id>", methods=["POST"])
+@admin_required
+def api_drink_update(product_id):
+    data = request.get_json(silent=True) or {}
+    changes = {k: data[k] for k in ("name", "active", "move", "edit") if k in data}
+    if isinstance(changes.get("edit"), dict) and changes["edit"].get("prices") and not prices.plan_is_plus(SHOP_SETTINGS):
+        return {"error": PLUS_NOTE, "upgrade": True}, 403      # prices can only be set on Plus
+    err = prices.update_drink(get_db(), product_id, changes)
+    if err:
+        return {"error": err}, 400
+    if "active" in changes:
+        log_activity("drink " + ("restored" if changes["active"] else "removed"), g.user["username"], f"id={product_id}")
+    if "edit" in changes:
+        log_activity("drink edited", g.user["username"], f"id={product_id}")
+    return prices.snapshot(get_db(), SHOP_SETTINGS)
+
+
 @app.route("/privacy")
 def privacy():
     return render_template("privacy.html", active="privacy")

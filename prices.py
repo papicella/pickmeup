@@ -4,7 +4,8 @@
   Plus plan AND the owner has switched them on (settings key 'prices_enabled' = '1').
 * The switch cannot be turned on until every price is set. A price of 0 counts as set (e.g. regular
   milk is free); "not set" is NULL.
-* Editing the lists (milks, flavours, extras) is for every cafe. Only the PRICES are Plus.
+* Editing the lists (milks, flavours, extras) and the drinks (add, remove, rename, reorder) is for every cafe.
+  Only the PRICES are Plus.
 
 Prices are whole cents, GST-inclusive. All checks live here and in the routes; the page is only a view.
 """
@@ -44,7 +45,7 @@ def clean_price(value):
 # ---- what the tab shows and what is still missing -------------------------------------------------------
 def _drink_rows(db):
     return db.execute(
-        "SELECT p.id AS product_id, p.name AS product, s.id AS size_id, s.name AS size, ps.price_cents "
+        "SELECT p.id AS product_id, p.name AS product, s.id AS size_id, s.name AS size, s.code AS code, ps.price_cents "
         "FROM products p JOIN categories c ON c.id=p.category_id AND c.active=1 "
         "JOIN product_sizes ps ON ps.product_id=p.id JOIN sizes s ON s.id=ps.size_id "
         "WHERE p.active=1 ORDER BY c.sort_order, p.sort_order, s.sort_order").fetchall()
@@ -78,12 +79,22 @@ def snapshot(db, shop_settings):
     drinks = {}
     for r in _drink_rows(db):
         d = drinks.setdefault(r["product_id"], {"id": r["product_id"], "name": r["product"], "sizes": []})
-        d["sizes"].append({"size_id": r["size_id"], "name": r["size"], "price_cents": r["price_cents"]})
+        d["sizes"].append({"size_id": r["size_id"], "name": r["size"], "code": r["code"], "price_cents": r["price_cents"]})
+    for pid, d in drinks.items():             # the settings the Edit form starts from
+        p = db.execute("SELECT milk_mode, allow_flavour, allow_sugar FROM products WHERE id=?", (pid,)).fetchone()
+        d["milk"], d["flavour"], d["sugar"] = p["milk_mode"], bool(p["allow_flavour"]), bool(p["allow_sugar"])
+        d["extra_ids"] = [r["extra_id"] for r in db.execute("SELECT extra_id FROM product_extras WHERE product_id=?", (pid,))]
     lists = {}
     for kind, (table, _label) in KINDS.items():
         lists[kind] = [dict(r) for r in _option_rows(db, table)]
+    removed = [dict(r) for r in db.execute(
+        "SELECT p.id, p.name FROM products p JOIN categories c ON c.id=p.category_id AND c.active=1 "
+        "WHERE p.active=0 ORDER BY p.name COLLATE NOCASE")]
+    size_choices = [dict(r) for r in db.execute("SELECT id, code, name FROM sizes ORDER BY sort_order")]
+    extra_choices = [dict(r) for r in db.execute("SELECT id, name FROM extras WHERE active=1 ORDER BY sort_order, id")]
     return {"plus": plan_is_plus(shop_settings), "enabled": prices_visible(db, shop_settings),
-            "missing": missing_prices(db), "drinks": list(drinks.values()), **lists}
+            "missing": missing_prices(db), "drinks": list(drinks.values()), "removed_drinks": removed,
+            "size_choices": size_choices, "extra_choices": extra_choices, **lists}
 
 
 # ---- changing prices (Plus only; the route checks the plan) ---------------------------------------------
@@ -211,6 +222,164 @@ def update_option(db, kind, option_id, changes):
                 ordered[i], ordered[j] = ordered[j], ordered[i]
                 for pos, oid in enumerate(ordered, 1):
                     db.execute(f"UPDATE {table} SET sort_order=? WHERE id=?", (pos, oid))
+    db.commit()
+    return None
+
+
+# ---- editing the drinks (every cafe; only the prices are Plus) --------------------------------------------
+MILK_MODES = ("none", "optional", "required")
+
+
+def _drink_category(db):
+    """New drinks go in the first active category (a cafe has one today: 'Espresso & Coffee')."""
+    row = db.execute("SELECT id FROM categories WHERE active=1 ORDER BY sort_order, id LIMIT 1").fetchone()
+    return row["id"] if row else None
+
+
+def _drink_name_taken(db, category_id, name, except_id=None):
+    row = db.execute("SELECT id, active FROM products WHERE category_id=? AND name=? COLLATE NOCASE",
+                     (category_id, name)).fetchone()
+    return row if row and row["id"] != except_id else None
+
+
+def _read_drink_fields(db, data):
+    """Check the fields shared by Add and Edit: sizes, milk, extras and any prices. Returns (fields, error)."""
+    try:
+        size_ids = list(dict.fromkeys(int(x) for x in data.get("sizes") or []))
+    except (TypeError, ValueError):
+        return None, "Pick the sizes."
+    sizes = [db.execute("SELECT id, code FROM sizes WHERE id=?", (sid,)).fetchone() for sid in size_ids]
+    if not sizes or any(x is None for x in sizes):
+        return None, "Pick at least one size."
+    if any(x["code"] == "R" for x in sizes) and len(sizes) > 1:
+        return None, "A one-size drink can't also have Small, Medium or Large."
+    milk = data.get("milk", "required")
+    if milk not in MILK_MODES:
+        return None, "Say whether the drink comes with milk."
+    try:
+        extra_ids = list(dict.fromkeys(int(x) for x in data.get("extra_ids") or []))
+    except (TypeError, ValueError):
+        return None, "One of the extras was not found."
+    for eid in extra_ids:
+        if not db.execute("SELECT 1 FROM extras WHERE id=? AND active=1", (eid,)).fetchone():
+            return None, "One of the extras was not found."
+    raw_prices = data.get("prices") or {}
+    if not isinstance(raw_prices, dict):
+        return None, "That price is not valid."
+    price_of = {}
+    try:
+        for sid in size_ids:
+            price_of[sid] = clean_price(raw_prices.get(str(sid), raw_prices.get(sid)))
+    except ValueError as e:
+        return None, str(e)
+    return {"size_ids": size_ids, "milk": milk, "extra_ids": extra_ids, "price_of": price_of,
+            "flavour": data.get("flavour", True) is not False, "sugar": data.get("sugar", True) is not False}, None
+
+
+def add_drink(db, shop_settings, data):
+    """Add a drink. data: name, sizes [size ids], milk ('none'|'optional'|'required'), flavour, sugar (bools),
+    extra_ids [..], prices {size_id: cents} (Plus only; required for every size while prices are showing).
+    Returns (new product id, error text)."""
+    name, err = _clean_name(data.get("name"))
+    if err:
+        return None, err
+    cat = _drink_category(db)
+    if cat is None:
+        return None, "There is no menu section to add the drink to."
+    clash = _drink_name_taken(db, cat, name)
+    if clash:
+        return None, (f"{name} is in your Removed list. Bring it back instead." if not clash["active"]
+                      else f"There is already a drink called {name}.")
+    f, err = _read_drink_fields(db, data)
+    if err:
+        return None, err
+    size_ids, milk, extra_ids, price_of = f["size_ids"], f["milk"], f["extra_ids"], f["price_of"]
+    if switch_is_on(db) and any(v is None for v in price_of.values()):
+        return None, "Prices are showing, so give the new drink a price for every size (0.00 if it is free)."
+    order = db.execute("SELECT COALESCE(MAX(sort_order), 0) + 1 FROM products WHERE category_id=?", (cat,)).fetchone()[0]
+    pid = db.execute(
+        "INSERT INTO products (category_id, name, milk_mode, allow_milk_amount, allow_sugar, allow_flavour, sort_order)"
+        " VALUES (?,?,?,?,?,?,?)",
+        (cat, name, milk, int(milk != "none"), int(f["sugar"]), int(f["flavour"]), order)).lastrowid
+    ordered = [r["id"] for r in db.execute(
+        f"SELECT id FROM sizes WHERE id IN ({','.join('?' * len(size_ids))}) ORDER BY sort_order", size_ids)]
+    for i, sid in enumerate(ordered):
+        db.execute("INSERT INTO product_sizes (product_id, size_id, price_cents, is_default) VALUES (?,?,?,?)",
+                   (pid, sid, price_of[sid], int(i == 0)))
+    for eid in extra_ids:
+        db.execute("INSERT INTO product_extras (product_id, extra_id) VALUES (?,?)", (pid, eid))
+    db.commit()
+    return pid, None
+
+
+def _edit_drink(db, product_id, data):
+    """Change an existing drink's sizes, milk, flavours, sugar and extras. Prices of sizes it already has are left
+    alone (they are changed with Save prices); a size added now takes the price given in data['prices'], and while
+    prices are showing it must have one. Returns an error text or None (the caller commits)."""
+    f, err = _read_drink_fields(db, data)
+    if err:
+        return err
+    have = {r["size_id"] for r in db.execute("SELECT size_id FROM product_sizes WHERE product_id=?", (product_id,))}
+    added = [sid for sid in f["size_ids"] if sid not in have]
+    if switch_is_on(db) and any(f["price_of"][sid] is None for sid in added):
+        return "Prices are showing, so give each new size a price (0.00 if it is free)."
+    for sid in have - set(f["size_ids"]):
+        db.execute("DELETE FROM product_sizes WHERE product_id=? AND size_id=?", (product_id, sid))
+    for sid in added:
+        db.execute("INSERT INTO product_sizes (product_id, size_id, price_cents, is_default) VALUES (?,?,?,0)",
+                   (product_id, sid, f["price_of"][sid]))
+    ordered = [r["size_id"] for r in db.execute(
+        "SELECT ps.size_id FROM product_sizes ps JOIN sizes s ON s.id=ps.size_id WHERE ps.product_id=? ORDER BY s.sort_order",
+        (product_id,))]
+    keep = db.execute("SELECT size_id FROM product_sizes WHERE product_id=? AND is_default=1", (product_id,)).fetchone()
+    default = keep["size_id"] if keep and keep["size_id"] in ordered else ordered[0]      # the first size if the old default is gone
+    db.execute("UPDATE product_sizes SET is_default=(size_id=?) WHERE product_id=?", (default, product_id))
+    db.execute("UPDATE products SET milk_mode=?, allow_milk_amount=?, allow_sugar=?, allow_flavour=? WHERE id=?",
+               (f["milk"], int(f["milk"] != "none"), int(f["sugar"]), int(f["flavour"]), product_id))
+    db.execute("DELETE FROM product_extras WHERE product_id=?", (product_id,))
+    for eid in f["extra_ids"]:
+        db.execute("INSERT INTO product_extras (product_id, extra_id) VALUES (?,?)", (product_id, eid))
+    return None
+
+
+def update_drink(db, product_id, changes):
+    """changes may hold name, active (bool), move ('up'/'down') and edit (a dict, see _edit_drink). Returns an error text or None."""
+    row = db.execute("SELECT * FROM products WHERE id=?", (product_id,)).fetchone()
+    if not row:
+        return "That drink was not found."
+    if "name" in changes:
+        name, err = _clean_name(changes["name"])
+        if err:
+            return err
+        if _drink_name_taken(db, row["category_id"], name, product_id):
+            return f"There is already a drink called {name}."
+        db.execute("UPDATE products SET name=? WHERE id=?", (name, product_id))
+    if isinstance(changes.get("edit"), dict):
+        err = _edit_drink(db, product_id, changes["edit"])
+        if err:
+            db.rollback()
+            return err
+    if "active" in changes:
+        if bool(changes["active"]):
+            if switch_is_on(db) and db.execute(
+                    "SELECT 1 FROM product_sizes WHERE product_id=? AND price_cents IS NULL", (product_id,)).fetchone():
+                return "Prices are showing, so set a price for every size of this drink before bringing it back."
+            db.execute("UPDATE products SET active=1 WHERE id=?", (product_id,))
+        else:
+            others = db.execute("SELECT COUNT(*) FROM products WHERE active=1 AND id<>?", (product_id,)).fetchone()[0]
+            if row["active"] and not others:
+                return "Keep at least one drink on the menu."
+            db.execute("UPDATE products SET active=0 WHERE id=?", (product_id,))
+    if changes.get("move") in ("up", "down"):
+        ordered = [r["id"] for r in db.execute(
+            "SELECT id FROM products WHERE active=1 AND category_id=? ORDER BY sort_order, id", (row["category_id"],))]
+        if product_id in ordered:
+            i = ordered.index(product_id)
+            j = i - 1 if changes["move"] == "up" else i + 1
+            if 0 <= j < len(ordered):
+                ordered[i], ordered[j] = ordered[j], ordered[i]
+                for pos, pid in enumerate(ordered, 1):
+                    db.execute("UPDATE products SET sort_order=? WHERE id=?", (pos, pid))
     db.commit()
     return None
 

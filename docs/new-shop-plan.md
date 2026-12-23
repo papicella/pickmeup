@@ -17,11 +17,11 @@ month starts (set-up day or first order) is not decided yet.
 - An email or phone number for the shop's admin login.
 
 **2. Do these two things first (both still open, about a morning's work)**
-- **Menu loading.** A new database is still seeded with Prego's menu from `menu.py`, and `shops/pregocafe.menu.json`
-  is only a reference the app does not read. Drinks cannot be added in the admin screens (only milks, flavours,
-  extras and prices). Build `seed_menu` to read `shops/<shop>.menu.json` on an empty database, keeping Prego identical.
-  Check the later menu migrations in `menu.py` (for example the iced drinks one matches names starting "Iced ") so they
-  cannot change another shop's menu.
+- **Menu: DECIDED 2026-12-23, nothing to build.** Every new shop starts with Prego's current menu (a new database is
+  seeded from `menu.py` and the later menu migrations bring it up to today's list: iced drinks in Medium and Large,
+  Extra shot, Weak, Piccolo). The owner then adds, removes, renames and reorders drinks, and edits the milks,
+  flavours, extras and prices, on the **Menu & Prices** page (built 2026-12-23). `shops/pregocafe.menu.json` stays a
+  reference only. If a shop's menu is very different, remove drinks they don't have on that page after the deploy.
 - **Deploy guard: DONE 2026-12-23** (see step 4). Each shop's service account, secrets, bucket and reminder job name
   are now set per shop in `shops/<shop>.deploy.env`.
 
