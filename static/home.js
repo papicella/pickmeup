@@ -35,6 +35,11 @@
   var iosBox = document.getElementById('a2hsIos'), andBox = document.getElementById('a2hsAndroid');
   if (ios) iosBox.hidden = false; else if (android) andBox.hidden = false; else { iosBox.hidden = false; andBox.hidden = false; }
   card.hidden = false;
+  var body = document.getElementById('a2hsBody'), showBtn = document.getElementById('a2hsShow');
+  showBtn.addEventListener('click', function () {      // the steps stay folded away until someone asks for them
+    body.hidden = !body.hidden; showBtn.textContent = body.hidden ? 'Show me how' : 'Hide steps';
+    showBtn.setAttribute('aria-expanded', body.hidden ? 'false' : 'true');
+  });
 
   function hide() { card.hidden = true; }
   document.getElementById('a2hsDone').addEventListener('click', function () {

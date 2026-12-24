@@ -34,40 +34,32 @@
 <div id="homeStatus" class="home-status" aria-live="polite"></div>
 <div id="lastOrder" class="last-order" {% if usual %}data-has-usual="1"{% endif %}></div>
 
-{% if first_order %}
-<section class="first-order" id="firstOrder" aria-labelledby="foTitle">
-  <h2 id="foTitle">Your first order is easy</h2>
-  <ol>
-    <li><strong>Tap Start an order</strong> and choose your drink.</li>
-    <li>Pick your <strong>size, milk and extras</strong>, then tap <strong>Review order</strong>.</li>
-    <li>Tap <strong>Submit order</strong>. We make it and you collect it at the counter{% if shop.welcome.note %} &ndash; {{ shop.welcome.note|lower }}{% endif %}.</li>
-  </ol>
-  <p class="fo-tip">Tip: after your first order, save it as a <strong>favourite</strong> and mark it as your <strong>usual</strong>. Next time it is one tap.</p>
-</section>
-{% endif %}
-
 <section class="a2hs" id="a2hs" hidden>
   <h2>Save {{ shop.name }} to your phone</h2>
-  <p class="a2hs-sub">Do this once and you can order in one tap, like an app.</p>
-
-  <div id="a2hsIos" hidden>
-    <h3>On an iPhone or iPad</h3>
-    <ol>
-      <li>Tap the <strong>Share</strong> button (a square with an arrow pointing up) at the bottom of Safari.</li>
-      <li>Scroll down and tap <strong>Add to Home Screen</strong>.</li>
-      <li>Tap <strong>Add</strong>. {{ shop.name }} now sits on your Home Screen.</li>
-    </ol>
+  <p class="a2hs-sub">Order in one tap, like an app.</p>
+  <div class="a2hs-btns">
+    <button class="btn btn-small" id="a2hsShow" type="button" aria-expanded="false" aria-controls="a2hsBody">Show me how</button>
+    <button class="btn btn-small btn-ghost" id="a2hsDone" type="button">Don&rsquo;t show again</button>
   </div>
-  <div id="a2hsAndroid" hidden>
-    <h3>On an Android phone</h3>
-    <ol>
-      <li>Tap the <strong>menu</strong> button (three dots) at the top right of Chrome.</li>
-      <li>Tap <strong>Add to Home screen</strong> (or <strong>Install app</strong>).</li>
-      <li>Tap <strong>Add</strong>. {{ shop.name }} now sits on your Home screen.</li>
-    </ol>
-    <button class="btn" id="a2hsInstall" type="button" hidden>Add to Home screen</button>
+  <div id="a2hsBody" hidden>
+    <div id="a2hsIos" hidden>
+      <h3>On an iPhone or iPad</h3>
+      <ol>
+        <li>Tap the <strong>Share</strong> button (a square with an arrow pointing up) at the bottom of Safari.</li>
+        <li>Scroll down and tap <strong>Add to Home Screen</strong>.</li>
+        <li>Tap <strong>Add</strong>. {{ shop.name }} now sits on your Home Screen.</li>
+      </ol>
+    </div>
+    <div id="a2hsAndroid" hidden>
+      <h3>On an Android phone</h3>
+      <ol>
+        <li>Tap the <strong>menu</strong> button (three dots) at the top right of Chrome.</li>
+        <li>Tap <strong>Add to Home screen</strong> (or <strong>Install app</strong>).</li>
+        <li>Tap <strong>Add</strong>. {{ shop.name }} now sits on your Home screen.</li>
+      </ol>
+      <button class="btn" id="a2hsInstall" type="button" hidden>Add to Home screen</button>
+    </div>
   </div>
-  <button class="btn btn-ghost" id="a2hsDone" type="button">Got it &ndash; don&rsquo;t show this again</button>
 </section>
 <script src="{{ url_for('static', filename='home.js') }}"></script>
 <script src="{{ url_for('static', filename='drink_icons.js') }}"></script>

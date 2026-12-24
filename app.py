@@ -439,6 +439,8 @@ def hours_note(now=None):
         return None
     now = now or datetime.now(LOCAL_TZ)
     if now.weekday() in h["weekdays"]:
+        if now.hour * 60 + now.minute >= h["close_min"]:
+            return None        # closing time has passed: the "We are closed ... we open tomorrow" banner already says it
         return f"Open today {clock_text(*divmod(h['open_min'], 60))} to {clock_text(*divmod(h['close_min'], 60))}"
     return f"Closed today. We open {next_open_phrase(now)}."
 
@@ -740,8 +742,13 @@ def register():
                      form["name"], mobile, is_admin))
                 db.commit()
                 log_activity("registered", form["username"])
-                flash("Registration successful. Please sign in.", "success")
-                return redirect(url_for("login"))
+                # sign them straight in: they are standing at the counter wanting a coffee, not retyping a password
+                new = db.execute("SELECT id, pw_version FROM users WHERE username = ?", (form["username"],)).fetchone()
+                session.clear()
+                session.permanent = True
+                session["user_id"] = new["id"]
+                session["pwv"] = new["pw_version"]
+                return redirect(url_for("home"))
             except sqlite3.IntegrityError:      # someone took it in the last second
                 errors.append(TAKEN_MSG)
         for e in errors:
@@ -777,11 +784,8 @@ def home():
         if lines and not err:
             usual_text = "; ".join((f"{l['qty']} \u00d7 " if l["qty"] > 1 else "") + " \u00b7 ".join([l["p"]["name"]] + line_options(l))
                                    for l in lines)
-    # customers who have never ordered get a short "how to place your first order" guide (it goes away after the first order)
-    first_order = (not g.user["is_admin"]
-                   and db.execute("SELECT 1 FROM orders WHERE user_id=? LIMIT 1", (g.user["id"],)).fetchone() is None)
     msg = db.execute("SELECT value FROM settings WHERE key='shop_message'").fetchone()
-    return render_template("home.html", active="home", usual=usual, usual_text=usual_text, usual_total=usual_total, first_order=first_order,
+    return render_template("home.html", active="home", usual=usual, usual_text=usual_text, usual_total=usual_total,
                            hours_line=hours_note(), shop_message=(msg["value"] if msg else ""))
 
 

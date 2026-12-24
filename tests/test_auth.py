@@ -7,10 +7,16 @@ GOOD = {"username": "newperson", "password": "Latte-Lover-2026!", "name": "New P
 
 def test_register_creates_a_customer_not_an_admin(anon, db):
     r = anon.post("/register", data=GOOD)
-    assert r.status_code == 302 and r.headers["Location"].endswith("/login")
+    assert r.status_code == 302 and r.headers["Location"].endswith("/home")     # signed straight in, no second sign-in
     u = db.execute("SELECT * FROM users WHERE username='newperson'").fetchone()
     assert u["is_admin"] == 0 and u["mobile"] == "0412 345 678"
     assert u["password_hash"] != GOOD["password"]
+    assert anon.get("/home").status_code == 200            # and the session really is signed in
+
+
+def test_failed_registration_does_not_sign_anyone_in(anon, db):
+    anon.post("/register", data={**GOOD, "password": "abc"})
+    assert anon.get("/home").status_code == 302
 
 
 def test_register_rejects_bad_input(anon, db):
@@ -182,3 +188,9 @@ def test_normal_polling_does_not_log_signed_out_lines(customer, capsys):
     c, _ = customer
     assert c.get("/api/menu").status_code == 200
     assert "signed-out poll" not in capsys.readouterr().out
+
+
+def test_home_has_no_first_order_card_and_a2hs_starts_folded(customer):
+    html = customer[0].get("/home").get_data(as_text=True)
+    assert "Your first order is easy" not in html
+    assert 'id="a2hsBody" hidden' in html and 'id="a2hsShow"' in html

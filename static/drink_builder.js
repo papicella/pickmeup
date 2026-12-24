@@ -205,6 +205,7 @@
       cards.forEach(function (c) {
         var name = c.querySelector('.prod-name').textContent.toLowerCase();
         var ok = tokens.every(function (t) { return t.split(' ').every(function (w) { return name.indexOf(w) >= 0; }); });
+        if (ok && listEl._extraFilter) ok = listEl._extraFilter(name);     // e.g. the Hot / Iced pills
         c.hidden = !ok; if (ok) shown.push(c);
       });
       empty.hidden = shown.length > 0;

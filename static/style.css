@@ -801,3 +801,18 @@ html.text-large .ts-sample.ts-lg{zoom:1}
 .guide-link{margin:16px 0 10px}
 .guide-link a{background:#f2b84b;color:#3b2a1d;font-weight:800;font-size:.85rem;padding:7px 14px 7px 10px;border-radius:999px;box-shadow:0 2px 6px rgba(0,0,0,.2)}
 .guide-link a:active{filter:brightness(.92)}
+
+/* Place Order: the pay-at-pick-up note was gold on yellow (the Home page's welcome-note colour leaked in) */
+.welcome-note.order-note{color:#5a4410}
+/* Place Order: All / Hot / Iced pills */
+.kind-pills{display:flex;gap:8px;margin:0 0 12px}
+.kind-pill{flex:1;border:2px solid var(--latte);background:#fff;color:var(--espresso);font:inherit;font-weight:700;padding:9px 12px;border-radius:999px;cursor:pointer}
+.kind-pill.on{background:var(--coffee);border-color:var(--coffee);color:#fff}
+.kind-pill:active{filter:brightness(.95)}
+/* the "Added ..." message sits above the order bar instead of on top of it */
+body:has(.cart-bar:not([hidden])) .toast{bottom:92px}
+/* Home: "save to your phone" starts folded up */
+.a2hs-btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.a2hs-btns .btn{width:auto;flex:1 1 140px}
+.a2hs #a2hsBody{margin-top:8px}
+.kind-pills[hidden]{display:none}   /* display:flex above would otherwise win over the hidden attribute (the Food tab hides these) */

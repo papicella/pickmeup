@@ -161,8 +161,29 @@
       foods: food, pricesOn: pricesOn, tabC: document.getElementById('tabCoffee'), tabF: document.getElementById('tabFood'),
       list: document.getElementById('foodList'), drinkEls: [menuEl, search],
       onAdd: function (line) { B.addFoodLine(cart, line); save(); renderCart(); flash('Added ' + line.qty + ' \u00d7 ' + line.name); },
-      onSwitch: function (foodOn) { onFood = foodOn; if (recent) recent.hidden = foodOn || !recent.childNodes.length; }
+      onSwitch: function (foodOn) { onFood = foodOn; if (recent) recent.hidden = foodOn || !recent.childNodes.length;
+        var kp = document.getElementById('kindPills'); if (kp) kp.hidden = foodOn; }
     });
+  }
+
+  // ---------- All / Hot / Iced pills: a shorter list for someone who knows they want a cold drink ----------
+  function kindPills(products, applySearch) {
+    var isIced = function (n) { return /\biced\b/i.test(n); };
+    var iced = products.filter(function (p) { return isIced(p.name); }).length;
+    if (!iced || iced === products.length) return;           // nothing to split, so no pills
+    var kind = 'all', wrap = h('div', { class: 'kind-pills', id: 'kindPills', role: 'group', 'aria-label': 'Show drinks' });
+    var btns = [['all', 'All'], ['hot', 'Hot'], ['iced', 'Iced']].map(function (k) {
+      var b = h('button', { type: 'button', class: 'kind-pill' + (k[0] === 'all' ? ' on' : ''), text: k[1] });
+      b.setAttribute('aria-pressed', k[0] === 'all' ? 'true' : 'false');
+      b.addEventListener('click', function () {
+        kind = k[0];
+        btns.forEach(function (x, i) { var on = ['all', 'hot', 'iced'][i] === kind; x.classList.toggle('on', on); x.setAttribute('aria-pressed', on ? 'true' : 'false'); });
+        applySearch();
+      });
+      wrap.appendChild(b); return b;
+    });
+    menuEl._extraFilter = function (name) { return kind === 'all' || (kind === 'iced') === isIced(name); };
+    var anchor = document.getElementById('recentDrinks'); anchor.parentNode.insertBefore(wrap, anchor);
   }
 
   // ---------- load menu ----------
@@ -177,7 +198,8 @@
         cart.push(line); save(); renderCart(); flash('Added ' + line.qty + ' × ' + line.name);
       }));
     });
-    B.attachSearch(document.getElementById('drinkSearch'), menuEl);
+    var applySearch = B.attachSearch(document.getElementById('drinkSearch'), menuEl);
+    kindPills(cat.products, applySearch);
     foodTab(menu.food || []);
     renderCart();
     recentDrinks();

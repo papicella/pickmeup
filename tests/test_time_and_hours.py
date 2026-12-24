@@ -71,3 +71,9 @@ def test_stored_utc_converts_to_melbourne_summer_and_winter():
 def test_ordinal():
     assert [appmod.ordinal(n) for n in (1, 2, 3, 4, 11, 12, 13, 21, 22, 23)] == \
         ["1st", "2nd", "3rd", "4th", "11th", "12th", "13th", "21st", "22nd", "23rd"]
+
+
+def test_hours_note_is_quiet_once_the_shop_has_closed_for_the_day():
+    # after closing the "We are closed ... open tomorrow" banner says it all, so no "Open today" line that contradicts it
+    assert appmod.hours_note(at(2026, 12, 21, 17, 0)) is None
+    assert appmod.hours_note(at(2026, 12, 21, 3, 0)) == "Open today 4:30 am to 4:30 pm"     # before opening is still true
