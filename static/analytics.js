@@ -125,26 +125,26 @@
     }
   }
 
-  function popular(d, scope) {
-    var host = document.getElementById('popular'); host.textContent = '';
-    document.getElementById('popTitle').textContent = (d.mine ? 'Your most popular drinks' : 'Most popular drinks') + ' \u2013 ' + scope;
-    if (!d.popular.length) { host.appendChild(html('div', 'muted', 'No completed orders in this period yet.')); return; }
-    var top = d.popular[0].count;
-    d.popular.forEach(function (p, i) {
+  // One "most popular" list: drinks (counted in cups) or food (counted in items).
+  function popular(o) {
+    var host = document.getElementById(o.host); host.textContent = '';
+    document.getElementById(o.titleEl).textContent = o.title;
+    if (!o.list.length) { host.appendChild(html('div', 'muted', o.empty)); return; }
+    var top = o.list[0].count;
+    o.list.forEach(function (p, i) {
       var row = html('div', 'pop-row' + (i === 0 ? ' first' : ''));
       row.appendChild(html('div', 'pop-rank', String(i + 1)));
       var mid = html('div', 'pop-mid');
       var head = html('div', 'pop-head');
       head.appendChild(html('span', 'pop-name', p.name));
-      head.appendChild(html('span', 'pop-count', p.count + (p.count === 1 ? ' cup' : ' cups') + ' \u00b7 ' + p.pct + '%'));
+      head.appendChild(html('span', 'pop-count', p.count + (p.count === 1 ? o.one : o.many) + ' \u00b7 ' + p.pct + '%'));
       var track = html('div', 'pop-track'), fill = html('div', 'pop-fill');
       fill.style.width = Math.max(3, Math.round(p.count / top * 100)) + '%';
       fill.style.animationDelay = (i * 50) + 'ms';
       track.appendChild(fill); mid.appendChild(head); mid.appendChild(track); row.appendChild(mid);
       host.appendChild(row);
     });
-    var shown = d.popular.reduce(function (a, p) { return a + p.count; }, 0);
-    host.appendChild(html('div', 'muted pop-foot', 'Top ' + d.popular.length + ' of ' + d.popular_kinds + ' drinks \u00b7 ' + d.popular_total + ' cups in total'));
+    host.appendChild(html('div', 'muted pop-foot', 'Top ' + o.list.length + ' of ' + o.kinds + ' ' + o.kindWord + ' \u00b7 ' + o.total + o.many + ' in total'));
   }
 
   function tile(label, value, sub, subCls) {
@@ -184,7 +184,12 @@
     document.getElementById('monthlyTitle').textContent = d.monthly.title;
     bars(document.getElementById('dailyChart'), d.daily.series, { unit: 'day', trend: true, tipEl: document.getElementById('dailyTip'), legendEl: document.getElementById('dailyLegend') });
     bars(document.getElementById('monthlyChart'), d.monthly.series, { unit: 'month', tipEl: document.getElementById('monthlyTip'), legendEl: document.getElementById('monthlyLegend') });
-    popular(d, scope);
+    popular({ host: 'popular', titleEl: 'popTitle', title: (d.mine ? 'Your most popular drinks' : 'Most popular drinks') + ' \u2013 ' + scope,
+              list: d.popular, kinds: d.popular_kinds, total: d.popular_total, kindWord: 'drinks', one: ' cup', many: ' cups',
+              empty: 'No completed orders in this period yet.' });
+    popular({ host: 'popularFood', titleEl: 'popFoodTitle', title: (d.mine ? 'Your most popular food' : 'Most popular food') + ' \u2013 ' + scope,
+              list: d.popular_food, kinds: d.popular_food_kinds, total: d.popular_food_total, kindWord: 'food items', one: ' item', many: ' items',
+              empty: 'No food orders' });
     bars(document.getElementById('yearChart'), d.by_year, { unit: 'year', noAvg: true });
     document.getElementById('updated').textContent = 'Updated ' + d.updated + ' · completed orders only · times are Melbourne time';
   }

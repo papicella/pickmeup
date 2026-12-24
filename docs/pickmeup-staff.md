@@ -128,6 +128,8 @@ Open **Analytics** from the menu to see how the cafe is doing: orders over time,
 
 Use it to decide what to stock, when to roster extra staff and which drinks to promote.
 
+There is a **Most popular drinks** list and, just after it, a **Most popular food** list. Food is counted on its own, so it never mixes into the drink counts. With no food orders in the period it says **No food orders**.
+
 ---
 
 ## 5. Settings (staff)

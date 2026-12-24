@@ -405,3 +405,43 @@ def test_the_old_food_table_is_rebuilt_with_an_optional_price_and_keeps_its_rows
     assert db.execute("SELECT food_id FROM order_items").fetchone()[0] == 1          # the order line still points at it
     menu.food_price_optional(db)                                                     # running it again changes nothing
     assert db.execute("SELECT COUNT(*) FROM food_items").fetchone()[0] == 3
+
+
+# ---- analytics: a "Most popular food" list after the drinks one ----
+def analytics(boss):
+    from datetime import datetime
+    from app import LOCAL_TZ
+    return boss.get(f"/api/analytics?year={datetime.now(LOCAL_TZ).year}").get_json()
+
+
+def test_analytics_has_an_empty_food_list_when_there_is_no_food(admin, customer, monkeypatch):
+    boss, _ = admin
+    sam, _ = customer
+    menu = sam.get("/api/menu").get_json()
+    oid = sam.post("/api/orders", json={"items": [drink(menu)]}).get_json()["order_id"]
+    boss.post(f"/admin/api/orders/{oid}/status", json={"status": "done"})
+    a = analytics(boss)
+    assert a["popular_food"] == [] and a["popular_food_total"] == 0 and a["popular_food_kinds"] == 0
+    assert [p["name"] for p in a["popular"]] == ["Latte"]
+
+
+def test_analytics_counts_food_and_drinks_separately(admin, customer, monkeypatch):
+    boss, _ = admin
+    sam, _ = customer
+    menu = food_menu(boss, customer, monkeypatch)
+    add(boss, name="Muffin", price_cents=450)
+    menu = sam.get("/api/menu").get_json()
+    muffin = next(f["id"] for f in menu["food"] if f["name"] == "Muffin")
+    oid = sam.post("/api/orders", json={"items": [drink(menu), food_line(menu, 3), {"food_id": muffin, "quantity": 1}]}).get_json()["order_id"]
+    boss.post(f"/admin/api/orders/{oid}/status", json={"status": "done"})
+    a = analytics(boss)
+    assert [(p["name"], p["count"], p["pct"]) for p in a["popular_food"]] == [("Ham & cheese toastie", 3, 75), ("Muffin", 1, 25)]
+    assert a["popular_food_total"] == 4 and a["popular_food_kinds"] == 2
+    assert [(p["name"], p["count"]) for p in a["popular"]] == [("Latte", 1)]          # food is not in the drinks list
+    assert a["popular_total"] == 1
+
+
+def test_the_analytics_page_has_a_food_chart_after_the_drinks_chart(admin):
+    boss, _ = admin
+    html = boss.get("/analytics").get_data(as_text=True)
+    assert html.index('id="popular"') < html.index('id="popularFood"') < html.index('id="yearChart"')

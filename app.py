@@ -2327,18 +2327,23 @@ def api_analytics():
     pend = pstart + timedelta(days=max(pdays, 1) - 1)
     prev = sum(1 for d, _ in placed if pstart <= d.date() <= pend) if pdays else 0
     top = max(series, key=lambda x: x["count"])
-    # Most popular drinks in the selected period (completed orders, cups counted by quantity).
+    # Most popular drinks and food in the selected period (completed orders, counted by quantity).
     drink_rows = get_db().execute(
-        "SELECT o.created_at, oi.product_name, oi.quantity FROM order_items oi "
-        "JOIN orders o ON o.id = oi.order_id WHERE o.status = 'done' AND oi.food_id IS NULL" + only_me, me).fetchall()
-    tally = {}
+        "SELECT o.created_at, oi.product_name, oi.quantity, oi.food_id FROM order_items oi "
+        "JOIN orders o ON o.id = oi.order_id WHERE o.status = 'done'" + only_me, me).fetchall()
+    tally, food_tally = {}, {}
     for r in drink_rows:
         d = to_local(r["created_at"])
         if d.year == year and (month == 0 or d.month == month):
-            tally[r["product_name"]] = tally.get(r["product_name"], 0) + r["quantity"]
-    drinks_total = sum(tally.values())
-    popular = [{"name": n, "count": c, "pct": round(c * 100 / drinks_total)}
-               for n, c in sorted(tally.items(), key=lambda x: (-x[1], x[0]))[:10]]
+            t = food_tally if r["food_id"] else tally
+            t[r["product_name"]] = t.get(r["product_name"], 0) + r["quantity"]
+
+    def top_ten(t):
+        total = sum(t.values())
+        return [{"name": n, "count": c, "pct": round(c * 100 / total)}
+                for n, c in sorted(t.items(), key=lambda x: (-x[1], x[0]))[:10]], total
+    popular, drinks_total = top_ten(tally)
+    popular_food, food_total = top_ten(food_tally)
     by_year = [{"label": str(y), "tip": str(y), "count": sum(1 for d, _ in placed if d.year == y),
                 "current": y == now.year, "future": y > now.year} for y in sorted(years)]
     return {
@@ -2350,6 +2355,7 @@ def api_analytics():
                   "month": daily_month, "series": daily},
         "by_year": by_year,
         "popular": popular, "popular_total": drinks_total, "popular_kinds": len(tally),
+        "popular_food": popular_food, "popular_food_total": food_total, "popular_food_kinds": len(food_tally),
         "totals": {
             "orders": total, "drinks": sum(n for _, n in mine),
             "avg_per_day": round(total / elapsed, 2) if elapsed else 0,
