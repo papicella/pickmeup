@@ -85,6 +85,17 @@ Open **View Orders** from the menu.
 
 The page refreshes by itself. Tap **Refresh** if you want to force it.
 
+### Keep an Orders screen next to the coffee machine
+
+The best set-up is a **phone or iPad on a stand where you make the coffee**, with the Orders page open and always in view. Then nobody has to check a phone that is moving around the shop, and new orders are seen straight away.
+
+1. Sign in on the device and open **View Orders**.
+2. Turn **alerts on** (Settings, then the Alerts tab) and tap **Turn on sound** once, or tap anywhere on the page. This lets the page play its chime and keeps the screen from going to sleep while the page is in front.
+3. Keep it **plugged in** to a charger, on a stand, with the Orders page left open.
+4. Each new order pops up and chimes. Make it, then tap **Mark as done**.
+
+If the screen shows a bar saying **You have been signed out**, tap it to sign in again. This can happen after a password change.
+
 ### Finish an order
 
 Make the drink, then tap the big green **Mark as done** (it shows **Saving…** for a moment). The order moves to Completed and the customer is told it is ready.
