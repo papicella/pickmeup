@@ -49,7 +49,7 @@ Tip: one WhatsApp message with the logo attached and answers to the must-haves, 
   are now set per shop in `shops/<shop>.deploy.env`.
 
 **3. Repo work for the shop**
-- `shops/<shop>.json` (name, welcome text, footer, hours, `plan` as `standard` or `plus`).
+- `shops/<shop>.json` (name, welcome text, footer, hours, `plan` as `standard` or `plus`, and optionally `theme`: the look, `lightcoffee` by default; new looks are a colour file in `static/themes/`, see the note at the top of `static/themes/lightcoffee.css`).
 - `static/<shop>/` with the logo and `icons/` (`icon-192.png`, `icon-512.png`, `apple-touch-icon.png`, made from the logo).
 - Colours (`theme_color`, brand colours in `static/style.css`) and the Melbourne time zone are still in code, so a new
   shop gets Prego's brown and orange unless they are moved into the shop file.

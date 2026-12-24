@@ -1,0 +1,89 @@
+"""Themes: every shop gets "lightcoffee" (the original look) unless its settings file names another."""
+import json
+import os
+import re
+
+import pytest
+
+import app as appmod
+
+SHOPS = os.path.join(appmod.BASE_DIR, "shops")
+THEME_DIR = os.path.join(appmod.BASE_DIR, "static", "themes")
+
+
+def test_default_theme_is_the_original_look():
+    assert appmod.DEFAULT_THEME == "lightcoffee"
+    assert appmod.SHOP_SETTINGS["theme"] == "lightcoffee"
+    assert appmod.SHOP_SETTINGS["theme_color"] == "#3b2a20"          # the same browser colour as before themes existed
+
+
+def test_every_registered_theme_has_a_file_with_every_colour():
+    base = open(os.path.join(THEME_DIR, "lightcoffee.css")).read()
+    wanted = {line.split(":", 1)[0].strip() for line in base.replace(";", "\n").splitlines() if line.strip().startswith("--")}
+    assert {"--accent", "--coffee", "--espresso", "--cream", "--hero-1", "--hero-2"} <= wanted
+    for name in appmod.THEMES:
+        css = open(os.path.join(THEME_DIR, f"{name}.css")).read()
+        missing = [v for v in wanted if v + ":" not in css]
+        assert not missing, f"theme {name} is missing {missing}"
+
+
+def test_pages_load_the_theme_before_the_main_stylesheet(anon):
+    html = anon.get("/login").get_data(as_text=True)
+    assert html.index("themes/lightcoffee.css") < html.index("style.css")
+    assert 'name="theme-color" content="#3b2a20"' in html
+
+
+def test_manifest_uses_the_theme_colour(anon):
+    m = anon.get("/manifest.webmanifest").get_json()
+    assert m["theme_color"] == m["background_color"] == "#3b2a20"
+
+
+@pytest.fixture
+def scratch_shop():
+    """A throwaway shops/_theme_test.json (a copy of Prego's) that is removed afterwards."""
+    path = os.path.join(SHOPS, "_theme_test.json")
+    base = json.load(open(os.path.join(SHOPS, "pregocafe.json")))
+
+    def make(**extra):
+        with open(path, "w") as f:
+            json.dump({**base, **extra}, f)
+        return appmod.load_shop("_theme_test")
+    yield make
+    if os.path.exists(path):
+        os.remove(path)
+
+
+def test_a_shop_with_no_theme_gets_the_default(scratch_shop):
+    assert scratch_shop()["theme"] == "lightcoffee"
+
+
+def test_unknown_theme_stops_the_app_with_a_clear_message(scratch_shop):
+    with pytest.raises(SystemExit) as e:
+        scratch_shop(theme="neon")
+    assert "theme must be one of lightcoffee" in str(e.value)
+
+
+def test_a_new_theme_is_just_a_file_and_a_registry_line(scratch_shop, monkeypatch):
+    css = os.path.join(THEME_DIR, "zz_test.css")
+    open(css, "w").write(":root{--coffee:#123456}")
+    try:
+        monkeypatch.setitem(appmod.THEMES, "zz_test", {"browser_color": "#123456"})
+        s = scratch_shop(theme="zz_test")
+        assert s["theme"] == "zz_test" and s["theme_color"] == "#123456"
+    finally:
+        os.remove(css)
+
+
+def test_a_registered_theme_without_its_file_is_refused(scratch_shop, monkeypatch):
+    monkeypatch.setitem(appmod.THEMES, "nofile", {"browser_color": "#000000"})
+    with pytest.raises(SystemExit):
+        scratch_shop(theme="nofile")
+
+
+def test_every_colour_the_stylesheet_uses_is_defined_by_every_theme():
+    """A theme that forgets a colour would leave that spot unstyled, so each theme must define everything style.css uses."""
+    css = open(os.path.join(appmod.BASE_DIR, "static", "style.css")).read()
+    used = set(re.findall(r"var\((--[a-z0-9-]+)", css)) - {"--hdr"}      # --hdr is the header height, set by script
+    for name in appmod.THEMES:
+        theme = open(os.path.join(THEME_DIR, f"{name}.css")).read()
+        assert not used - set(re.findall(r"(--[a-z0-9-]+):", theme)), f"theme {name} is missing colours"

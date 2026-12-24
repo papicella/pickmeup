@@ -3,7 +3,7 @@
    gets a plain cup, and food gets a plate (make(name, small, true)). The menu works the same without this file.
    window.PregoIcons.make(name) -> element */
 (function () {
-  var INK = '#3b2a20', n = 0;
+  var INK = (getComputedStyle(document.documentElement).getPropertyValue('--espresso').trim() || '#3b2a20'), n = 0;   // outline colour follows the theme
   var C = { shot: '#4a2c1a', crema: '#c98f56', milk: '#f6ecdc', foam: '#f4e6d1', choc: '#4a2a1a', chocMid: '#7a4a2e',
             chai: '#c9975b', dirty: '#9b6a3e', matcha: '#7fa04a', matchaMilk: '#c5d9a0', cream: '#fffaf0', coffee: '#6b4226', cup: '#ffffff' };
   function svg(inner) {

@@ -94,6 +94,15 @@ def load_hours_settings(path, h):
     return out
 
 
+# Looks a shop can choose with "theme" in shops/<shop>.json. Each name needs static/themes/<name>.css (the colours).
+# "lightcoffee" is the original look and what every shop gets when it says nothing. To add a theme: copy
+# static/themes/lightcoffee.css, change the colours, and add a line here with the colour for the phone's top bar.
+DEFAULT_THEME = "lightcoffee"
+THEMES = {
+    "lightcoffee": {"browser_color": "#3b2a20"},
+}
+
+
 def load_shop(name):
     """Read and check shops/<name>.json; stop with a clear message if it is wrong (never run as the wrong shop)."""
     if not re.fullmatch(r"[a-z0-9_-]{1,40}", name):
@@ -118,6 +127,11 @@ def load_shop(name):
     for icon in ("icon-192.png", "icon-512.png", "apple-touch-icon.png"):    # the Home Screen / notification icons
         if not os.path.isfile(os.path.join(BASE_DIR, "static", s["static_dir"], "icons", icon)):
             raise SystemExit(f"{path}: the icon static/{s['static_dir']}/icons/{icon} does not exist")
+    theme = str(s.get("theme") or DEFAULT_THEME).strip()
+    if theme not in THEMES or not os.path.isfile(os.path.join(BASE_DIR, "static", "themes", f"{theme}.css")):
+        raise SystemExit(f"{path}: theme must be one of {', '.join(sorted(THEMES))}, not {theme!r}")
+    s["theme"] = theme
+    s["theme_color"] = THEMES[theme]["browser_color"]        # the phone's address-bar / app-switcher colour
     s["reminders"] = load_reminder_settings(path, s.get("reminders"))
     s["hours"] = load_hours_settings(path, s.get("hours"))
     s["icons_dir"] = f"{s['static_dir']}/icons"
@@ -1291,7 +1305,7 @@ def web_manifest():
     return app.response_class(json.dumps({
         "name": SHOP_SETTINGS["name"], "short_name": SHOP_SETTINGS["short_name"], "description": SHOP_SETTINGS["description"],
         "start_url": "/", "scope": "/", "display": "standalone", "orientation": "portrait",
-        "background_color": "#3b2a20", "theme_color": "#3b2a20",
+        "background_color": SHOP_SETTINGS["theme_color"], "theme_color": SHOP_SETTINGS["theme_color"],
         "icons": [icon("icon-192.png", 192, "any"), icon("icon-512.png", 512, "any"),
                   icon("icon-192.png", 192, "maskable"), icon("icon-512.png", 512, "maskable")],
     }), mimetype="application/manifest+json")

@@ -31,7 +31,10 @@
 
     var svg = el('svg', { viewBox: '0 0 ' + w + ' ' + h, width: w, height: h, role: 'img', 'aria-label': 'Bar chart of orders' });
     var defs = el('defs');
-    [['b', '#a67a56', '#7b4f31'], ['n', '#f4c75f', '#dc9a2c'], ['h', '#5a3d2b', '#3b2a20']].forEach(function (g) {
+    var cs = getComputedStyle(document.documentElement);        // bar colours come from the shop's theme file
+    function tv(name, fallback) { return cs.getPropertyValue(name).trim() || fallback; }
+    [['b', tv('--chart-b1', '#a67a56'), tv('--chart-b2', '#7b4f31')], ['n', tv('--chart-n1', '#f4c75f'), tv('--chart-n2', '#dc9a2c')],
+     ['h', tv('--chart-h1', '#5a3d2b'), tv('--chart-h2', '#3b2a20')]].forEach(function (g) {
       var lg = el('linearGradient', { id: id + g[0], x1: 0, y1: 0, x2: 0, y2: 1 });
       lg.appendChild(el('stop', { offset: '0%', 'stop-color': g[1] })); lg.appendChild(el('stop', { offset: '100%', 'stop-color': g[2] }));
       defs.appendChild(lg);
