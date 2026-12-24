@@ -15,6 +15,12 @@
 <div class="flash error" id="pxPlus" hidden>Prices are available on Plus. Contact us to upgrade. You can still edit the lists below.</div>
 <p class="muted" id="pxStatus" role="status"></p>
 
+<ul class="crumbs px-tabs" id="pxTabs">
+  <li><button type="button" class="crumb current" data-tab="coffee">Espresso &amp; Coffee</button></li>
+  <li><button type="button" class="crumb" data-tab="food">Food</button></li>
+</ul>
+
+<div id="pxCoffee">
 <div class="card px-card" id="pxDrinks">
   <h2>Drinks</h2>
   <p class="muted">The price of each drink, per size, in dollars. $0.00 counts as a price; leave a box empty and it is not set yet.</p>
@@ -26,6 +32,11 @@
 
 <div class="px-savebar">
   <button type="button" class="btn" id="pxSave" disabled>Save prices</button>
+</div>
+</div>
+
+<div id="pxFoodTab" hidden>
+  <div class="card px-card" id="pxFood"></div>
 </div>
 <script src="{{ url_for('static', filename='drink_icons.js') }}"></script>
 <script src="{{ url_for('static', filename='prices.js') }}"></script>

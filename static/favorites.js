@@ -4,7 +4,7 @@
       sheet = document.getElementById('favSheet'), nameIn = document.getElementById('favName'),
       draftEl = document.getElementById('favDraft'), menuEl = document.getElementById('favMenu'),
       saveBtn = document.getElementById('favSave'), newBtn = document.getElementById('newFav');
-  var draft = [], menuLoaded = false, max = 10, applySearch = null;
+  var draft = [], menuLoaded = false, max = 10, applySearch = null, showDrinks = function () {};
 
   var toast = h('div', { class: 'toast', hidden: '' }); document.body.appendChild(toast);
   var tt; function flash(m) { toast.textContent = m; toast.hidden = false; clearTimeout(tt); tt = setTimeout(function () { toast.hidden = true; }, 2600); }
@@ -36,7 +36,7 @@
         var ul = h('ul', { class: 'order-items' });
         f.items.forEach(function (it) {
           var li = h('li', { class: 'oi-row' });
-          if (window.PregoIcons) li.appendChild(window.PregoIcons.make(it.name, true));
+          if (window.PregoIcons) li.appendChild(window.PregoIcons.make(it.name, true, it.food));
           var txt = h('div', { class: 'oi-txt' }, [h('strong', { text: it.qty + ' × ' + it.name })]);
           if (it.options.length) txt.appendChild(h('div', { class: 'opts', text: it.options.join(' · ') }));
           li.appendChild(txt);
@@ -46,7 +46,7 @@
         c.appendChild(ul);
         if (f.total) c.appendChild(h('div', { class: 'order-total', text: 'Total ' + f.total + ' \u00b7 pay at pick up' }));
       } else {
-        c.appendChild(h('p', { class: 'fav-warn', text: 'A drink in this favourite is no longer on the menu. Delete it and make a new one.' }));
+        c.appendChild(h('p', { class: 'fav-warn', text: 'An item in this favourite is no longer on the menu. Delete it and make a new one.' }));
       }
       var row = h('div', { class: 'fav-actions' });
       if (f.available) {
@@ -94,10 +94,10 @@
   // ---------- new favourite ----------
   function renderDraft() {
     draftEl.textContent = '';
-    if (!draft.length) { draftEl.appendChild(h('div', { class: 'muted', text: 'Nothing added yet – pick a drink below.' })); return; }
+    if (!draft.length) { draftEl.appendChild(h('div', { class: 'muted', text: 'Nothing added yet – pick a drink or some food below.' })); return; }
     draft.forEach(function (l, i) {
       draftEl.appendChild(h('div', { class: 'line' }, [
-        h('div', { class: 'line-txt oi-row' }, [window.PregoIcons ? window.PregoIcons.make(l.name, true) : null, h('div', { class: 'oi-txt' }, [h('strong', { text: l.qty + ' × ' + l.name }), h('div', { class: 'muted', text: B.describe(l) })]),
+        h('div', { class: 'line-txt oi-row' }, [window.PregoIcons ? window.PregoIcons.make(l.name, true, l.food) : null, h('div', { class: 'oi-txt' }, [h('strong', { text: l.qty + ' × ' + l.name }), h('div', { class: 'muted', text: l.food ? '' : B.describe(l) })]),
           typeof l.cents === 'number' ? h('div', { class: 'oi-price', text: B.fmt(l.cents) }) : null]),
         h('button', { type: 'button', class: 'btn btn-small btn-ghost', text: 'Remove', onclick: function () { draft.splice(i, 1); renderDraft(); } })]));
     });
@@ -106,7 +106,7 @@
   }
   function openSheet() {
     draft = []; nameIn.value = ''; renderDraft(); sheet.hidden = false; saveBtn.disabled = false;
-    if (menuLoaded) { document.getElementById('favSearch').value = ''; if (applySearch) applySearch(); return; }
+    if (menuLoaded) { document.getElementById('favSearch').value = ''; if (applySearch) applySearch(); showDrinks(); return; }
     menuEl.textContent = 'Loading menu…';
     fetch('/api/menu', { credentials: 'same-origin' }).then(function (r) { return r.json(); }).then(function (menu) {
       menuEl.textContent = '';
@@ -115,6 +115,14 @@
         menuEl.appendChild(B.card(p, menu, function (line) { draft.push(line); renderDraft(); flash('Added ' + line.qty + ' × ' + line.name); }));
       });
       applySearch = B.attachSearch(document.getElementById('favSearch'), menuEl);
+      // the Food pill is greyed out until the shop has food, then it switches this list between drinks and food
+      var foodPane = document.getElementById('favFood');
+      B.foodSwitch({
+        foods: menu.food || [], pricesOn: !!menu.prices_on, tabC: document.getElementById('favTabCoffee'), tabF: document.getElementById('favTabFood'),
+        list: foodPane, drinkEls: [menuEl, document.getElementById('favSearch')], addText: 'Add to favourite',
+        onAdd: function (line) { B.addFoodLine(draft, line); renderDraft(); flash('Added ' + line.qty + ' × ' + line.name); }
+      });
+      showDrinks = function () { document.getElementById('favTabCoffee').click(); };
       menuLoaded = true;
     }).catch(function () { menuEl.textContent = 'Could not load the menu.'; });
   }
@@ -124,9 +132,9 @@
   sheet.addEventListener('click', function (e) { if (e.target === sheet) closeSheet(); });
   saveBtn.addEventListener('click', function () {
     if (!nameIn.value.trim()) { flash('Please give your favourite a name'); nameIn.focus(); return; }
-    if (!draft.length) { flash('Add at least one drink'); return; }
+    if (!draft.length) { flash('Add at least one item'); return; }
     saveBtn.disabled = true;
-    api('POST', '/api/favorites', { name: nameIn.value, items: draft.map(B.toPayload) }).then(function (res) {
+    api('POST', '/api/favorites', { name: nameIn.value, items: draft.map(B.payload) }).then(function (res) {
       saveBtn.disabled = false;
       if (!res.ok) { flash(res.d.error || 'Could not save'); return; }
       closeSheet(); flash('Saved “' + res.d.name + '”'); load();

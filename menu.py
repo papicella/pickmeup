@@ -39,6 +39,14 @@ CREATE TABLE IF NOT EXISTS products (
     active INTEGER NOT NULL DEFAULT 1,
     UNIQUE (category_id, name)
 );
+CREATE TABLE IF NOT EXISTS food_items (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    name TEXT NOT NULL,
+    description TEXT NOT NULL DEFAULT '',
+    price_cents INTEGER NOT NULL,         -- a food item always has a price (0 = free)
+    sort_order INTEGER NOT NULL DEFAULT 0,
+    active INTEGER NOT NULL DEFAULT 1
+);
 CREATE TABLE IF NOT EXISTS sizes (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     code TEXT NOT NULL UNIQUE,
@@ -366,6 +374,9 @@ def get_menu(db, prices=False):
         "sugars": rows("SELECT id, name, is_default FROM sugar_options WHERE active=1 ORDER BY sort_order"),
         "flavours": rows(f"SELECT id, name, is_default{add_on} FROM flavour_options WHERE active=1 ORDER BY sort_order"),
         "categories": [],
+        # food is shown on its own pill; its price is sent only when prices are showing, like every other price
+        "food": rows("SELECT id, name, description" + (", price_cents" if prices else "") +
+                     " FROM food_items WHERE active=1 ORDER BY sort_order, id"),
         "prices_on": bool(prices),
     }
     for c in rows("SELECT id, name FROM categories WHERE active=1 ORDER BY sort_order"):

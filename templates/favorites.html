@@ -11,11 +11,16 @@
   <div class="sheet-card">
     <h2>New favourite</h2>
     <label class="lbl-block" for="favName">Name<input id="favName" maxlength="40" placeholder="e.g. My usual, Monday morning" autocomplete="off"></label>
-    <div class="lbl">Drinks in this favourite</div>
+    <div class="lbl">Items in this favourite</div>
     <div id="favDraft" class="fav-draft"></div>
-    <div class="lbl">Add a drink</div>
+    <div class="lbl">Add to this favourite</div>
+    <ul class="crumbs" id="favTabs">
+      <li class="current" id="favTabCoffee">Espresso &amp; Coffee</li>
+      <li class="soon" id="favTabFood" aria-disabled="true">Food</li>
+    </ul>
     <input id="favSearch" class="search-box" type="search" placeholder="Search drinks (e.g. latte, iced, chai)" autocomplete="off" aria-label="Search drinks">
     <div id="favMenu" class="menu-list"></div>
+    <div id="favFood" class="menu-list" hidden></div>
     <div class="sheet-btns sticky">
       <button class="btn btn-ghost" id="favCancel" type="button">Cancel</button>
       <button class="btn" id="favSave" type="button">Save favourite</button>

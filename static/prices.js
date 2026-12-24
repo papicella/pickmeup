@@ -1,7 +1,7 @@
 // Menu & Prices tab. The server decides everything (Plus plan, "every price set" rule); this page only shows it.
 (function () {
   var KINDS = [['milks', 'Milk', 'milk'], ['flavours', 'Flavours', 'flavour'], ['extras', 'Extras', 'extra']];
-  var snap = null, dirty = false;
+  var snap = null, dirty = false, tab = 'coffee';
   var $ = function (id) { return document.getElementById(id); };
   function h(tag, cls, text) { var n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; }
   function api(method, url, body) {
@@ -282,7 +282,59 @@
     if (!res.ok) { say(res.d.error || 'That did not work.', true); return; }
     snap = res.d; dirty = false; render(); say(okMsg);
   }
-  function render() { renderSwitch(); renderDrinks(); renderLists(); $('pxSave').disabled = true; $('pxSave').hidden = !snap.plus; }
+  function render() { renderSwitch(); renderDrinks(); renderLists(); renderFood(); showTab(); $('pxSave').disabled = true; $('pxSave').hidden = !snap.plus; }
+
+  // ---- Food: a name, a price and an optional description. Needs Plus, because the price is required. ----
+  function renderFood() {
+    var card = $('pxFood'); card.textContent = '';
+    card.appendChild(h('h2', null, 'Food'));
+    card.appendChild(h('p', 'muted', 'Add the food you sell: a name, a price and, if you like, a short description.'));
+    snap.food.forEach(function (f) {
+      var r = h('div', 'px-row px-food');
+      var info = h('div', 'px-foodinfo'); info.appendChild(h('div', 'px-name', f.name));
+      if (f.description) info.appendChild(h('div', 'muted px-fooddesc', f.description));
+      if (window.PregoIcons) r.appendChild(window.PregoIcons.make(f.name, true, true));
+      r.appendChild(info); r.appendChild(h('div', 'px-foodprice', '$' + toDollars(f.price_cents)));
+      var tools = h('div', 'px-tools');
+      tools.appendChild(tool('Remove', 'Remove ' + f.name, false, function () {
+        if (window.confirm('Remove ' + f.name + ' from the menu? You can bring it back later from Removed food.')) foodAct(f.id, { active: false });
+      }));
+      r.appendChild(tools); card.appendChild(r);
+    });
+    if (!snap.food.length) card.appendChild(h('p', 'muted', 'No food yet.'));
+    var box = h('details', 'px-newdrink'); box.appendChild(h('summary', null, '+ Add food'));
+    var form = h('div', 'px-form');
+    var ni = h('input', 'search-box'); ni.type = 'text'; ni.maxLength = 40; ni.placeholder = 'Name, e.g. Ham & cheese toastie'; ni.setAttribute('aria-label', 'Food name');
+    var pi = h('input', 'px-price'); pi.type = 'text'; pi.inputMode = 'decimal'; pi.placeholder = '0.00'; pi.setAttribute('aria-label', 'Food price in dollars'); pi.disabled = !snap.plus;
+    var di = h('textarea', 'search-box'); di.maxLength = 200; di.rows = 2; di.placeholder = 'Description (optional)'; di.setAttribute('aria-label', 'Food description, optional');
+    var add = h('button', 'btn btn-small', 'Add food'); add.type = 'button'; add.disabled = !snap.plus;
+    add.addEventListener('click', function () {
+      var c = toCents(pi.value);
+      if (c === null || isNaN(c)) { say('Type the price like 8.50.', true); return; }
+      api('POST', '/admin/api/food', { name: ni.value, price_cents: c, description: di.value }).then(function (res) { done(res, 'Food added.'); });
+    });
+    form.appendChild(ni); form.appendChild(pi); form.appendChild(di); form.appendChild(add);
+    if (!snap.plus) form.appendChild(h('p', 'muted px-hint', 'Food needs a price, and prices are available on Plus. Contact us to upgrade.'));
+    box.appendChild(form); card.appendChild(box);
+    if (snap.removed_food.length) {
+      var det = h('details', 'px-removed'); det.appendChild(h('summary', null, 'Removed food (' + snap.removed_food.length + ')'));
+      snap.removed_food.forEach(function (f) {
+        var rr = h('div', 'px-row'); rr.appendChild(h('div', 'px-name', f.name));
+        rr.appendChild(tool('Bring back', 'Bring back ' + f.name, false, function () { foodAct(f.id, { active: true }); }));
+        det.appendChild(rr);
+      });
+      card.appendChild(det);
+    }
+  }
+  function foodAct(id, body) { api('POST', '/admin/api/food/' + id, body).then(function (res) { done(res, 'Saved.'); }); }
+
+  function showTab() {
+    $('pxCoffee').hidden = tab !== 'coffee'; $('pxFoodTab').hidden = tab !== 'food';
+    document.querySelectorAll('#pxTabs .crumb').forEach(function (b) { b.classList.toggle('current', b.dataset.tab === tab); });
+  }
+  document.querySelectorAll('#pxTabs .crumb').forEach(function (b) {
+    b.addEventListener('click', function () { tab = b.dataset.tab; showTab(); });
+  });
 
   $('pxSwitch').addEventListener('change', function () {
     var want = this.checked;

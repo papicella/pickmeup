@@ -485,3 +485,10 @@ def test_home_shows_the_plan_badge_to_admins_only(admin, customer, monkeypatch):
     for page in ("/home", "/place-order", "/settings"):
         body = sam.get(page).get_data(as_text=True)
         assert "Plus plan" not in body and "Starter plan" not in body and "plan-badge" not in body
+
+
+def test_place_order_page_shows_a_greyed_out_food_label(customer):
+    sam, _ = customer
+    html = sam.get("/place-order").get_data(as_text=True)
+    assert "Espresso &amp; Coffee" in html
+    assert '<li class="soon" id="tabFood" aria-disabled="true">Food</li>' in html     # greyed until the menu has food

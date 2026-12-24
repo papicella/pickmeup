@@ -6,6 +6,7 @@
 
   function save() { try { sessionStorage.setItem(KEY, JSON.stringify(cart)); } catch (e) {} }
   var B = window.PregoBuilder, h = B.h, describe = B.describe, fmt = B.fmt;
+  var onFood = false;          // the Food pill is showing, so the 'recent drinks' row stays hidden
   var pricesOn = false;        // set from the menu: with prices off, no money is shown anywhere on this page
 
   // ---------- toast ----------
@@ -55,8 +56,8 @@
     cart.forEach(function (l, i) {
       sBody.appendChild(h('div', { class: 'line' }, [
         h('div', { class: 'line-txt oi-row' }, [
-          window.PregoIcons ? window.PregoIcons.make(l.name, true) : null,
-          h('div', { class: 'oi-txt' }, [h('strong', { text: l.qty + ' × ' + l.name }), h('div', { class: 'muted', text: describe(l) })]),
+          window.PregoIcons ? window.PregoIcons.make(l.name, true, l.food) : null,
+          h('div', { class: 'oi-txt' }, [h('strong', { text: l.qty + ' × ' + l.name }), h('div', { class: 'muted', text: l.food ? '' : describe(l) })]),
           pricesOn && typeof l.cents === 'number' ? h('div', { class: 'oi-price', text: fmt(l.cents) }) : null]),
         h('button', { type: 'button', class: 'btn btn-small btn-ghost', text: 'Remove',
           onclick: function () { cart.splice(i, 1); save(); renderCart(); if (!cart.length) closeSheet(); else renderSheet(); } })]));
@@ -64,13 +65,13 @@
     var tc = cartCents();
     if (tc != null) sBody.appendChild(h('div', { class: 'order-total', text: 'Total ' + fmt(tc) + ' \u00b7 pay at pick up' }));
     sBody.appendChild(noteBox()); syncNote();
-    sBody.appendChild(h('button', { type: 'button', class: 'btn btn-ghost fav-save', text: '\u2605 Save these drinks as a favourite', onclick: saveAsFavorite }));
+    sBody.appendChild(h('button', { type: 'button', class: 'btn btn-ghost fav-save', text: '\u2605 Save this order as a favourite', onclick: saveAsFavorite }));
   }
   function saveAsFavorite() {
     var name = window.prompt('Name this favourite (for example: My usual)');
     if (!name || !name.trim()) return;
     fetch('/api/favorites', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ name: name, items: cart.map(B.toPayload) }) })
+      body: JSON.stringify({ name: name, items: cart.map(B.payload) }) })
       .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, d: d }; }); })
       .then(function (res) {
         flash(res.ok ? 'Saved \u201c' + res.d.name + '\u201d to Favourites' : (res.d.error || 'Could not save favourite'));
@@ -103,7 +104,7 @@
     sending = true; sSubmit.disabled = true; sSubmit.textContent = 'Sending…';
     fetch('/api/orders', {
       method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ comments: note.value, items: cart.map(B.toPayload) })
+      body: JSON.stringify({ comments: note.value, items: cart.map(B.payload) })
     }).then(function (r) { return r.json().then(function (d) { return { ok: r.ok, d: d }; }); })
       .then(function (res) {
         sSubmit.textContent = 'Submit order'; sending = false;
@@ -149,8 +150,19 @@
           });
           row.appendChild(b);
         });
-        holder.appendChild(row); holder.hidden = false;
+        holder.appendChild(row); holder.hidden = onFood;
       }).catch(function () {});
+  }
+
+  // ---------- Food pill: greyed out until the shop has food, then it switches between drinks and food ----------
+  function foodTab(food) {
+    var search = document.getElementById('drinkSearch'), recent = document.getElementById('recentDrinks');
+    B.foodSwitch({
+      foods: food, pricesOn: pricesOn, tabC: document.getElementById('tabCoffee'), tabF: document.getElementById('tabFood'),
+      list: document.getElementById('foodList'), drinkEls: [menuEl, search],
+      onAdd: function (line) { B.addFoodLine(cart, line); save(); renderCart(); flash('Added ' + line.qty + ' \u00d7 ' + line.name); },
+      onSwitch: function (foodOn) { onFood = foodOn; if (recent) recent.hidden = foodOn || !recent.childNodes.length; }
+    });
   }
 
   // ---------- load menu ----------
@@ -166,6 +178,7 @@
       }));
     });
     B.attachSearch(document.getElementById('drinkSearch'), menuEl);
+    foodTab(menu.food || []);
     renderCart();
     recentDrinks();
   }).catch(function () { menuEl.textContent = 'Could not load the menu. Please refresh.'; });

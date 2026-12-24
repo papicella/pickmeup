@@ -10,7 +10,7 @@
     var box = h('div', 'hs-items');
     items.forEach(function (it) {
       var row = h('div', 'hs-item');
-      if (window.PregoIcons) row.appendChild(window.PregoIcons.make(it.name, true));
+      if (window.PregoIcons) row.appendChild(window.PregoIcons.make(it.name, true, it.food));
       row.appendChild(h('span', null, (it.qty > 1 ? it.qty + ' \u00d7 ' : '') + it.name));
       box.appendChild(row);
     });

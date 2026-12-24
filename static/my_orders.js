@@ -22,7 +22,7 @@
     var ul = h('ul', 'order-items');
     o.items.forEach(function (it) {
       var li = h('li', 'oi-row');
-      if (window.PregoIcons) li.appendChild(window.PregoIcons.make(it.name, true));
+      if (window.PregoIcons) li.appendChild(window.PregoIcons.make(it.name, true, it.food));
       var txt = h('div', 'oi-txt');
       txt.appendChild(h('strong', null, it.qty + ' × ' + it.name));
       if (it.options.length) txt.appendChild(h('div', 'opts', it.options.join(' · ')));

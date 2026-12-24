@@ -244,6 +244,7 @@ body.has-cart .content{padding-bottom:90px}
 .note-count{text-align:right;font-size:12px;margin-top:2px}
 .order-note{margin:-2px 0 12px;padding:9px 12px;border-radius:10px;background:#fff6d6;border:1px solid #e8c766;color:#5a4410;font-size:15px;white-space:pre-wrap;word-break:break-word}
 .crumbs li.current{padding:8px 16px}
+.crumbs li.soon{padding:8px 16px;background:var(--latte);color:#8a7d70;opacity:.55;cursor:not-allowed;user-select:none}
 .order-popup .op-body{max-height:50vh;overflow-y:auto}
 
 /* ---- Favourites ---- */
@@ -772,3 +773,14 @@ html.text-large .ts-sample.ts-lg{zoom:1}
 .px-label{margin-right:2px}
 .px-editbox{margin-top:10px;padding:12px;border:1px solid var(--latte);border-radius:12px;background:#fff}
 .px-editbox .px-form{margin-top:8px}
+
+.px-food{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.px-foodinfo{flex:1 1 160px;min-width:0}
+.px-fooddesc{font-size:13px;word-break:break-word}
+.px-foodprice{font-weight:700}
+.px-form textarea.search-box{resize:vertical;font:inherit}
+.crumbs li.tab{padding:8px 16px;background:var(--latte);cursor:pointer;user-select:none}
+.crumbs li.tab.current{background:var(--coffee);color:var(--white)}
+.opt-body .food-desc{margin:0}
+.food-desc{margin-top:4px;font-size:14px}
+.menu-list[hidden]{display:none}

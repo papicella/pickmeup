@@ -12,6 +12,7 @@ Prices are whole cents, GST-inclusive. All checks live here and in the routes; t
 
 MAX_CENTS = 100_000            # $1,000: far above any drink, so a typo like 40000 for $4 is refused
 NAME_MAX = 40
+FOOD_DESC_MAX = 200
 
 # URL word -> (table, singular label). Only these three lists can be edited from the Prices tab.
 KINDS = {"milks": ("milk_types", "milk"), "flavours": ("flavour_options", "flavour"), "extras": ("extras", "extra")}
@@ -92,7 +93,12 @@ def snapshot(db, shop_settings):
         "WHERE p.active=0 ORDER BY p.name COLLATE NOCASE")]
     size_choices = [dict(r) for r in db.execute("SELECT id, code, name FROM sizes ORDER BY sort_order")]
     extra_choices = [dict(r) for r in db.execute("SELECT id, name FROM extras WHERE active=1 ORDER BY sort_order, id")]
+    food = [dict(r) for r in db.execute(
+        "SELECT id, name, description, price_cents FROM food_items WHERE active=1 ORDER BY sort_order, id")]
+    removed_food = [dict(r) for r in db.execute(
+        "SELECT id, name, description, price_cents FROM food_items WHERE active=0 ORDER BY name COLLATE NOCASE")]
     return {"plus": plan_is_plus(shop_settings), "enabled": prices_visible(db, shop_settings),
+            "food": food, "removed_food": removed_food,
             "missing": missing_prices(db), "drinks": list(drinks.values()), "removed_drinks": removed,
             "size_choices": size_choices, "extra_choices": extra_choices, **lists}
 
@@ -425,7 +431,50 @@ def saved_line_price(db, item):
     before prices were showing, what it costs on today's price list."""
     if item["line_cents"] is not None:
         return item["line_cents"]
+    if item["food_id"]:                                 # food: today's price for the item, times how many
+        f = db.execute("SELECT price_cents FROM food_items WHERE id=?", (item["food_id"],)).fetchone()
+        return f["price_cents"] * item["quantity"] if f else None
     extra_ids = [r["extra_id"] for r in db.execute("SELECT extra_id FROM order_item_extras WHERE order_item_id=?", (item["id"],))]
     if any(e is None for e in extra_ids):
         return None
     return line_price(db, item["product_id"], item["size_id"], item["milk_type_id"], item["flavour_id"], extra_ids, item["quantity"])
+
+
+# ---- food (the "Food" section of the menu) ------------------------------------------------------------------
+# A food item is a name, a price and an optional description. The price is required, and prices are Plus only,
+# so adding food is a Plus feature too (the route checks the plan). Remove = active 0, with Bring back.
+def add_food(db, data):
+    """data: name, price_cents (required, 0 is allowed), description (optional). Returns (new id, error text)."""
+    name, err = _clean_name(data.get("name"))
+    if err:
+        return None, err
+    try:
+        price = clean_price(data.get("price_cents"))
+    except ValueError as e:
+        return None, str(e)
+    if price is None:
+        return None, "Give the food a price (0.00 if it is free)."
+    desc = " ".join(str(data.get("description") or "").split())
+    if len(desc) > FOOD_DESC_MAX:
+        return None, f"Keep the description to {FOOD_DESC_MAX} characters or fewer."
+    if any(not ch.isprintable() for ch in desc):
+        return None, "That description has characters that are not allowed."
+    clash = db.execute("SELECT id, active FROM food_items WHERE name=? COLLATE NOCASE", (name,)).fetchone()
+    if clash:
+        return None, (f"{name} is in your Removed list. Bring it back instead." if not clash["active"]
+                      else f"There is already a food item called {name}.")
+    order = db.execute("SELECT COALESCE(MAX(sort_order), 0) + 1 FROM food_items").fetchone()[0]
+    new_id = db.execute("INSERT INTO food_items (name, description, price_cents, sort_order) VALUES (?,?,?,?)",
+                        (name, desc, price, order)).lastrowid
+    db.commit()
+    return new_id, None
+
+
+def update_food(db, food_id, changes):
+    """changes: {"active": bool}. Remove and Bring back. Returns an error text or None."""
+    if not db.execute("SELECT 1 FROM food_items WHERE id=?", (food_id,)).fetchone():
+        return "That food item was not found."
+    if "active" in changes:
+        db.execute("UPDATE food_items SET active=? WHERE id=?", (1 if bool(changes["active"]) else 0, food_id))
+    db.commit()
+    return None

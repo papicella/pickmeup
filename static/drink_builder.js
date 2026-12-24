@@ -224,5 +224,70 @@
     return { product_id: l.productId, size_id: l.sizeId, milk_type_id: l.milkId, milk_amount_id: l.amountId,
              sugar_id: l.sugarId, flavour_id: l.flavourId, extra_ids: l.extras.map(function (e) { return e.id; }), quantity: l.qty };
   }
-  window.PregoBuilder = { h: h, fmt: fmt, describe: describe, card: card, toPayload: toPayload, attachSearch: attachSearch };
+  // ---- food: shared by Place Order and the New favourite sheet ----
+  // A food cart line is { food: true, foodId, name, qty, unit, cents }. unit/cents exist only while prices show.
+  function payload(l) { return l.food ? { food_id: l.foodId, quantity: l.qty } : toPayload(l); }
+  function addFoodLine(list, line) {                      // the same food adds to the line it already has
+    var have = null;
+    list.forEach(function (l) { if (l.food && l.foodId === line.foodId) have = l; });
+    if (have) { have.qty = Math.min(20, have.qty + line.qty); line = have; } else list.push(line);
+    if (typeof line.unit === 'number') line.cents = line.unit * line.qty; else delete line.cents;
+  }
+  // A food item looks and behaves like a drink: a row with the icon, name and price that opens to show the
+  // description, the quantity buttons and the Add button.
+  function foodCard(f, pricesOn, onAdd, addText) {
+    var money = pricesOn && f.price_cents != null, n = 1;
+    var body = h('div', { class: 'opt-body', hidden: '' }), root = h('div', { class: 'prod' });
+    var head = h('button', { class: 'prod-head', type: 'button', 'aria-expanded': 'false' }, [
+      window.PregoIcons ? window.PregoIcons.make(f.name, false, true) : null,
+      h('span', { class: 'prod-name', text: f.name }),
+      money ? h('span', { class: 'prod-from', text: fmt(f.price_cents) }) : null,
+      h('span', { class: 'chev', text: '\u25be' })]);
+    head.addEventListener('click', function () {
+      var closed = body.hasAttribute('hidden');
+      document.querySelectorAll('.opt-body').forEach(function (x) { x.setAttribute('hidden', ''); });
+      document.querySelectorAll('.prod-head').forEach(function (x) { x.setAttribute('aria-expanded', 'false'); });
+      if (closed) { body.removeAttribute('hidden'); head.setAttribute('aria-expanded', 'true'); }
+    });
+    if (f.description) body.appendChild(h('div', { class: 'muted food-desc', text: f.description }));
+    var qtyN = h('span', { class: 'qty-n', text: '1' });
+    var add = h('button', { type: 'button', class: 'btn', text: '' });
+    function refresh() { add.textContent = (addText || 'Add to order') + (money ? ' \u00b7 ' + fmt(f.price_cents * n) : ''); }
+    function setQty(v) { n = Math.max(1, Math.min(20, v)); qtyN.textContent = n; refresh(); }
+    var qty = h('div', { class: 'qty' }, [
+      h('button', { type: 'button', class: 'qty-b', text: '\u2212', 'aria-label': 'Fewer', onclick: function () { setQty(n - 1); } }),
+      qtyN,
+      h('button', { type: 'button', class: 'qty-b', text: '+', 'aria-label': 'More', onclick: function () { setQty(n + 1); } })]);
+    add.addEventListener('click', function () {
+      onAdd({ food: true, foodId: f.id, name: f.name, qty: n, unit: money ? f.price_cents : null });
+      body.setAttribute('hidden', ''); head.setAttribute('aria-expanded', 'false'); setQty(1);
+    });
+    body.appendChild(h('div', { class: 'add-row' }, [qty, add]));
+    refresh();
+    root.appendChild(head); root.appendChild(body);
+    return root;
+  }
+  // Turns the greyed-out Food pill on (only when there is food) and switches between the drinks and the food list.
+  // o: { foods, pricesOn, tabC, tabF, list, drinkEls: [elements hidden on Food], onAdd(line), addText, onSwitch(foodOn) }
+  function foodSwitch(o) {
+    if (!o.foods.length) return;                          // no food: the pill stays greyed out
+    o.foods.forEach(function (f) { o.list.appendChild(foodCard(f, o.pricesOn, o.onAdd, o.addText)); });
+    function show(which) {
+      var foodOn = which === 'food';
+      o.tabC.classList.toggle('current', !foodOn); o.tabF.classList.toggle('current', foodOn);
+      o.tabC.setAttribute('aria-pressed', String(!foodOn)); o.tabF.setAttribute('aria-pressed', String(foodOn));
+      o.list.hidden = !foodOn; o.drinkEls.forEach(function (e) { e.hidden = foodOn; });
+      if (o.onSwitch) o.onSwitch(foodOn);
+    }
+    [[o.tabC, 'coffee'], [o.tabF, 'food']].forEach(function (t) {
+      var el = t[0];
+      el.classList.remove('soon'); el.classList.add('tab');
+      el.removeAttribute('aria-disabled'); el.setAttribute('role', 'button'); el.tabIndex = 0;
+      el.addEventListener('click', function () { show(t[1]); });
+      el.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); show(t[1]); } });
+    });
+    show('coffee');
+  }
+  window.PregoBuilder = { h: h, fmt: fmt, describe: describe, card: card, toPayload: toPayload, attachSearch: attachSearch,
+                          payload: payload, addFoodLine: addFoodLine, foodSwitch: foodSwitch };
 })();

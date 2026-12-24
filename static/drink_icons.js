@@ -1,6 +1,7 @@
 /* Small flat drink icons for the menu rows (Place Order and Favourites).
    Every icon is drawn here as SVG, so there are no image files to load. A drink with no matching icon
-   gets a plain cup, and the menu works the same without this file.  window.PregoIcons.make(name) -> element */
+   gets a plain cup, and food gets a plate (make(name, small, true)). The menu works the same without this file.
+   window.PregoIcons.make(name) -> element */
 (function () {
   var INK = '#3b2a20', n = 0;
   var C = { shot: '#4a2c1a', crema: '#c98f56', milk: '#f6ecdc', foam: '#f4e6d1', choc: '#4a2a1a', chocMid: '#7a4a2e',
@@ -67,6 +68,13 @@
       (opts.spice ? '<path d="M15 17.5l12 .6" stroke="#8a4b22" stroke-width="2.2"/><path d="M24 15.5l1.4 1.3 1.8-.4-.7 1.7 1 1.5-1.8-.2-1.2 1.3-.2-1.8-1.7-.7 1.7-.8z" fill="#8a4b22" stroke="none" transform="translate(-4 -1) scale(.9)"/>' : ''));
   }
 
+  // a plate with a fork and a knife: the one generic icon for every food item
+  function food() {
+    return svg('<circle cx="26" cy="25" r="12" fill="' + C.cup + '"/><circle cx="26" cy="25" r="7.4" stroke-width="1.3" opacity=".45"/>' +
+      '<path d="M5 9v8a2.6 2.6 0 0 0 5.2 0V9M7.6 9v10M7.6 19.5V39"/>' +
+      '<path d="M42 9c-3.2 2.6-3.6 9-2 14h2zM42 23v16"/>');
+  }
+
   function pick(name) {
     var s = (name || '').toLowerCase();
     if (s.indexOf('matcha') >= 0) return glass([C.matchaMilk, C.matcha], { straw: '#6b8a3a' });
@@ -92,9 +100,9 @@
   }
   window.PregoIcons = {
     // make(name) is the menu size; make(name, true) is the small one used in order lists
-    make: function (name, small) {
+    make: function (name, small, isFood) {      // isFood: a food item gets the plate, whatever it is called
       var s = document.createElement('span'); s.className = 'prod-ico' + (small ? ' sm' : ''); s.setAttribute('aria-hidden', 'true');
-      try { s.innerHTML = pick(name); } catch (e) { s.innerHTML = cup(C.coffee); }
+      try { s.innerHTML = isFood ? food() : pick(name); } catch (e) { s.innerHTML = cup(C.coffee); }
       return s;
     }
   };

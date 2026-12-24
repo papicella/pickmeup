@@ -257,6 +257,8 @@ def init_db():
         menu.iced_medium_large_only(db)
         if "line_cents" not in {r[1] for r in db.execute("PRAGMA table_info(order_items)")}:
             db.execute("ALTER TABLE order_items ADD COLUMN line_cents INTEGER")   # price saved with the line (NULL = none saved)
+        if "food_id" not in {r[1] for r in db.execute("PRAGMA table_info(order_items)")}:
+            db.execute("ALTER TABLE order_items ADD COLUMN food_id INTEGER REFERENCES food_items(id)")   # set on a food line (no product, no size)
         cols = {r[1] for r in db.execute("PRAGMA table_info(orders)")}
         if "completed_at" not in cols:
             db.execute("ALTER TABLE orders ADD COLUMN completed_at TEXT")
@@ -790,6 +792,19 @@ def build_order_lines(db, raw_items):
         return None, "Your order is empty."
     lines = []
     for it in raw_items:
+        if isinstance(it, dict) and it.get("food_id") is not None:     # a food line: just the item and how many
+            try:
+                food_id, qty = int(it["food_id"]), int(it.get("quantity", 1))
+            except (TypeError, ValueError):
+                return None, "Invalid item in order."
+            if not 1 <= qty <= 20:
+                return None, "Quantity must be between 1 and 20."
+            food = db.execute("SELECT * FROM food_items WHERE id=? AND active=1", (food_id,)).fetchone()
+            if not food:
+                return None, "That item is no longer available."
+            lines.append({"p": {"id": None, "name": food["name"]}, "food": food, "size": None, "milk": None, "amt": None,
+                          "sugar": None, "flavour": None, "qty": qty, "extras": []})
+            continue
         try:
             pid, size_id = int(it["product_id"]), int(it["size_id"])
             qty = int(it.get("quantity", 1))
@@ -853,7 +868,7 @@ def build_order_lines(db, raw_items):
 
 def line_options(l):
     """The choices on one validated order line, as a list of names (defaults left out)."""
-    opts = [l["size"]["name"]]
+    opts = [l["size"]["name"]] if l["size"] else []         # a food line has no size or other choices
     if l["milk"]:
         opts.append(l["milk"]["name"])
     if l["amt"] and not l["amt"]["name"] == "Standard":
@@ -867,7 +882,8 @@ def line_options(l):
 
 
 def describe_line(l):
-    return f"{l['qty']} x {l['p']['name']} ({', '.join(line_options(l))})"
+    opts = line_options(l)
+    return f"{l['qty']} x {l['p']['name']}" + (f" ({', '.join(opts)})" if opts else "")
 
 
 COMMENT_MAX = 300
@@ -893,9 +909,11 @@ def save_order(db, user_id, lines, comments=""):
     log_activity("order placed", g.user["username"] if g.get("user") else f"id{user_id}", f"order=#{order_id}")
     show_prices = prices.prices_visible(db, SHOP_SETTINGS)
     for l in lines:
-        saved = prices.line_price(db, l["p"]["id"], l["size"]["id"], l["milk"]["id"] if l["milk"] else None,
-                                  l["flavour"]["id"] if l["flavour"] else None, [e["id"] for e in l["extras"]], l["qty"]) \
-            if show_prices else None            # only saved while prices are showing; earlier orders are priced when viewed
+        saved = line_cents_for(db, l) if show_prices else None   # only saved while prices are showing; earlier orders are priced when viewed
+        if l.get("food"):
+            db.execute("INSERT INTO order_items (order_id, food_id, product_name, quantity, line_cents) VALUES (?,?,?,?,?)",
+                       (order_id, l["food"]["id"], l["food"]["name"], l["qty"], saved))
+            continue
         item_id = db.execute(
             "INSERT INTO order_items (order_id, product_id, product_name, size_id, size_name,"
             " milk_type_id, milk_type_name, milk_amount_id, milk_amount_name, sugar_id, sugar_name, flavour_id, flavour_name, quantity, line_cents)"
@@ -952,6 +970,9 @@ def api_reorder(order_id):
         return {"error": "Only completed orders can be re-ordered."}, 400
     items = []
     for it in db.execute("SELECT * FROM order_items WHERE order_id=?", (order_id,)):
+        if it["food_id"]:
+            items.append({"food_id": it["food_id"], "quantity": it["quantity"]})
+            continue
         if not it["product_id"] or not it["size_id"]:
             return {"error": "This older order can't be re-ordered."}, 400
         extra_ids = [r["extra_id"] for r in db.execute(
@@ -974,6 +995,8 @@ FAV_MAX, FAV_NAME_MAX = 10, 40
 
 def line_payload(l):
     """A validated line back into the id-only form that is stored and re-validated later."""
+    if l.get("food"):
+        return {"food_id": l["food"]["id"], "quantity": l["qty"]}
     return {"product_id": l["p"]["id"], "size_id": l["size"]["id"],
             "milk_type_id": l["milk"]["id"] if l["milk"] else None,
             "milk_amount_id": l["amt"]["id"] if l["amt"] else None,
@@ -1008,7 +1031,7 @@ def api_favorites_list():
                         (g.user["id"],)):
         lines, err = build_order_lines(db, json.loads(f["items_json"]))
         item = {"id": f["id"], "name": f["name"], "usual": bool(f["is_usual"]), "available": err is None,
-                "items": [{"qty": l["qty"], "name": l["p"]["name"], "options": line_options(l)}
+                "items": [{"qty": l["qty"], "name": l["p"]["name"], "options": line_options(l), **({"food": True} if l.get("food") else {})}
                           for l in lines] if lines else []}
         if show_prices and lines and err is None:       # priced on today's list; absent entirely while prices are off
             cents, total = priced_lines(db, lines)
@@ -1201,6 +1224,8 @@ def order_item_rows(db, order):
         opts += [e["extra_name"] for e in db.execute(
             "SELECT extra_name FROM order_item_extras WHERE order_item_id=?", (it["id"],))]
         line = {"qty": it["quantity"], "name": it["product_name"], "options": opts}
+        if it["food_id"]:
+            line["food"] = True          # the page draws a plate icon instead of a cup
         if show_prices:
             cents = prices.saved_line_price(db, it)
             line["price"] = None if cents is None else prices.cents_text(cents)
@@ -1217,12 +1242,18 @@ def items_and_total(db, order):
     return {"items": lines, **order_total_fields(db, lines)}
 
 
+def line_cents_for(db, l):
+    """Today's price of one validated cart line (food or drink), or None if any part has no price."""
+    if l.get("food"):
+        return l["food"]["price_cents"] * l["qty"]
+    return prices.line_price(db, l["p"]["id"], l["size"]["id"], l["milk"]["id"] if l["milk"] else None,
+                             l["flavour"]["id"] if l["flavour"] else None, [e["id"] for e in l["extras"]], l["qty"])
+
+
 def priced_lines(db, lines):
     """For validated cart lines (a saved favourite, the usual): [(cents or None, ...)] and the total in cents, or None.
     Uses today's prices. Only call this when prices are showing."""
-    cents = [prices.line_price(db, l["p"]["id"], l["size"]["id"], l["milk"]["id"] if l["milk"] else None,
-                               l["flavour"]["id"] if l["flavour"] else None, [e["id"] for e in l["extras"]], l["qty"])
-             for l in lines]
+    cents = [line_cents_for(db, l) for l in lines]
     return cents, (sum(cents) if cents and all(c is not None for c in cents) else None)
 
 
@@ -1373,6 +1404,31 @@ def api_drink_update(product_id):
     return prices.snapshot(get_db(), SHOP_SETTINGS)
 
 
+@app.route("/admin/api/food", methods=["POST"])
+@admin_required
+def api_food_add():
+    if not prices.plan_is_plus(SHOP_SETTINGS):
+        return {"error": "Food needs a price, and prices are available on Plus. Contact us to upgrade.", "upgrade": True}, 403
+    data = request.get_json(silent=True) or {}
+    _id, err = prices.add_food(get_db(), data)
+    if err:
+        return {"error": err}, 400
+    log_activity("food added", g.user["username"], f"name={str(data.get('name'))[:40]!r}")
+    return prices.snapshot(get_db(), SHOP_SETTINGS), 201
+
+
+@app.route("/admin/api/food/<int:food_id>", methods=["POST"])
+@admin_required
+def api_food_update(food_id):
+    data = request.get_json(silent=True) or {}
+    err = prices.update_food(get_db(), food_id, {k: data[k] for k in ("active",) if k in data})
+    if err:
+        return {"error": err}, 400
+    if "active" in data:
+        log_activity("food " + ("restored" if data["active"] else "removed"), g.user["username"], f"id={food_id}")
+    return prices.snapshot(get_db(), SHOP_SETTINGS)
+
+
 @app.route("/privacy")
 def privacy():
     return render_template("privacy.html", active="privacy")
@@ -1464,11 +1520,11 @@ def api_user_detail(user_id):
     if f:
         lines, err = build_order_lines(db, json.loads(f["items_json"]))
         usual = {"name": f["name"], "available": err is None,
-                 "items": [{"qty": l["qty"], "name": l["p"]["name"], "options": line_options(l)} for l in lines] if lines else []}
+                 "items": [{"qty": l["qty"], "name": l["p"]["name"], "options": line_options(l), **({"food": True} if l.get("food") else {})} for l in lines] if lines else []}
     total = db.execute("SELECT COUNT(*) FROM orders WHERE user_id=?", (user_id,)).fetchone()[0]
     rows = db.execute("SELECT * FROM orders WHERE user_id=? ORDER BY created_at DESC, id DESC LIMIT 15", (user_id,)).fetchall()
     top = db.execute("SELECT oi.product_name AS n, SUM(oi.quantity) AS q FROM order_items oi JOIN orders o ON o.id = oi.order_id "
-                     "WHERE o.user_id=? GROUP BY oi.product_name ORDER BY q DESC, n LIMIT 1", (user_id,)).fetchone()
+                     "WHERE o.user_id=? AND oi.food_id IS NULL GROUP BY oi.product_name ORDER BY q DESC, n LIMIT 1", (user_id,)).fetchone()
     return {"usual": usual, "orders_total": total,
             "favourite_drink": {"name": top["n"], "count": top["q"]} if top else None,
             "orders": [{"id": r["id"], "placed": fmt_local(r["created_at"]), "done": r["status"] == "done",
@@ -2044,7 +2100,7 @@ def api_admin_orders():
     day = (utc(start), utc(start + timedelta(days=1)))      # today so far, Melbourne time
     orders_today = db.execute("SELECT COUNT(*) FROM orders WHERE created_at >= ? AND created_at < ?", day).fetchone()[0]
     drinks_today = db.execute("SELECT COALESCE(SUM(oi.quantity), 0) FROM order_items oi JOIN orders o ON o.id = oi.order_id "
-                              "WHERE o.created_at >= ? AND o.created_at < ?", day).fetchone()[0]
+                              "WHERE oi.food_id IS NULL AND o.created_at >= ? AND o.created_at < ?", day).fetchone()[0]
     new_customers_today = db.execute("SELECT COUNT(*) FROM users WHERE created_at >= ? AND created_at < ?", day).fetchone()[0]
     return {"orders": orders, "page": page, "pages": pages if status == "done" else 1,
             "total": matches if status == "done" else pending, "per_page": ADMIN_DONE_PER_PAGE, "q": q,
@@ -2076,12 +2132,12 @@ def api_home_status():
     last = None
     r = db.execute("SELECT * FROM orders WHERE user_id=? AND status='done' ORDER BY created_at DESC, id DESC LIMIT 1", (me,)).fetchone()
     if r:
-        items = [{"product_id": it["product_id"], "size_id": it["size_id"], "quantity": it["quantity"]}
+        items = [{"product_id": it["product_id"], "size_id": it["size_id"], "food_id": it["food_id"], "quantity": it["quantity"]}
                  for it in db.execute("SELECT * FROM order_items WHERE order_id=?", (r["id"],))]
         days = (datetime.now(LOCAL_TZ).date() - to_local(r["created_at"]).date()).days
         when = "today" if days <= 0 else "yesterday" if days == 1 else f"{days} days ago"
         last = {"id": r["id"], "when": when, **items_and_total(db, r),
-                "can_reorder": bool(items) and all(i["product_id"] and i["size_id"] for i in items)}
+                "can_reorder": bool(items) and all(i["food_id"] or (i["product_id"] and i["size_id"]) for i in items)}
     return {"pending": pending, "ready": ready, "last": last}
 
 
@@ -2190,7 +2246,7 @@ def api_analytics():
     own_only = not g.user["is_admin"]      # customers see only their own orders (a distinct name: `mine` is used again below)
     only_me, me = (" AND o.user_id = ?", (g.user["id"],)) if own_only else ("", ())
     rows = get_db().execute(
-        "SELECT o.created_at, COALESCE(SUM(oi.quantity), 0) AS drinks FROM orders o "
+        "SELECT o.created_at, COALESCE(SUM(CASE WHEN oi.food_id IS NULL THEN oi.quantity END), 0) AS drinks FROM orders o "
         "LEFT JOIN order_items oi ON oi.order_id = o.id WHERE o.status = 'done'" + only_me + " GROUP BY o.id",
         me).fetchall()
     placed = [(to_local(r["created_at"]), r["drinks"]) for r in rows]
@@ -2269,7 +2325,7 @@ def api_analytics():
     # Most popular drinks in the selected period (completed orders, cups counted by quantity).
     drink_rows = get_db().execute(
         "SELECT o.created_at, oi.product_name, oi.quantity FROM order_items oi "
-        "JOIN orders o ON o.id = oi.order_id WHERE o.status = 'done'" + only_me, me).fetchall()
+        "JOIN orders o ON o.id = oi.order_id WHERE o.status = 'done' AND oi.food_id IS NULL" + only_me, me).fetchall()
     tally = {}
     for r in drink_rows:
         d = to_local(r["created_at"])
