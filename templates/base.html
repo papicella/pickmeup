@@ -219,9 +219,10 @@
   // is the same on every device and is picked up from the server on each check.
   var enabled={{ 'true' if g.user['alerts_enabled'] else 'false' }};
   function isEnabled(){ return enabled; }
-  function setEnabled(v){ enabled=v;
-    fetch('{{ url_for("api_alerts_setting") }}',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({enabled:v})}).catch(function(){});
-    if(!v){ hidePopup(); } else { probe(); poll(); } ui(); }
+  var setVer=0;      // bumps on every tap of the switch, so a slow check that started before the tap can't flip it back
+  function setEnabled(v){ enabled=v; setVer++;
+    var saved=fetch('{{ url_for("api_alerts_setting") }}',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({enabled:v})}).catch(function(){});
+    if(!v){ hidePopup(); } else { probe(); saved.then(poll); } ui(); }
   function ui(){
     var on=isEnabled(), ok=on&&soundOK;
     var st=document.getElementById('alertStatus'), b=document.getElementById('enableAlerts'), bar=document.getElementById('soundBar'),
@@ -256,8 +257,9 @@
     clearInterval(flashT); flashT=null; document.title=TITLE; shown=[]; }
   function dismiss(){ shown.forEach(function(id){ if(acked.indexOf(id)<0) acked.push(id); }); saveAcked(); hidePopup(); }
 
-  function poll(){ fetch('{{ url_for("api_pending_alerts") }}',{credentials:'same-origin',cache:'no-store'})
+  function poll(){ var ver=setVer; fetch('{{ url_for("api_pending_alerts") }}',{credentials:'same-origin',cache:'no-store'})
     .then(function(r){return r.ok?r.json():null}).then(function(d){ if(!d) return;
+      if(ver!==setVer) return;     // the switch was tapped while this check was in flight: its answer is out of date
       if(typeof d.enabled==='boolean' && d.enabled!==enabled){ enabled=d.enabled; if(!enabled) hidePopup(); ui(); }
       if(!enabled) return;
       var fresh=d.orders.filter(function(o){ return acked.indexOf(o.id)<0; });

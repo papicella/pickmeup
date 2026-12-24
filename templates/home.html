@@ -8,7 +8,7 @@
   </div>
   <div class="admin-corner">
     <span class="admin-badge" title="You are signed in as an admin">Admin</span>
-    <a id="stAlerts" class="pill {{ 'on' if g.user['alerts_enabled'] else 'off' }}" data-short="1" href="{{ url_for('settings') }}" title="Order alerts on this device. Change in Settings">{{ 'Alerts ON' if g.user['alerts_enabled'] else 'Alerts OFF' }}</a>
+    <a id="stAlerts" class="pill {{ 'on' if g.user['alerts_enabled'] else 'off' }}" data-short="1" href="{{ url_for('alerts') }}" title="Order alerts on this device. Change in Settings">{{ 'Alerts ON' if g.user['alerts_enabled'] else 'Alerts OFF' }}</a>
     <a id="stOrdering" class="pill {{ 'off' if ordering.paused else ('warn' if ordering.closed else 'on') }}" data-short="1" href="{{ url_for('settings') }}" title="Customer ordering. Change in Settings">{{ 'Ordering paused' if ordering.paused else ('Closed' if ordering.closed else 'Ordering open') }}</a>
   </div>
   <script src="{{ url_for('static', filename='admin_status.js') }}"></script>

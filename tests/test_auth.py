@@ -41,6 +41,21 @@ def test_login_success_then_logout(anon, db):
     assert anon.get("/home").status_code == 302          # back to the sign-in page
 
 
+def test_admin_lands_on_the_admin_page(anon, db, admin):
+    make_user(db, "chief", admin=True)
+    r = anon.post("/login", data={"username": "chief", "password": PASSWORD})
+    assert r.status_code == 302 and r.headers["Location"].endswith("/admin")
+    assert anon.get("/").headers["Location"].endswith("/admin")
+    assert anon.get("/login").headers["Location"].endswith("/admin")
+    assert anon.get("/home").status_code == 200          # Home is still one tap away
+
+
+def test_customer_still_lands_on_home(anon, db):
+    make_user(db, "sam")
+    anon.post("/login", data={"username": "sam", "password": PASSWORD})
+    assert anon.get("/").headers["Location"].endswith("/home")
+
+
 def test_login_is_case_insensitive_on_username(anon, db):
     make_user(db, "Sam")
     r = anon.post("/login", data={"username": "sAM", "password": PASSWORD})

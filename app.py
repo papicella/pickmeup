@@ -592,10 +592,15 @@ def password_problem(password, username=""):
     return None
 
 
+def landing_page(user):
+    """Where someone goes after signing in: admins to the Admin page, customers to Home."""
+    return url_for("admin") if user["is_admin"] else url_for("home")
+
+
 @app.route("/login", methods=["GET", "POST"])
 def login():
     if g.user:
-        return redirect(url_for("home"))
+        return redirect(landing_page(g.user))
     if request.method == "POST":
         username = request.form.get("username", "").strip()
         password = request.form.get("password", "")
@@ -614,7 +619,7 @@ def login():
             session["user_id"] = user["id"]
             session["pwv"] = user["pw_version"]
             log_activity("login", user["username"])
-            return redirect(url_for("home"))
+            return redirect(landing_page(user))
         # only a real account name is logged; whatever was typed for an unknown one could be anything
         log_activity("login failed", user["username"] if user else "(unknown)")
         note_failure(db, who, anywho)
@@ -755,7 +760,7 @@ def logout():
 # ---------- pages ----------
 @app.route("/")
 def index():
-    return redirect(url_for("home" if g.user else "login"))
+    return redirect(landing_page(g.user) if g.user else url_for("login"))
 
 
 @app.route("/home")
