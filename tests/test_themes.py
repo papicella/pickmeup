@@ -13,8 +13,9 @@ THEME_DIR = os.path.join(appmod.BASE_DIR, "static", "themes")
 
 def test_default_theme_is_the_original_look():
     assert appmod.DEFAULT_THEME == "lightcoffee"
-    assert appmod.SHOP_SETTINGS["theme"] == "lightcoffee"
-    assert appmod.SHOP_SETTINGS["theme_color"] == "#3b2a20"          # the same browser colour as before themes existed
+    assert appmod.THEMES["lightcoffee"]["browser_color"] == "#3b2a20"     # the same browser colour as before themes existed
+    assert appmod.SHOP_SETTINGS["theme"] in appmod.THEMES               # whichever look this shop chose is a real one
+    assert appmod.SHOP_SETTINGS["theme_color"] == appmod.THEMES[appmod.SHOP_SETTINGS["theme"]]["browser_color"]
 
 
 def test_every_registered_theme_has_a_file_with_every_colour():
@@ -29,13 +30,14 @@ def test_every_registered_theme_has_a_file_with_every_colour():
 
 def test_pages_load_the_theme_before_the_main_stylesheet(anon):
     html = anon.get("/login").get_data(as_text=True)
-    assert html.index("themes/lightcoffee.css") < html.index("style.css")
-    assert 'name="theme-color" content="#3b2a20"' in html
+    theme = appmod.SHOP_SETTINGS["theme"]
+    assert html.index(f"themes/{theme}.css") < html.index("style.css")
+    assert f'name="theme-color" content="{appmod.SHOP_SETTINGS["theme_color"]}"' in html
 
 
 def test_manifest_uses_the_theme_colour(anon):
     m = anon.get("/manifest.webmanifest").get_json()
-    assert m["theme_color"] == m["background_color"] == "#3b2a20"
+    assert m["theme_color"] == m["background_color"] == appmod.SHOP_SETTINGS["theme_color"]
 
 
 @pytest.fixture
@@ -43,6 +45,7 @@ def scratch_shop():
     """A throwaway shops/_theme_test.json (a copy of Prego's) that is removed afterwards."""
     path = os.path.join(SHOPS, "_theme_test.json")
     base = json.load(open(os.path.join(SHOPS, "pregocafe.json")))
+    base.pop("theme", None)            # start from "no theme chosen", whatever Prego itself uses
 
     def make(**extra):
         with open(path, "w") as f:

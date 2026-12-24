@@ -100,6 +100,8 @@ def load_hours_settings(path, h):
 DEFAULT_THEME = "lightcoffee"
 THEMES = {
     "lightcoffee": {"browser_color": "#3b2a20"},
+    "sage": {"browser_color": "#233a2c"},
+    "midnight": {"browser_color": "#1d2a44"},
 }
 
 
