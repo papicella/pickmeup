@@ -49,10 +49,9 @@ Tip: one WhatsApp message with the logo attached and answers to the must-haves, 
   are now set per shop in `shops/<shop>.deploy.env`.
 
 **3. Repo work for the shop**
-- `shops/<shop>.json` (name, welcome text, footer, hours, `plan` as `standard` or `plus`, and optionally `theme`: the look, `lightcoffee` by default; new looks are a colour file in `static/themes/`, see the note at the top of `static/themes/lightcoffee.css`).
+- `shops/<shop>.json` (name, welcome text, footer, hours, `plan` as `standard` or `plus`, and `theme`, which is required: the look, one of `lightcoffee` (the original), `sage`, `midnight`, `teal` or `gunmetal`. A new look is a colour file in `static/themes/`, see the note at the top of `static/themes/lightcoffee.css`).
 - `static/<shop>/` with the logo and `icons/` (`icon-192.png`, `icon-512.png`, `apple-touch-icon.png`, made from the logo).
-- Colours (`theme_color`, brand colours in `static/style.css`) and the Melbourne time zone are still in code, so a new
-  shop gets Prego's brown and orange unless they are moved into the shop file.
+- Colours now come from the shop's `theme` (a file in `static/themes/`). The Melbourne time zone is still in code.
 - Test locally with `scripts/start.sh <shop>` (its own database in `data/<shop>/` and its own port, printed; never
   touches Prego's local data; stop with `scripts/stop.sh <shop>`) and check the `[prego] shop: ...` start-up line.
   Never export `PREGO_DATA_DIR` in a shared shell.
@@ -97,7 +96,7 @@ Tip: one WhatsApp message with the logo attached and answers to the must-haves, 
      copy it as the template for a new shop.) Seeding only runs on an empty database, so
    it never touches a live menu.
    - Menu changes later on a live shop: edit the tables (or add a small admin screen if it becomes a regular need).
-2. **Colours** (`theme_color`, `background_color`, brand colours in `static/style.css`): move into the shop file.
+2. **Colours**: done, each shop names a `theme` (see `static/themes/`).
 3. **Time zone** (Melbourne): move into the shop file if a shop is outside Victoria.
 4. **deploy.sh names and a safety guard** (agreed 2026-12-09: fix this when the second shop starts, not before).
    Today `deploy/deploy.sh` defaults to Prego for project, service, bucket and `SHOP`, and the service account and secret

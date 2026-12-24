@@ -1,4 +1,4 @@
-"""Themes: every shop gets "lightcoffee" (the original look) unless its settings file names another."""
+"""Themes: every shop names its theme in shops/<shop>.json; "lightcoffee" is the original look."""
 import json
 import os
 import re
@@ -11,8 +11,7 @@ SHOPS = os.path.join(appmod.BASE_DIR, "shops")
 THEME_DIR = os.path.join(appmod.BASE_DIR, "static", "themes")
 
 
-def test_default_theme_is_the_original_look():
-    assert appmod.DEFAULT_THEME == "lightcoffee"
+def test_theme_lightcoffee_is_the_original_look():
     assert appmod.THEMES["lightcoffee"]["browser_color"] == "#3b2a20"     # the same browser colour as before themes existed
     assert appmod.SHOP_SETTINGS["theme"] in appmod.THEMES               # whichever look this shop chose is a real one
     assert appmod.SHOP_SETTINGS["theme_color"] == appmod.THEMES[appmod.SHOP_SETTINGS["theme"]]["browser_color"]
@@ -56,8 +55,14 @@ def scratch_shop():
         os.remove(path)
 
 
-def test_a_shop_with_no_theme_gets_the_default(scratch_shop):
-    assert scratch_shop()["theme"] == "lightcoffee"
+def test_a_shop_must_name_its_theme(scratch_shop):
+    with pytest.raises(SystemExit) as e:
+        scratch_shop()                                  # no "theme" line at all
+    assert "theme" in str(e.value)
+
+
+def test_prego_names_lightcoffee_in_its_settings():
+    assert json.load(open(os.path.join(SHOPS, "pregocafe.json")))["theme"] == "lightcoffee"
 
 
 def test_unknown_theme_stops_the_app_with_a_clear_message(scratch_shop):

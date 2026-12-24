@@ -813,3 +813,7 @@ body:has(.cart-bar:not([hidden])) .toast{bottom:92px}
 .a2hs-btns .btn{width:auto;flex:1 1 140px}
 .a2hs #a2hsBody{margin-top:8px}
 .kind-pills[hidden]{display:none}   /* display:flex above would otherwise win over the hidden attribute (the Food tab hides these) */
+
+/* Home order cards: the drink's size, milk and extras under its name */
+.hs-txt{min-width:0}
+.hs-opts{font-size:14px;font-weight:400;color:var(--text-soft);margin-top:1px}

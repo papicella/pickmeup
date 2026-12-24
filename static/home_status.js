@@ -11,7 +11,10 @@
     items.forEach(function (it) {
       var row = h('div', 'hs-item');
       if (window.PregoIcons) row.appendChild(window.PregoIcons.make(it.name, true, it.food));
-      row.appendChild(h('span', null, (it.qty > 1 ? it.qty + ' \u00d7 ' : '') + it.name));
+      var txt = h('div', 'hs-txt');
+      txt.appendChild(h('span', null, (it.qty > 1 ? it.qty + ' \u00d7 ' : '') + it.name));
+      if (it.options && it.options.length) txt.appendChild(h('div', 'hs-opts', it.options.join(' \u00b7 ')));   // size, milk, extras
+      row.appendChild(txt);
       box.appendChild(row);
     });
     return box;

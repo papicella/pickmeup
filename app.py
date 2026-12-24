@@ -95,9 +95,8 @@ def load_hours_settings(path, h):
 
 
 # Looks a shop can choose with "theme" in shops/<shop>.json. Each name needs static/themes/<name>.css (the colours).
-# "lightcoffee" is the original look and what every shop gets when it says nothing. To add a theme: copy
+# "lightcoffee" is the original look. Every shop must name its theme (a missing "theme" stops the app at start). To add a theme: copy
 # static/themes/lightcoffee.css, change the colours, and add a line here with the colour for the phone's top bar.
-DEFAULT_THEME = "lightcoffee"
 THEMES = {
     "lightcoffee": {"browser_color": "#3b2a20"},
     "sage": {"browser_color": "#233a2c"},
@@ -119,7 +118,7 @@ def load_shop(name):
         raise SystemExit(f"No settings file for shop {name!r}: expected {path}")
     except ValueError as e:
         raise SystemExit(f"The settings file {path} is not valid JSON: {e}")
-    missing = [k for k in ("name", "short_name", "full_name", "description", "static_dir", "logo", "welcome", "footer") if k not in s]
+    missing = [k for k in ("name", "short_name", "full_name", "description", "static_dir", "logo", "theme", "welcome", "footer") if k not in s]
     for k, parts in (("welcome", ("greeting", "title", "question")), ("footer", ("address_lines", "phone"))):
         missing += [f"{k}.{p}" for p in parts if p not in (s.get(k) or {})]
     if missing:
@@ -131,7 +130,7 @@ def load_shop(name):
     for icon in ("icon-192.png", "icon-512.png", "apple-touch-icon.png"):    # the Home Screen / notification icons
         if not os.path.isfile(os.path.join(BASE_DIR, "static", s["static_dir"], "icons", icon)):
             raise SystemExit(f"{path}: the icon static/{s['static_dir']}/icons/{icon} does not exist")
-    theme = str(s.get("theme") or DEFAULT_THEME).strip()
+    theme = str(s["theme"]).strip()
     if theme not in THEMES or not os.path.isfile(os.path.join(BASE_DIR, "static", "themes", f"{theme}.css")):
         raise SystemExit(f"{path}: theme must be one of {', '.join(sorted(THEMES))}, not {theme!r}")
     s["theme"] = theme

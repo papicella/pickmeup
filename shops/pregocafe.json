@@ -4,6 +4,7 @@
   "short_name": "Prego",
   "description": "Order your coffee from Prego Espresso Bar",
   "plan": "plus",
+  "theme": "lightcoffee",
   "static_dir": "pregocafe",
   "logo": "prego-cafe-header.png",
   "welcome": {

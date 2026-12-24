@@ -1,4 +1,4 @@
-/* Theme "lightcoffee": the original Pick Me Up look, and the default for every shop.
+/* Theme "lightcoffee": the original Pick Me Up look (Prego uses it).
    A theme is only this list of colours. To add one, copy this file to static/themes/<name>.css, change the values,
    register the name in THEMES in app.py, and set "theme": "<name>" in shops/<shop>.json. Everything else follows. */
 :root{
