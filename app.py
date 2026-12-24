@@ -96,13 +96,15 @@ def load_hours_settings(path, h):
 
 # Looks a shop can choose with "theme" in shops/<shop>.json. Each name needs static/themes/<name>.css (the colours).
 # "lightcoffee" is the original look. Every shop must name its theme (a missing "theme" stops the app at start). To add a theme: copy
-# static/themes/lightcoffee.css, change the colours, and add a line here with the colour for the phone's top bar.
+# static/themes/lightcoffee.css, change the colours, and add a line here (the phone's top-bar colour, a label and three
+# swatch colours). The Settings > Look picker builds itself from this list, so nothing else needs to change.
 THEMES = {
-    "lightcoffee": {"browser_color": "#3b2a20"},
-    "sage": {"browser_color": "#233a2c"},
-    "midnight": {"browser_color": "#1d2a44"},
-    "teal": {"browser_color": "#12403f"},
-    "gunmetal": {"browser_color": "#2a3036"},
+    # browser_color: the phone's top bar. label/swatches: what the owner sees in Settings > Look (top bar, buttons, page).
+    "lightcoffee": {"browser_color": "#3b2a20", "label": "Light coffee", "swatches": ["#3b2a20", "#8b5e3c", "#e9ddcc"]},
+    "sage":        {"browser_color": "#233a2c", "label": "Sage",         "swatches": ["#233a2c", "#4d7358", "#e8eee4"]},
+    "midnight":    {"browser_color": "#1d2a44", "label": "Midnight",     "swatches": ["#1d2a44", "#3f5b8c", "#e6eaf2"]},
+    "teal":        {"browser_color": "#12403f", "label": "Teal",         "swatches": ["#12403f", "#1f7a78", "#e4efee"]},
+    "gunmetal":    {"browser_color": "#2a3036", "label": "Gunmetal",     "swatches": ["#2a3036", "#55636f", "#e7eaec"]},
 }
 
 
@@ -407,9 +409,17 @@ def ordinal(n):
 CUSTOMER_GUIDE_URL = "https://github.com/papicella/pickmeup/blob/main/docs/pickmeup-customers.md"
 
 
+def current_theme(db=None):
+    """The look in use: the owner's pick in Settings if it is still a real theme, else the one in the shop's settings file."""
+    row = (db or get_db()).execute("SELECT value FROM settings WHERE key='theme'").fetchone()
+    return row["value"] if row and row["value"] in THEMES else SHOP_SETTINGS["theme"]
+
+
 @app.context_processor
 def inject_shop():
-    return {"shop": SHOP_SETTINGS, "customer_guide_url": CUSTOMER_GUIDE_URL}
+    theme = current_theme()
+    return {"shop": SHOP_SETTINGS, "customer_guide_url": CUSTOMER_GUIDE_URL,
+            "theme_name": theme, "theme_color": THEMES[theme]["browser_color"]}
 
 
 @app.context_processor
@@ -1199,7 +1209,22 @@ def asset_links():
 @login_required
 def settings():
     """Settings for everyone (text size, saved on the device). Admins also get the pause-ordering switch. Alerts, QR Poster, Suggestions and Password are tabs inside Settings."""
-    return render_template("settings.html", active="settings")
+    themes = [{"name": n, "label": t["label"], "swatches": t["swatches"]} for n, t in THEMES.items()]
+    return render_template("settings.html", active="settings", themes=themes, current_theme=current_theme())
+
+
+@app.route("/admin/api/theme", methods=["POST"])
+@admin_required
+def api_theme():
+    """Save the shop's look (a theme from the curated list). Customers see it the next time a page loads."""
+    name = (request.get_json(silent=True) or {}).get("theme")
+    if not isinstance(name, str) or name not in THEMES:
+        return {"error": "Please choose one of the looks on the list."}, 400
+    db = get_db()
+    db.execute("INSERT OR REPLACE INTO settings (key, value) VALUES ('theme', ?)", (name,))
+    db.commit()
+    log_activity("theme", g.user["username"], f"-> {name}")
+    return {"theme": name, "label": THEMES[name]["label"], "color": THEMES[name]["browser_color"]}
 
 
 @app.route("/admin/api/pending-alerts")
@@ -1308,7 +1333,7 @@ def web_manifest():
     return app.response_class(json.dumps({
         "name": SHOP_SETTINGS["name"], "short_name": SHOP_SETTINGS["short_name"], "description": SHOP_SETTINGS["description"],
         "start_url": "/", "scope": "/", "display": "standalone", "orientation": "portrait",
-        "background_color": SHOP_SETTINGS["theme_color"], "theme_color": SHOP_SETTINGS["theme_color"],
+        "background_color": THEMES[current_theme()]["browser_color"], "theme_color": THEMES[current_theme()]["browser_color"],
         "icons": [icon("icon-192.png", 192, "any"), icon("icon-512.png", 512, "any"),
                   icon("icon-192.png", 192, "maskable"), icon("icon-512.png", 512, "maskable")],
     }), mimetype="application/manifest+json")

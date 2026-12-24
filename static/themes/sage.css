@@ -28,4 +28,10 @@
   --warn-1:#e0a02a; --warn-2:#fff3cd; --warn-3:#e0a800; --warn-4:#4a3a00; --warn-5:#fff1cf; --warn-6:#5a4410; --warn-7:#3b2a1d; --warn-8:#fff1d6; --warn-9:#e6d9c6; --warn-14:#fff6d6; --warn-15:#8a5a00; --warn-16:#e0b25a; --warn-17:#fff8e6; --warn-18:#ecd49a; --warn-19:#fff7e0;
   /* analytics chart bars: brown, gold and dark (each from top to bottom of the bar) */
   --chart-b1:#7fa389; --chart-b2:#4d7358; --chart-n1:#f4c75f; --chart-n2:#dc9a2c; --chart-h1:#3f5f4b; --chart-h2:#233a2c;
+
+  /* Neutral tints that used to be hard-coded browns: chart lines and labels, bar tracks, icon circles, the poster, small text. */
+  --line-1:#b5c4ab; --line-2:#c3d0ba; --dim-1:#a2b098; --dim-2:#85927c;
+  --dim-3:#7c8476; --dim-4:#7b8475; --track:#dbe4d5; --ink-2:#3a4434;
+  --switch-off:#c4d1bb; --ico-bg:#e4eede; --ico-line:#cfddc6; --on-dark-soft:#cfdbc7;
+  --poster-bg:#f3f7f1; --poster-ink:#1f261a; --plan-ink:#476732;
 }

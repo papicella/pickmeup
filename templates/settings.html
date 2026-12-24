@@ -24,6 +24,20 @@
   <p class="muted" id="shopMsgStatus" role="status"></p>
 </div>
 <script src="{{ url_for('static', filename='shop_message.js') }}"></script>
+<div class="card look-card">
+  <h2>Look of your ordering app</h2>
+  <p class="muted">Choose the colours your customers see. Tap one and it changes straight away. Customers see it the next time they open or refresh the app.</p>
+  <div class="th-options" role="radiogroup" aria-label="Look">
+    {% for t in themes %}
+    <button type="button" class="th-opt{{ ' is-on' if t.name == current_theme }}" role="radio" aria-checked="{{ 'true' if t.name == current_theme else 'false' }}" data-theme="{{ t.name }}">
+      <span class="th-name">{{ t.label }} <span class="th-tick">&#10003; In use</span></span>
+      <span class="th-prev" style="background:{{ t.swatches[2] }}"><span class="th-bar" style="background:{{ t.swatches[0] }}"></span><span class="th-btn" style="background:{{ t.swatches[1] }}"></span></span>
+    </button>
+    {% endfor %}
+  </div>
+  <p class="muted" id="themeStatus" role="status"></p>
+</div>
+<script src="{{ url_for('static', filename='theme_picker.js') }}"></script>
 {% endif %}
 <div class="card text-size-card">
   <h2>Text size</h2>
