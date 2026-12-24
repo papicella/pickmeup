@@ -160,7 +160,7 @@ Open **Settings**, then the **QR Poster** tab, to print the page that customers 
 
 ## 8. Menu & Prices
 
-Open **Menu & Prices** from the menu. Everything about your drink choices and what they cost is on this one page.
+Open **Menu & Prices** from the menu. Everything about your drinks, your food and what they cost is on this one page. At the top there are two tabs: **Espresso & Coffee** (your drinks, milks, flavours and extras) and **Food**.
 
 ### Your drinks (every cafe)
 
@@ -192,6 +192,25 @@ The **Milk**, **Flavours** and **Extras** cards list the choices customers see w
 
 To add one, type its name in the box at the bottom of the card and tap **Add**. A new **extra** is offered on every drink. You always need at least one milk, and **None** (no flavour) can't be removed.
 
+### Your food (every cafe)
+
+Tap the **Food** tab on **Menu & Prices** to add food, like toasties, muffins or cake. Customers order it in the same order as their coffee.
+
+**To add food**, tap **+ Add food** and fill in:
+
+1. The **name**, for example Ham & cheese toastie.
+2. A short **description** (optional). Customers see it when they open the item.
+3. On Plus, the **price** (optional for now: you only need one when you turn prices on, see below). On the Starter plan there is no price box.
+
+Tap **Add food**. It appears in the list straight away.
+
+Each food item has these buttons:
+
+- **Edit** changes the name, description and, on Plus, the price.
+- **Remove** takes it off the order page. It always asks "Are you sure?" first. Past orders keep it, and you can bring it back from **Removed food** at the bottom of the card. A name can't be used twice, including a removed one: bring that one back instead.
+
+**What customers see:** as soon as you have at least one food item, a **Food** pill lights up next to **Espresso & Coffee** on **Place Order** and when they save a favourite. With no food it stays greyed out. Tapping a food item opens it with its description, a quantity and **Add to order**. Food and coffee go in one order, and your **Orders** screen shows the food lines in that order too, with a plate icon instead of a cup. Food can be saved in a favourite and ordered again like a drink.
+
 ### Prices (Plus plan only)
 
 Prices let customers see what their order costs while they order. They still **pay at pick up**. Prices are **off by default**, and nobody sees them until you switch them on.
@@ -209,6 +228,7 @@ If your badge on Home says **Starter plan**, the price boxes and the switch are 
 <img src="manual-images/38-prices-quickfill.png" alt="Quick fill" width="390">
 4. Scroll down and set the add-on price for each **milk**, **flavour** and **extra**. This is what it adds to the drink. For example, regular milk `0.00`, oat milk `0.80`, extra shot `1.00`. (The **None** flavour is always free.)
 5. Tap **Save prices**. A "Prices saved" message appears.
+6. If you sell food, open the **Food** tab and use **Edit** on each item to set its price (this saves straight away; it doesn't need **Save prices**). Food with no price is listed as "(food)" in the "still to set" list.
 
 **To turn prices on:**
 
@@ -237,7 +257,7 @@ If your badge on Home says **Starter plan**, the price boxes and the switch are 
 - Match your prices to your till or POS, so the price on the phone is the price at the counter.
 - **Changing a price?** Edit the box and tap **Save prices**. New orders use the new price straight away.
 - **Clearing a price** while prices are on switches prices **off** automatically (customers can't be shown a drink with no price). Fill it in and switch them on again.
-- **Adding a new milk, flavour or extra while prices are on?** It needs a price at the time. Type it in the price box next to the name before tapping **Add**.
+- **Adding a new milk, flavour or extra while prices are on?** It needs a price at the time. Type it in the price box next to the name before tapping **Add**. New food needs a price at the time too.
 - **To hide prices again**, turn the switch off. Everything goes back to how it was, and your prices are kept for next time.
 - You can save as you go. Prices are not shown to anyone until the switch is on.
 
@@ -251,7 +271,9 @@ If your badge on Home says **Starter plan**, the price boxes and the switch are 
 | I got no alert for a new order. | Check the Alerts pill on Home, then the phone settings in section 6. |
 | We are too busy. | Settings, then Pause ordering. |
 | The price boxes are greyed out. | Prices need the **Plus plan** (check the badge on Home). Contact us to upgrade. |
-| I can't turn prices on. | Some prices are still to set. Open **Menu & Prices**, tap the "still to set" line to see which, fill them in (use `0.00` for free) and tap **Save prices**. |
+| I can't turn prices on. | Some prices are still to set. Open **Menu & Prices**, tap the "still to set" line to see which, fill them in (use `0.00` for free) and tap **Save prices**. Food prices are set with **Edit** on the **Food** tab. |
+| The Food pill is greyed out on Place Order. | You have no food yet. Add an item on **Menu & Prices**, **Food** tab, and it lights up. |
+| I want to change a food item. | **Menu & Prices**, **Food** tab, then **Edit** next to it. |
 | Customers can see no prices. | Check the switch on **Menu & Prices** is on. Clearing a price while prices are on switches them off. |
 | I made an order by mistake. | Mark it as done, or tell the customer. |
 | Shop hours. | Open every day, 4:30 am to 4:30 pm. |
