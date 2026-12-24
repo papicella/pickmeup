@@ -784,3 +784,16 @@ html.text-large .ts-sample.ts-lg{zoom:1}
 .opt-body .food-desc{margin:0}
 .food-desc{margin-top:4px;font-size:14px}
 .menu-list[hidden]{display:none}
+
+/* Home page simplified: one hero action, quiet links, one small info line */
+.welcome{padding:22px 16px 16px}
+.welcome.is-admin{padding-top:44px}
+.welcome h1{margin:.1em 0 14px}
+.welcome-actions.hero-row .btn{flex:1 1 100%;max-width:340px;padding:15px 18px;font-size:1.1rem}
+.home-links{margin:12px 0 0;display:flex;gap:10px;justify-content:center;align-items:center;flex-wrap:wrap}
+.home-links a{color:#fff;font-weight:700;text-decoration:underline;text-underline-offset:3px;padding:6px 4px}
+.home-links span{color:var(--latte)}
+.welcome-small{margin:10px 0 0;font-size:.85rem;color:var(--latte)}
+.guide-link{margin:0 0 8px;text-align:center}
+.guide-link a{display:inline-flex;align-items:center;gap:6px;color:var(--coffee);font-weight:700;font-size:.9rem;text-decoration:none}
+.guide-link .ico{width:16px;height:16px}

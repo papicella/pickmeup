@@ -1,11 +1,7 @@
 {% extends "base.html" %}
 {% block mainclass %} has-footer{% endblock %}
 {% block body %}
-<section class="welcome">
-  <div class="badge-row">
-    <a class="dir-badge" href="https://www.google.com/maps/search/?api=1&amp;query={{ (shop.full_name ~ ', ' ~ shop.footer.address_lines|join(', '))|urlencode }}" target="_blank" rel="noopener" title="Open {{ shop.name }} in Google Maps">{{ icon('pin') }}<span>Get directions</span></a>
-    {% if customer_guide_url and not g.user['is_admin'] %}<a class="dir-badge guide-badge" href="{{ customer_guide_url }}" target="_blank" rel="noopener" title="How to use the app">{{ icon('bulb') }}<span>Customer guide</span></a>{% endif %}
-  </div>
+<section class="welcome{% if g.user['is_admin'] %} is-admin{% endif %}">
   {% if g.user['is_admin'] %}
   <div class="plan-left">
     <span class="plan-badge plan-{{ shop.plan }}" title="{{ 'Your plan includes menu prices and priority support' if shop.plan == 'plus' else 'Menu prices are available on Plus. Contact us to upgrade.' }}">{{ 'Plus' if shop.plan == 'plus' else 'Starter' }} plan</span>
@@ -17,21 +13,21 @@
   </div>
   <script src="{{ url_for('static', filename='admin_status.js') }}"></script>
   {% endif %}
-  <div class="welcome-ico">{{ icon('cup') }}</div>
   <p class="hi">{{ shop.welcome.greeting|replace('{first_name}', g.user['name'].split()[0]) }}</p>
   <h1>{{ shop.welcome.title }}</h1>
-  <p class="ask">{{ shop.welcome.question }}</p>
-  <div class="welcome-actions">
-    <a class="btn" href="{{ url_for('place_order') }}">Start an order</a>
-    <a class="btn btn-alt" href="{{ url_for('favorites') }}">&#9829; My Favourites</a>
-  </div>
-  {% if usual %}
-  <div class="welcome-actions usual-row">
+  <div class="welcome-actions hero-row">
+    {% if usual %}
     <button class="btn needs-ordering" id="orderUsual" type="button" data-id="{{ usual['id'] }}" data-name="{{ usual['name'] }}"><span class="u-main">&#9733; Order my usual: {{ usual['name'] }}</span>{% if usual_text %}<span class="u-sub">{{ usual_text }}{% if usual_total %}<span class="u-total">Total {{ usual_total }}</span>{% endif %}</span>{% endif %}</button>
+    {% else %}
+    <a class="btn" href="{{ url_for('place_order') }}">Start an order</a>
+    {% endif %}
   </div>
-  {% endif %}
-  {% if shop.welcome.note %}<p class="welcome-note">{{ shop.welcome.note }}</p>{% endif %}
-  {% if hours_line %}<p class="welcome-hours">{{ hours_line }}</p>{% endif %}
+  <p class="home-links">
+    {% if usual %}<a href="{{ url_for('place_order') }}">Start a different order</a><span aria-hidden="true">&middot;</span>{% endif %}
+    <a href="{{ url_for('favorites') }}">&#9829; My Favourites</a>
+  </p>
+  {% set small = [shop.welcome.note, hours_line]|select|join(' · ') %}
+  {% if small %}<p class="welcome-small">{{ small }}</p>{% endif %}
 </section>
 
 {% if shop_message %}<div class="shop-msg" role="note"><strong>From {{ shop.name }}:</strong> {{ shop_message }}</div>{% endif %}
@@ -77,4 +73,4 @@
 <script src="{{ url_for('static', filename='drink_icons.js') }}"></script>
 <script src="{{ url_for('static', filename='home_status.js') }}"></script>
 {% endblock %}
-{% block footer %}{% include '_address.html' %}{% endblock %}
+{% block footer %}{% if customer_guide_url and not g.user['is_admin'] %}<p class="guide-link"><a href="{{ customer_guide_url }}" target="_blank" rel="noopener">{{ icon('bulb') }}<span>How to use the app</span></a></p>{% endif %}{% include '_address.html' %}{% endblock %}
