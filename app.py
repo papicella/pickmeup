@@ -102,6 +102,8 @@ THEMES = {
     "lightcoffee": {"browser_color": "#3b2a20"},
     "sage": {"browser_color": "#233a2c"},
     "midnight": {"browser_color": "#1d2a44"},
+    "teal": {"browser_color": "#12403f"},
+    "gunmetal": {"browser_color": "#2a3036"},
 }
 
 

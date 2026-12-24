@@ -63,7 +63,7 @@ def test_a_shop_with_no_theme_gets_the_default(scratch_shop):
 def test_unknown_theme_stops_the_app_with_a_clear_message(scratch_shop):
     with pytest.raises(SystemExit) as e:
         scratch_shop(theme="neon")
-    assert "theme must be one of lightcoffee" in str(e.value)
+    assert "theme must be one of" in str(e.value) and "lightcoffee" in str(e.value) and "neon" in str(e.value)
 
 
 def test_a_new_theme_is_just_a_file_and_a_registry_line(scratch_shop, monkeypatch):

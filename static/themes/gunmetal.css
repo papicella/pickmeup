@@ -1,0 +1,31 @@
+/* Theme "gunmetal": cool dark grey with soft silver, a sleek modern look.
+   A theme is only this list of colours. To add one, copy this file to static/themes/<name>.css, change the values,
+   register the name in THEMES in app.py, and set "theme": "<name>" in shops/<shop>.json. Everything else follows. */
+:root{
+  --cream:#e7eaec;      /* page background */
+  --latte:#cdd3d8;      /* borders, soft panels, light text on dark */
+  --mocha:#9ba5ae;
+  --card:#f6f7f8;       /* cards and the side menu */
+  --coffee:#55636f;     /* buttons, active items */
+  --espresso:#2a3036;   /* top bar, dark panels, body text */
+  --white:#fff;
+  --text:#2a3036;
+  --err:#b3392b; --ok:#3d7a4a;
+  --accent:#f2b84b;     /* gold: the main call-to-action buttons, highlights, notices */
+  --muted:#4d5761;      /* secondary text */
+  --muted-2:#626d77;    /* tertiary text */
+  --text-soft:#3a444d;
+  --hero-1:#55636f;     /* the welcome box on Home: gradient start ... */
+  --hero-2:#343d45;     /* ... and end */
+
+  /* Status and warning colours (green = done/ok, red = problem/remove, yellow/orange = notice), then a few brown tints.
+     A new theme should set the whole family so a notice or an error still looks right on its palette. */
+  /* greens: ready / saved / on */
+  --ok-1:#3d9a54; --ok-2:#2b6f3e; --ok-3:#2f6b3a; --ok-4:#dff1e2; --ok-5:#b9d8bd;
+  /* reds: errors, removing, off */
+  --bad-2:#a3281b; --bad-3:#d9534f; --bad-4:#c9605b; --bad-5:#b3261e; --bad-6:#c0603a; --bad-7:#a8322e; --bad-8:#8a3a33;
+  /* yellows and oranges: notices, warnings */
+  --warn-1:#e0a02a; --warn-2:#fff3cd; --warn-3:#e0a800; --warn-4:#4a3a00; --warn-5:#fff1cf; --warn-6:#5a4410; --warn-7:#3b2a1d; --warn-8:#fff1d6; --warn-9:#e6d9c6; --warn-14:#fff6d6; --warn-15:#8a5a00; --warn-16:#e0b25a; --warn-17:#fff8e6; --warn-18:#ecd49a; --warn-19:#fff7e0;
+  /* analytics chart bars: brown, gold and dark (each from top to bottom of the bar) */
+  --chart-b1:#9aa7b3; --chart-b2:#55636f; --chart-n1:#f4c75f; --chart-n2:#dc9a2c; --chart-h1:#3f4a54; --chart-h2:#2a3036;
+}
