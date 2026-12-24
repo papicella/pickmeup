@@ -234,3 +234,19 @@ def test_order_alerts_switch_lives_on_alerts_only(admin):
 def test_poster_tabs_are_not_printed(admin):
     html = admin[0].get("/poster").get_data(as_text=True)
     assert html.index('class="no-print"') < html.index('class="stabs"') < html.index('id="poster"')
+
+
+def test_counter_screen_is_for_admins_only(admin, customer, anon):
+    html = admin[0].get("/counter").get_data(as_text=True)
+    assert 'class="counter-mode"' in html and 'id="ctGrid"' in html and "counter.js" in html
+    assert customer[0].get("/counter").status_code == 403
+    assert anon.get("/counter").status_code in (302, 401)
+    assert "/counter" in admin[0].get("/admin").get_data(as_text=True)            # the way in: a button on the Admin page
+    assert "/counter" not in customer[0].get("/home").get_data(as_text=True)
+
+
+def test_counter_screen_uses_the_same_orders_feed_and_done_button_as_admin(admin):
+    js = open("static/counter.js").read()
+    assert "/admin/api/orders?status=new" in js and "/admin/api/orders/" in js and "'/status'" in js
+    assert "split(' ')[0]" in js            # first name only: customers can see the screen
+    assert "mobile" not in js               # and no phone numbers

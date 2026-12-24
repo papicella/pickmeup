@@ -828,3 +828,58 @@ body:has(.cart-bar:not([hidden])) .toast{bottom:92px}
 .th-prev{display:block;position:relative;height:64px;border-radius:10px;overflow:hidden;border:1px solid rgba(0,0,0,.12)}
 .th-bar{position:absolute;left:0;right:0;top:0;height:20px}
 .th-btn{position:absolute;left:12px;right:12px;bottom:10px;height:18px;border-radius:9px}
+
+/* ---- Counter screen: big cards for an iPad or phone on a stand ---- */
+.h1-row{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.h1-row .btn{width:auto}
+body.counter-mode .topbar,body.counter-mode .sidenav,body.counter-mode .scrim,body.counter-mode #pauseBanner,
+body.counter-mode #orderPopup{display:none!important}
+body.counter-mode .layout.shell{max-width:none;gap:0}
+body.counter-mode .content{max-width:none;padding:0}
+.counter{min-height:100vh;display:flex;flex-direction:column;background:var(--cream)}
+.ct-bar{position:sticky;top:0;z-index:20;display:flex;align-items:center;justify-content:space-between;gap:14px;background:var(--espresso);color:#fff;
+  padding:12px 18px;padding-top:max(12px,env(safe-area-inset-top))}
+.ct-count{display:flex;align-items:baseline;gap:10px}
+.ct-count strong{font-size:clamp(2rem,5vw,3rem);line-height:1}
+.ct-count span{font-size:clamp(1rem,2.4vw,1.4rem);color:var(--on-dark-soft)}
+.ct-mid{display:flex;align-items:center;gap:12px;flex-wrap:wrap;justify-content:center}
+.ct-clock{font-size:clamp(1.2rem,3vw,1.8rem);font-weight:700}
+.ct-status{background:var(--accent);color:var(--espresso);font-weight:800;border-radius:999px;padding:4px 12px;font-size:.95rem}
+.ct-status[hidden]{display:none}
+.ct-actions{display:flex;gap:8px}
+.ct-btn{background:transparent;color:#fff;border:2px solid rgba(255,255,255,.45);border-radius:10px;padding:8px 14px;font:inherit;font-weight:700;text-decoration:none;cursor:pointer;min-height:44px;display:inline-flex;align-items:center}
+.ct-btn[hidden]{display:none}
+.ct-totals{margin:12px 14px 0;font-size:clamp(1rem,2vw,1.3rem)}
+.ct-grid{flex:1;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,330px),1fr));gap:14px;padding:14px;align-content:start}
+.ct-loading{grid-column:1/-1;text-align:center;color:var(--muted);font-size:1.2rem}
+.ct-card{background:var(--card);border:1px solid var(--latte);border-left:12px solid var(--accent);border-radius:16px;padding:14px 16px;display:flex;flex-direction:column;gap:10px;box-shadow:0 2px 8px rgba(0,0,0,.08)}
+.ct-card[data-level=slow]{border-left-color:var(--warn-1)}
+.ct-card[data-level=late]{border-left-color:var(--bad-2);background:var(--warn-17)}
+.ct-card.ct-gone{opacity:.35;pointer-events:none}
+.ct-card.ct-new{animation:ctpulse 1.2s ease-in-out 6}
+@keyframes ctpulse{0%,100%{box-shadow:0 2px 8px rgba(0,0,0,.08)}50%{box-shadow:0 0 0 6px var(--accent)}}
+@media(prefers-reduced-motion:reduce){.ct-card.ct-new{animation:none;outline:4px solid var(--accent)}}
+.ct-top{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
+.ct-no{font-size:clamp(2rem,4vw,2.8rem);font-weight:800;line-height:1}
+.ct-who{font-size:clamp(1.3rem,2.6vw,1.8rem);font-weight:700;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.ct-age{font-size:1rem;font-weight:800;padding:3px 12px;border-radius:999px;border:2px solid;white-space:nowrap}
+.ct-age.fresh{background:#fff;color:var(--text-soft);border-color:var(--latte)}
+.ct-age.slow{background:var(--warn-8);color:var(--warn-15);border-color:var(--warn-16)}
+.ct-age.late{background:var(--bad-2);color:#fff;border-color:var(--bad-2)}
+.ct-items{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:10px}
+.ct-item{display:flex;align-items:center;gap:12px}
+.ct-item .ico,.ct-item svg{flex:none}
+.ct-txt{min-width:0}
+.ct-name{font-size:clamp(1.3rem,2.6vw,1.9rem);font-weight:800;line-height:1.15}
+.ct-opts{font-size:clamp(1.05rem,2vw,1.4rem);color:var(--text-soft);margin-top:2px}
+.ct-note{background:var(--warn-2);border:2px solid var(--warn-1);border-radius:10px;padding:8px 10px;font-size:clamp(1.05rem,2vw,1.35rem);color:var(--warn-4)}
+.ct-ready{min-height:76px;font-size:clamp(1.4rem,3vw,2rem);font-weight:800;background:var(--ok-2);color:#fff;border:0;border-radius:14px;cursor:pointer;margin-top:auto}
+.ct-ready:active{filter:brightness(.9)}
+.ct-ready:disabled{opacity:.6}
+.ct-empty{grid-column:1/-1;text-align:center;padding:60px 10px;color:var(--text-soft);font-size:clamp(1.1rem,2.4vw,1.5rem)}
+.ct-empty .ico,.ct-empty svg{width:72px;height:72px;opacity:.7}
+.ct-empty-t{font-size:clamp(1.8rem,4vw,2.6rem);font-weight:800;color:var(--text);margin-top:8px}
+.ct-foot{display:flex;justify-content:space-between;gap:10px;padding:8px 18px;padding-bottom:max(8px,env(safe-area-inset-bottom));color:var(--muted);font-size:.95rem}
+/* Counter screen: use the whole screen (no page padding) and float the "tap for sound" bar over the bottom edge */
+body.counter-mode .layout.shell{padding:0;min-height:0;width:100%}
+body.counter-mode .sound-bar{position:fixed;left:0;right:0;bottom:0;top:auto;z-index:80}

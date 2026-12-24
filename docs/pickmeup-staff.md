@@ -85,16 +85,21 @@ Open **View Orders** from the menu.
 
 The page refreshes by itself. Tap **Refresh** if you want to force it.
 
-### Keep an Orders screen next to the coffee machine
+### Keep a Counter screen next to the coffee machine
 
-The best set-up is a **phone or iPad on a stand where you make the coffee**, with the Orders page open and always in view. Then nobody has to check a phone that is moving around the shop, and new orders are seen straight away.
+The best set-up is a **phone or iPad on a stand where you make the coffee**, always in view. Then nobody has to check a phone that is moving around the shop, and new orders are seen straight away. The app has a **Counter screen** made for exactly this: big cards you can read from a metre or two away, and nothing else on the screen.
 
-1. Sign in on the device and open **View Orders**.
-2. Turn **alerts on** (Settings, then the Alerts tab) and tap **Turn on sound** once, or tap anywhere on the page. This lets the page play its chime and keeps the screen from going to sleep while the page is in front.
-3. Keep it **plugged in** to a charger, on a stand, with the Orders page left open.
-4. Each new order pops up and chimes. Make it, then tap **Mark as done**.
+1. Sign in on the device and open **Admin**, then tap **Open counter screen**.
+2. Tap anywhere on the screen once. This lets it play its chime and keeps the screen from going to sleep while it is in front. (Turn alerts on first in Settings, then the Alerts tab, if they are off.)
+3. Tap **Full screen** if you want the whole screen used. On an iPad, saving the app to the Home Screen does the same.
+4. Keep it **plugged in** to a charger, on a stand.
+5. Each new order appears as a big card, flashes for a few seconds and chimes. Make it, then tap the big green **Ready** button. The customer is told it is ready.
 
-If the screen shows a bar saying **You have been signed out**, tap it to sign in again. This can happen after a password change.
+What each card shows: the order number, the customer's first name, how long it has waited (gold at first, orange after 5 minutes, red after 10 so nobody gets forgotten), each drink with its size, milk and extras, and any note from the customer. At the top you see how many orders are waiting, the time, and a **To make** line adding up everything that is waiting. Customers can see this screen, so it shows first names only and no phone numbers.
+
+Tapped **Ready** by mistake? A bar appears for a few seconds with **Undo**. Tap **Exit** (top right) to go back to the Admin page.
+
+If the screen shows a bar saying **You have been signed out**, tap it to sign in again. This can happen after a password change. You can still use the normal **Admin** page on any phone if you prefer.
 
 ### Finish an order
 
@@ -292,6 +297,7 @@ If your badge on Home says **Starter plan**, the price boxes and the switch are 
 | Question | Answer |
 |---|---|
 | A customer forgot their password. | Customers, tap the person, then reset the password. |
+| I want a big screen next to the coffee machine. | **Admin**, then **Open counter screen**. Put an iPad or phone on a stand, plugged in. See the Counter screen section above. |
 | I got no alert for a new order. | Check the Alerts pill on Home, then the phone settings in section 6. |
 | We are too busy. | Settings, then Pause ordering. |
 | The price boxes are greyed out. | Prices need the **Plus plan** (check the badge on Home). Contact us to upgrade. |

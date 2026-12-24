@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% block title %}Admin - {{ shop.name }}{% endblock %}
 {% block body %}
-<h1>Orders</h1>
+<div class="h1-row"><h1>Orders</h1><a class="btn btn-small btn-ghost" href="{{ url_for('counter') }}">Open counter screen</a></div>
 <div class="status-strip" aria-label="Current settings">
   <a id="stAlerts" class="pill {{ 'on' if g.user['alerts_enabled'] else 'off' }}" href="{{ url_for('alerts') }}" title="Change in Settings">{{ 'Alerts ON' if g.user['alerts_enabled'] else 'Alerts OFF' }}</a>
   <a id="stOrdering" class="pill {{ 'off' if ordering.paused else ('warn' if ordering.closed else 'on') }}" href="{{ url_for('settings') }}" title="Change in Settings">{{ 'Ordering paused' if ordering.paused else ('Closed (outside hours)' if ordering.closed else 'Ordering open') }}</a>

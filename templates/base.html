@@ -34,7 +34,7 @@
   <link rel="stylesheet" id="themeCss" href="{{ url_for('static', filename='themes/' ~ theme_name ~ '.css') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 </head>
-<body>
+<body class="{% block bodyclass %}{% endblock %}">
 <header class="topbar">
   {% if g.user %}
   <button class="menu-btn" id="menuBtn" aria-label="Menu" aria-expanded="false">&#9776;</button>

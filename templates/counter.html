@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block title %}Counter screen - {{ shop.name }}{% endblock %}
+{% block bodyclass %}counter-mode{% endblock %}
+{% block body %}
+<div class="counter">
+  <header class="ct-bar">
+    <div class="ct-count"><strong id="ctCount">0</strong><span id="ctCountLbl">waiting</span></div>
+    <div class="ct-mid"><span class="ct-clock" id="ctClock"></span><span class="ct-status" id="ctStatus" hidden></span></div>
+    <div class="ct-actions">
+      <button type="button" class="ct-btn" id="ctFull" hidden>Full screen</button>
+      <a class="ct-btn" href="{{ url_for('admin') }}">Exit</a>
+    </div>
+  </header>
+  <div id="ctTotals" class="totals-bar ct-totals" hidden></div>
+  <div id="ctGrid" class="ct-grid" aria-live="polite"><p class="ct-loading">Loading&hellip;</p></div>
+  <footer class="ct-foot"><span>Done today: <strong id="ctDone">0</strong></span><span id="ctUpdated"></span></footer>
+</div>
+<script src="{{ url_for('static', filename='drink_icons.js') }}"></script>
+<script src="{{ url_for('static', filename='counter.js') }}"></script>
+{% endblock %}

@@ -1168,6 +1168,13 @@ def admin():
     return render_template("admin.html", active="admin")
 
 
+@app.route("/counter")
+@admin_required
+def counter():
+    """Counter screen: a full-screen, always-on view of the orders waiting, for an iPad or phone on a stand by the machine."""
+    return render_template("counter.html", active="counter")
+
+
 SHOP_MESSAGE_MAX = 140
 
 
