@@ -247,6 +247,7 @@ def init_db():
         db.executescript(SCHEMA)
         db.executescript(menu.MENU_SCHEMA)
         menu.migrate_menu(db)
+        menu.food_price_optional(db)
         menu.seed_menu(db)
         menu.add_iced_drinks(db)
         menu.add_extra_shot(db)
@@ -1245,7 +1246,7 @@ def items_and_total(db, order):
 def line_cents_for(db, l):
     """Today's price of one validated cart line (food or drink), or None if any part has no price."""
     if l.get("food"):
-        return l["food"]["price_cents"] * l["qty"]
+        return None if l["food"]["price_cents"] is None else l["food"]["price_cents"] * l["qty"]
     return prices.line_price(db, l["p"]["id"], l["size"]["id"], l["milk"]["id"] if l["milk"] else None,
                              l["flavour"]["id"] if l["flavour"] else None, [e["id"] for e in l["extras"]], l["qty"])
 
@@ -1407,10 +1408,10 @@ def api_drink_update(product_id):
 @app.route("/admin/api/food", methods=["POST"])
 @admin_required
 def api_food_add():
-    if not prices.plan_is_plus(SHOP_SETTINGS):
-        return {"error": "Food needs a price, and prices are available on Plus. Contact us to upgrade.", "upgrade": True}, 403
     data = request.get_json(silent=True) or {}
-    _id, err = prices.add_food(get_db(), data)
+    if data.get("price_cents") is not None and not prices.plan_is_plus(SHOP_SETTINGS):
+        return {"error": PLUS_NOTE, "upgrade": True}, 403      # prices can only be set on Plus; food itself is for every cafe
+    _id, err = prices.add_food(get_db(), SHOP_SETTINGS, data)
     if err:
         return {"error": err}, 400
     log_activity("food added", g.user["username"], f"name={str(data.get('name'))[:40]!r}")
@@ -1421,9 +1422,13 @@ def api_food_add():
 @admin_required
 def api_food_update(food_id):
     data = request.get_json(silent=True) or {}
-    err = prices.update_food(get_db(), food_id, {k: data[k] for k in ("active",) if k in data})
+    if isinstance(data.get("edit"), dict) and data["edit"].get("price_cents") is not None and not prices.plan_is_plus(SHOP_SETTINGS):
+        return {"error": PLUS_NOTE, "upgrade": True}, 403      # prices can only be set on Plus
+    err = prices.update_food(get_db(), SHOP_SETTINGS, food_id, {k: data[k] for k in ("active", "edit") if k in data})
     if err:
         return {"error": err}, 400
+    if "edit" in data:
+        log_activity("food edited", g.user["username"], f"id={food_id}")
     if "active" in data:
         log_activity("food " + ("restored" if data["active"] else "removed"), g.user["username"], f"id={food_id}")
     return prices.snapshot(get_db(), SHOP_SETTINGS)

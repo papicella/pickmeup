@@ -72,6 +72,8 @@ def missing_prices(db):
     out += [f"{r['name']} (flavour)" for r in _option_rows(db, "flavour_options")
             if r["active"] and not r["is_default"] and r["add_on_cents"] is None]
     out += [f"{r['name']} (extra)" for r in _option_rows(db, "extras") if r["active"] and r["add_on_cents"] is None]
+    out += [f"{r['name']} (food)" for r in db.execute(
+        "SELECT name FROM food_items WHERE active=1 AND price_cents IS NULL ORDER BY sort_order, id")]
     return out
 
 
@@ -433,7 +435,7 @@ def saved_line_price(db, item):
         return item["line_cents"]
     if item["food_id"]:                                 # food: today's price for the item, times how many
         f = db.execute("SELECT price_cents FROM food_items WHERE id=?", (item["food_id"],)).fetchone()
-        return f["price_cents"] * item["quantity"] if f else None
+        return f["price_cents"] * item["quantity"] if f and f["price_cents"] is not None else None
     extra_ids = [r["extra_id"] for r in db.execute("SELECT extra_id FROM order_item_extras WHERE order_item_id=?", (item["id"],))]
     if any(e is None for e in extra_ids):
         return None
@@ -441,10 +443,12 @@ def saved_line_price(db, item):
 
 
 # ---- food (the "Food" section of the menu) ------------------------------------------------------------------
-# A food item is a name, a price and an optional description. The price is required, and prices are Plus only,
-# so adding food is a Plus feature too (the route checks the plan). Remove = active 0, with Bring back.
-def add_food(db, data):
-    """data: name, price_cents (required, 0 is allowed), description (optional). Returns (new id, error text)."""
+# A food item is a name, a price and an optional description. Food is for every cafe; only the PRICE is Plus.
+# The price is optional (stored as NULL = not set), exactly like a drink's: a cafe sets prices when it wants to turn
+# them on, and food with no price shows in "still to set" and holds the switch back. Needed at once only while prices show.
+# Remove = active 0, with Bring back.
+def _food_fields(db, shop_settings, data, except_id=None):
+    """Check name, price and description. Returns ((name, price, desc), error text)."""
     name, err = _clean_name(data.get("name"))
     if err:
         return None, err
@@ -452,17 +456,28 @@ def add_food(db, data):
         price = clean_price(data.get("price_cents"))
     except ValueError as e:
         return None, str(e)
-    if price is None:
-        return None, "Give the food a price (0.00 if it is free)."
+    if not plan_is_plus(shop_settings):
+        price = None                                    # no prices on Starter
+    elif price is None and switch_is_on(db):            # a price is only needed once prices are showing
+        return None, "Prices are showing, so give the food a price (0.00 if it is free)."
     desc = " ".join(str(data.get("description") or "").split())
     if len(desc) > FOOD_DESC_MAX:
         return None, f"Keep the description to {FOOD_DESC_MAX} characters or fewer."
     if any(not ch.isprintable() for ch in desc):
         return None, "That description has characters that are not allowed."
     clash = db.execute("SELECT id, active FROM food_items WHERE name=? COLLATE NOCASE", (name,)).fetchone()
-    if clash:
+    if clash and clash["id"] != except_id:
         return None, (f"{name} is in your Removed list. Bring it back instead." if not clash["active"]
                       else f"There is already a food item called {name}.")
+    return (name, price, desc), None
+
+
+def add_food(db, shop_settings, data):
+    """data: name, price_cents (Plus only, optional; 0 is allowed), description (optional). Returns (new id, error text)."""
+    f, err = _food_fields(db, shop_settings, data)
+    if err:
+        return None, err
+    name, price, desc = f
     order = db.execute("SELECT COALESCE(MAX(sort_order), 0) + 1 FROM food_items").fetchone()[0]
     new_id = db.execute("INSERT INTO food_items (name, description, price_cents, sort_order) VALUES (?,?,?,?)",
                         (name, desc, price, order)).lastrowid
@@ -470,11 +485,27 @@ def add_food(db, data):
     return new_id, None
 
 
-def update_food(db, food_id, changes):
-    """changes: {"active": bool}. Remove and Bring back. Returns an error text or None."""
-    if not db.execute("SELECT 1 FROM food_items WHERE id=?", (food_id,)).fetchone():
+def update_food(db, shop_settings, food_id, changes):
+    """changes: {"active": bool} (Remove / Bring back) and/or {"edit": {name, description, price_cents}}.
+    Returns an error text or None. Nothing changes if anything is wrong."""
+    row = db.execute("SELECT * FROM food_items WHERE id=?", (food_id,)).fetchone()
+    if not row:
         return "That food item was not found."
+    if isinstance(changes.get("edit"), dict):
+        e = changes["edit"]
+        data = {"name": e.get("name"), "description": e.get("description"),
+                "price_cents": e["price_cents"] if "price_cents" in e else row["price_cents"]}
+        f, err = _food_fields(db, shop_settings, data, except_id=food_id)
+        if err:
+            return err
+        name, price, desc = f
+        if not plan_is_plus(shop_settings):
+            price = row["price_cents"]                  # a Starter cafe never changes a price
+        db.execute("UPDATE food_items SET name=?, description=?, price_cents=? WHERE id=?", (name, desc, price, food_id))
     if "active" in changes:
+        if bool(changes["active"]) and switch_is_on(db) and db.execute(
+                "SELECT 1 FROM food_items WHERE id=? AND price_cents IS NULL", (food_id,)).fetchone():
+            return "Prices are showing, so set a price for this food before bringing it back."
         db.execute("UPDATE food_items SET active=? WHERE id=?", (1 if bool(changes["active"]) else 0, food_id))
     db.commit()
     return None

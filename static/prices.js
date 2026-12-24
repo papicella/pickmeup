@@ -288,14 +288,17 @@
   function renderFood() {
     var card = $('pxFood'); card.textContent = '';
     card.appendChild(h('h2', null, 'Food'));
-    card.appendChild(h('p', 'muted', 'Add the food you sell: a name, a price and, if you like, a short description.'));
+    card.appendChild(h('p', 'muted', snap.plus ? 'Add the food you sell: a name and, if you like, a description. You only need a price when you turn prices on. Tap Edit to change one.'
+      : 'Add the food you sell: a name and, if you like, a short description. Tap Edit to change one. Prices are available on Plus.'));
     snap.food.forEach(function (f) {
       var r = h('div', 'px-row px-food');
       var info = h('div', 'px-foodinfo'); info.appendChild(h('div', 'px-name', f.name));
       if (f.description) info.appendChild(h('div', 'muted px-fooddesc', f.description));
       if (window.PregoIcons) r.appendChild(window.PregoIcons.make(f.name, true, true));
-      r.appendChild(info); r.appendChild(h('div', 'px-foodprice', '$' + toDollars(f.price_cents)));
+      r.appendChild(info);
+      if (snap.plus) r.appendChild(h('div', f.price_cents == null ? 'px-foodprice muted' : 'px-foodprice', f.price_cents == null ? 'No price set' : '$' + toDollars(f.price_cents)));
       var tools = h('div', 'px-tools');
+      tools.appendChild(tool('Edit', 'Edit ' + f.name, false, function () { openFoodEdit(f, r); }));
       tools.appendChild(tool('Remove', 'Remove ' + f.name, false, function () {
         if (window.confirm('Remove ' + f.name + ' from the menu? You can bring it back later from Removed food.')) foodAct(f.id, { active: false });
       }));
@@ -305,16 +308,21 @@
     var box = h('details', 'px-newdrink'); box.appendChild(h('summary', null, '+ Add food'));
     var form = h('div', 'px-form');
     var ni = h('input', 'search-box'); ni.type = 'text'; ni.maxLength = 40; ni.placeholder = 'Name, e.g. Ham & cheese toastie'; ni.setAttribute('aria-label', 'Food name');
-    var pi = h('input', 'px-price'); pi.type = 'text'; pi.inputMode = 'decimal'; pi.placeholder = '0.00'; pi.setAttribute('aria-label', 'Food price in dollars'); pi.disabled = !snap.plus;
+    var pi = h('input', 'px-price'); pi.type = 'text'; pi.inputMode = 'decimal'; pi.placeholder = snap.enabled ? 'price' : 'Price (optional)'; pi.setAttribute('aria-label', 'Food price in dollars'); pi.hidden = !snap.plus;
     var di = h('textarea', 'search-box'); di.maxLength = 200; di.rows = 2; di.placeholder = 'Description (optional)'; di.setAttribute('aria-label', 'Food description, optional');
-    var add = h('button', 'btn btn-small', 'Add food'); add.type = 'button'; add.disabled = !snap.plus;
+    var add = h('button', 'btn btn-small', 'Add food'); add.type = 'button';
     add.addEventListener('click', function () {
-      var c = toCents(pi.value);
-      if (c === null || isNaN(c)) { say('Type the price like 8.50.', true); return; }
-      api('POST', '/admin/api/food', { name: ni.value, price_cents: c, description: di.value }).then(function (res) { done(res, 'Food added.'); });
+      if (guardDirty()) return;
+      var body = { name: ni.value, description: di.value };
+      if (snap.plus) {                                  // a price is optional until prices are switched on
+        var c = toCents(pi.value);
+        if (isNaN(c)) { say('Type the price like 8.50.', true); return; }
+        body.price_cents = c;
+      }
+      api('POST', '/admin/api/food', body).then(function (res) { done(res, 'Food added.'); });
     });
     form.appendChild(ni); form.appendChild(pi); form.appendChild(di); form.appendChild(add);
-    if (!snap.plus) form.appendChild(h('p', 'muted px-hint', 'Food needs a price, and prices are available on Plus. Contact us to upgrade.'));
+    if (!snap.plus) form.appendChild(h('p', 'muted px-hint', 'Prices for food are available on Plus.'));
     box.appendChild(form); card.appendChild(box);
     if (snap.removed_food.length) {
       var det = h('details', 'px-removed'); det.appendChild(h('summary', null, 'Removed food (' + snap.removed_food.length + ')'));
@@ -326,7 +334,33 @@
       card.appendChild(det);
     }
   }
-  function foodAct(id, body) { api('POST', '/admin/api/food/' + id, body).then(function (res) { done(res, 'Saved.'); }); }
+  // "Edit" on a food item: name, price (Plus) and description, in the item's own row.
+  function openFoodEdit(f, row) {
+    var old = row.querySelector('.px-editbox'); if (old) { old.remove(); return; }
+    var wrap = h('div', 'px-editbox'); wrap.appendChild(h('strong', null, 'Edit ' + f.name));
+    var form = h('div', 'px-form');
+    var ni = h('input', 'search-box'); ni.type = 'text'; ni.maxLength = 40; ni.value = f.name; ni.setAttribute('aria-label', 'Food name');
+    var pi = h('input', 'px-price'); pi.type = 'text'; pi.inputMode = 'decimal'; pi.placeholder = snap.enabled ? 'price' : 'Price (optional)'; pi.value = toDollars(f.price_cents);
+    pi.setAttribute('aria-label', 'Food price in dollars'); pi.hidden = !snap.plus;
+    var di = h('textarea', 'search-box'); di.maxLength = 200; di.rows = 2; di.value = f.description || ''; di.placeholder = 'Description (optional)'; di.setAttribute('aria-label', 'Food description, optional');
+    var save = h('button', 'btn btn-small', 'Save changes'); save.type = 'button';
+    var cancel = h('button', 'btn btn-small btn-ghost', 'Cancel'); cancel.type = 'button';
+    cancel.addEventListener('click', function () { wrap.remove(); });
+    save.addEventListener('click', function () {
+      if (guardDirty()) return;
+      var body = { name: ni.value, description: di.value };
+      if (snap.plus) {                                  // a price is optional until prices are switched on
+        var c = toCents(pi.value);
+        if (isNaN(c)) { say('Type the price like 8.50.', true); return; }
+        body.price_cents = c;
+      }
+      api('POST', '/admin/api/food/' + f.id, { edit: body }).then(function (res) { done(res, 'Saved.'); });
+    });
+    var btns = h('div', 'px-tools'); btns.appendChild(save); btns.appendChild(cancel);
+    form.appendChild(ni); form.appendChild(pi); form.appendChild(di); form.appendChild(btns);
+    wrap.appendChild(form); row.appendChild(wrap);
+  }
+  function foodAct(id, body) { if (guardDirty()) return; api('POST', '/admin/api/food/' + id, body).then(function (res) { done(res, 'Saved.'); }); }
 
   function showTab() {
     $('pxCoffee').hidden = tab !== 'coffee'; $('pxFoodTab').hidden = tab !== 'food';

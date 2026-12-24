@@ -40,13 +40,15 @@ def test_the_description_is_optional(admin, monkeypatch):
     assert r.status_code == 201
 
 
-def test_a_zero_price_is_allowed_but_no_price_is_not(admin, monkeypatch):
+def test_a_plus_cafe_can_add_food_with_no_price_until_prices_are_on(admin, monkeypatch):
     boss, _ = admin
     go_plus(monkeypatch)
-    assert add(boss, name="Free cookie", price_cents=0).status_code == 201
-    assert add(boss, name="Mystery", price_cents=None).status_code == 400
-    assert boss.post("/admin/api/food", json={"name": "Mystery two"}).status_code == 400
-    assert [f["name"] for f in snap(boss)["food"]] == ["Free cookie"]
+    assert add(boss, name="Free cookie", price_cents=0).status_code == 201          # $0.00 is a price
+    r = add(boss, name="Muffin", price_cents=None)
+    assert r.status_code == 201
+    prices = {f["name"]: f["price_cents"] for f in r.get_json()["food"]}
+    assert prices == {"Free cookie": 0, "Muffin": None}
+    assert "Muffin (food)" in snap(boss)["missing"] and "Free cookie (food)" not in snap(boss)["missing"]
 
 
 def test_bad_food_is_refused_and_nothing_is_saved(admin, monkeypatch):
@@ -61,11 +63,13 @@ def test_bad_food_is_refused_and_nothing_is_saved(admin, monkeypatch):
     assert snap(boss)["food"] == []
 
 
-def test_a_starter_cafe_cannot_add_food(admin):
+def test_a_starter_cafe_can_add_food_but_not_a_price(admin):
     boss, _ = admin
-    r = add(boss)
+    r = add(boss, price_cents=None)
+    assert r.status_code == 201 and r.get_json()["food"][0]["price_cents"] is None
+    r = add(boss, name="Pie", price_cents=500)
     assert r.status_code == 403 and r.get_json()["upgrade"] is True
-    assert snap(boss)["food"] == []
+    assert [f["name"] for f in snap(boss)["food"]] == ["Ham & cheese toastie"]
 
 
 def test_the_same_food_name_twice_is_refused_even_in_other_case(admin, monkeypatch):
@@ -287,3 +291,117 @@ def test_food_lines_are_flagged_so_the_pages_draw_a_plate_not_a_cup(admin, custo
     sam.post("/api/favorites", json={"name": "Brekkie", "items": [drink(menu), food_line(menu)]})
     fav = sam.get("/api/favorites").get_json()["favorites"][0]["items"]
     assert [bool(l.get("food")) for l in fav] == [False, True]
+
+
+# ---- food for every cafe: the price is optional, and Plus sets prices when it turns them on ----
+def test_a_starter_cafe_customers_see_and_order_food_with_no_prices(admin, customer):
+    boss, _ = admin
+    sam, _ = customer
+    add(boss, price_cents=None)
+    menu = sam.get("/api/menu").get_json()
+    assert [f["name"] for f in menu["food"]] == ["Ham & cheese toastie"] and "price_cents" not in menu["food"][0]
+    r = sam.post("/api/orders", json={"items": [drink(menu), food_line(menu, 2)]})
+    assert r.status_code == 201 and "total" not in r.get_json()
+
+
+def test_food_without_a_price_holds_the_prices_switch_back_until_it_has_one(admin, monkeypatch):
+    from test_drinks import fill_all
+    boss, _ = admin
+    go_plus(monkeypatch)
+    fid = add(boss, price_cents=None).get_json()["food"][0]["id"]
+    assert fill_all(boss).status_code == 200
+    r = boss.post("/admin/api/prices/enabled", json={"enabled": True})
+    assert r.status_code == 400 and r.get_json()["missing"] == ["Ham & cheese toastie (food)"]
+    assert boss.post(f"/admin/api/food/{fid}", json={"edit": {"name": "Ham & cheese toastie", "price_cents": 850}}).status_code == 200
+    assert boss.post("/admin/api/prices/enabled", json={"enabled": True}).status_code == 200
+
+
+def test_while_prices_show_new_food_needs_a_price_and_a_price_cannot_be_cleared(admin, monkeypatch):
+    from test_drinks import fill_all
+    boss, _ = admin
+    go_plus(monkeypatch)
+    fid = add(boss).get_json()["food"][0]["id"]
+    fill_all(boss)
+    assert boss.post("/admin/api/prices/enabled", json={"enabled": True}).status_code == 200
+    assert add(boss, name="Scone", price_cents=None).status_code == 400
+    assert boss.post(f"/admin/api/food/{fid}", json={"edit": {"name": "Toastie", "price_cents": None}}).status_code == 400
+    assert add(boss, name="Scone", price_cents=400).status_code == 201
+    boss.post("/admin/api/prices/enabled", json={"enabled": False})
+
+
+# ---- editing food ----
+def edit_food(boss, fid, **fields):
+    body = {"name": "Ham & cheese toastie", "description": "On sourdough", "price_cents": 850}
+    body.update(fields)
+    return boss.post(f"/admin/api/food/{fid}", json={"edit": body})
+
+
+def test_edit_food_changes_name_description_and_price(admin, monkeypatch):
+    boss, _ = admin
+    go_plus(monkeypatch)
+    fid = add(boss).get_json()["food"][0]["id"]
+    r = edit_food(boss, fid, name="Cheese toastie", description="", price_cents=900)
+    assert r.status_code == 200
+    item = r.get_json()["food"][0]
+    assert (item["name"], item["description"], item["price_cents"]) == ("Cheese toastie", "", 900)
+
+
+def test_edit_food_keeps_the_same_name_and_refuses_another_items_name(admin, monkeypatch):
+    boss, _ = admin
+    go_plus(monkeypatch)
+    a = add(boss).get_json()["food"][0]["id"]
+    add(boss, name="Muffin", price_cents=450)
+    assert edit_food(boss, a, description="New").status_code == 200                  # its own name is fine
+    assert edit_food(boss, a, name="muffin").status_code == 400                      # another item's name is not
+    assert [f["name"] for f in snap(boss)["food"]] == ["Ham & cheese toastie", "Muffin"]
+
+
+def test_a_bad_edit_changes_nothing(admin, monkeypatch):
+    boss, _ = admin
+    go_plus(monkeypatch)
+    fid = add(boss).get_json()["food"][0]["id"]
+    for bad in ({"name": "  "}, {"name": "x" * 41}, {"price_cents": -5}, {"price_cents": "9"}, {"description": "d" * 201}):
+        assert edit_food(boss, fid, **bad).status_code == 400, bad
+    item = snap(boss)["food"][0]
+    assert (item["name"], item["description"], item["price_cents"]) == ("Ham & cheese toastie", "On sourdough", 850)
+    assert boss.post("/admin/api/food/9999", json={"edit": {"name": "x"}}).status_code == 400
+
+
+def test_a_starter_cafe_can_edit_food_but_not_set_a_price(admin):
+    boss, _ = admin
+    fid = add(boss, price_cents=None).get_json()["food"][0]["id"]
+    r = boss.post(f"/admin/api/food/{fid}", json={"edit": {"name": "Toastie", "description": "Hot"}})
+    assert r.status_code == 200 and r.get_json()["food"][0]["name"] == "Toastie"
+    r = boss.post(f"/admin/api/food/{fid}", json={"edit": {"name": "Toastie", "price_cents": 900}})
+    assert r.status_code == 403 and r.get_json()["upgrade"] is True
+
+
+def test_an_edit_shows_on_the_customer_menu(admin, customer, monkeypatch):
+    boss, _ = admin
+    sam, _ = customer
+    go_plus(monkeypatch)
+    fid = add(boss).get_json()["food"][0]["id"]
+    edit_food(boss, fid, name="Cheese toastie", description="Melted")
+    f = sam.get("/api/menu").get_json()["food"][0]
+    assert (f["name"], f["description"]) == ("Cheese toastie", "Melted")
+
+
+# ---- the table migration: an older database had price NOT NULL ----
+def test_the_old_food_table_is_rebuilt_with_an_optional_price_and_keeps_its_rows():
+    import sqlite3
+    import menu
+    db = sqlite3.connect(":memory:")
+    db.executescript("""
+        CREATE TABLE food_items (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL, description TEXT NOT NULL DEFAULT '',
+                                 price_cents INTEGER NOT NULL, sort_order INTEGER NOT NULL DEFAULT 0, active INTEGER NOT NULL DEFAULT 1);
+        CREATE TABLE order_items (id INTEGER PRIMARY KEY, food_id INTEGER REFERENCES food_items(id), product_name TEXT);
+        INSERT INTO food_items (name, description, price_cents, sort_order, active) VALUES ('Toastie', 'Hot', 850, 1, 1), ('Old', '', 0, 2, 0);
+        INSERT INTO order_items (food_id, product_name) VALUES (1, 'Toastie');
+    """)
+    menu.food_price_optional(db)
+    assert [tuple(r) for r in db.execute("SELECT id, name, description, price_cents, sort_order, active FROM food_items ORDER BY id")] \
+        == [(1, "Toastie", "Hot", 850, 1, 1), (2, "Old", "", 0, 2, 0)]
+    db.execute("INSERT INTO food_items (name) VALUES ('No price')")                  # a price is now optional
+    assert db.execute("SELECT food_id FROM order_items").fetchone()[0] == 1          # the order line still points at it
+    menu.food_price_optional(db)                                                     # running it again changes nothing
+    assert db.execute("SELECT COUNT(*) FROM food_items").fetchone()[0] == 3

@@ -43,7 +43,7 @@ CREATE TABLE IF NOT EXISTS food_items (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     name TEXT NOT NULL,
     description TEXT NOT NULL DEFAULT '',
-    price_cents INTEGER NOT NULL,         -- a food item always has a price (0 = free)
+    price_cents INTEGER,                  -- NULL = not set (every cafe can add food; only Plus sets prices); 0 = free
     sort_order INTEGER NOT NULL DEFAULT 0,
     active INTEGER NOT NULL DEFAULT 1
 );
@@ -187,6 +187,28 @@ def migrate_menu(db):
         for i, name in enumerate(SUGARS, 1):
             db.execute("INSERT INTO sugar_options (name, is_default, sort_order) VALUES (?,?,?)",
                        (name, int(i == 1), i))
+
+
+def food_price_optional(db):
+    """Food prices are optional (a Starter cafe has none). The first version of the table said NOT NULL, so rebuild it
+    without that. SQLite can't drop a NOT NULL in place; foreign keys are off here, so order lines keep pointing at it."""
+    col = next((r for r in db.execute("PRAGMA table_info(food_items)") if r[1] == "price_cents"), None)
+    if col is None or not col[3]:                       # already optional
+        return
+    db.executescript("""
+        CREATE TABLE food_items_new (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            name TEXT NOT NULL,
+            description TEXT NOT NULL DEFAULT '',
+            price_cents INTEGER,
+            sort_order INTEGER NOT NULL DEFAULT 0,
+            active INTEGER NOT NULL DEFAULT 1
+        );
+        INSERT INTO food_items_new (id, name, description, price_cents, sort_order, active)
+            SELECT id, name, description, price_cents, sort_order, active FROM food_items;
+        DROP TABLE food_items;
+        ALTER TABLE food_items_new RENAME TO food_items;
+    """)
 
 
 def seed_menu(db):
