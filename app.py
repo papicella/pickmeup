@@ -105,6 +105,9 @@ THEMES = {
     "midnight":    {"browser_color": "#1d2a44", "label": "Midnight",     "swatches": ["#1d2a44", "#3f5b8c", "#e6eaf2"]},
     "teal":        {"browser_color": "#12403f", "label": "Teal",         "swatches": ["#12403f", "#1f7a78", "#e4efee"]},
     "gunmetal":    {"browser_color": "#2a3036", "label": "Gunmetal",     "swatches": ["#2a3036", "#55636f", "#e7eaec"]},
+    "plum":        {"browser_color": "#2e1f3d", "label": "Plum",         "swatches": ["#2e1f3d", "#6b4a8a", "#ece7f0"]},
+    "ocean":       {"browser_color": "#123c63", "label": "Ocean",        "swatches": ["#123c63", "#1f6aa5", "#e3eef7"]},
+    "darkroast":   {"browser_color": "#1e1410", "label": "Dark roast",   "swatches": ["#1e1410", "#a3622f", "#e6dcd2"]},
 }
 
 

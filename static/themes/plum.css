@@ -1,0 +1,37 @@
+/* Theme "plum": deep aubergine purple with soft lavender-grey, a rich modern look.
+   A theme is only this list of colours. To add one, copy this file to static/themes/<name>.css, change the values,
+   register the name in THEMES in app.py, and set "theme": "<name>" in shops/<shop>.json. Everything else follows. */
+:root{
+  --cream:#ece7f0;      /* page background */
+  --latte:#d3c9dc;      /* borders, soft panels, light text on dark */
+  --mocha:#a89bb8;
+  --card:#f8f6fa;       /* cards and the side menu */
+  --coffee:#6b4a8a;     /* buttons, active items */
+  --espresso:#2e1f3d;   /* top bar, dark panels, body text */
+  --white:#fff;
+  --text:#2e1f3d;
+  --err:#b3392b; --ok:#3d7a4a;
+  --accent:#f2b84b;     /* gold: the main call-to-action buttons, highlights, notices */
+  --muted:#5a4a6b;      /* secondary text */
+  --muted-2:#6f6081;    /* tertiary text */
+  --text-soft:#44345a;
+  --hero-1:#6b4a8a;     /* the welcome box on Home: gradient start ... */
+  --hero-2:#3d2a56;     /* ... and end */
+
+  /* Status and warning colours (green = done/ok, red = problem/remove, yellow/orange = notice), then a few brown tints.
+     A new theme should set the whole family so a notice or an error still looks right on its palette. */
+  /* greens: ready / saved / on */
+  --ok-1:#3d9a54; --ok-2:#2b6f3e; --ok-3:#2f6b3a; --ok-4:#dff1e2; --ok-5:#b9d8bd;
+  /* reds: errors, removing, off */
+  --bad-2:#a3281b; --bad-3:#d9534f; --bad-4:#c9605b; --bad-5:#b3261e; --bad-6:#c0603a; --bad-7:#a8322e; --bad-8:#8a3a33;
+  /* yellows and oranges: notices, warnings */
+  --warn-1:#e0a02a; --warn-2:#fff3cd; --warn-3:#e0a800; --warn-4:#4a3a00; --warn-5:#fff1cf; --warn-6:#5a4410; --warn-7:#3b2a1d; --warn-8:#fff1d6; --warn-9:#e6d9c6; --warn-14:#fff6d6; --warn-15:#8a5a00; --warn-16:#e0b25a; --warn-17:#fff8e6; --warn-18:#ecd49a; --warn-19:#fff7e0;
+  /* analytics chart bars: brown, gold and dark (each from top to bottom of the bar) */
+  --chart-b1:#a98cc7; --chart-b2:#6b4a8a; --chart-n1:#f4c75f; --chart-n2:#dc9a2c; --chart-h1:#4a3466; --chart-h2:#2e1f3d;
+
+  /* Neutral tints that used to be hard-coded browns: chart lines and labels, bar tracks, icon circles, the poster, small text. */
+  --line-1:#b9abc4; --line-2:#c6bad0; --dim-1:#a598b0; --dim-2:#887b93;
+  --dim-3:#7e7585; --dim-4:#7d7584; --track:#ddd5e4; --ink-2:#3d3444;
+  --switch-off:#c7bbd1; --ico-bg:#e7deee; --ico-line:#d3c6dd; --on-dark-soft:#d2c7db;
+  --poster-bg:#f4f1f7; --poster-ink:#211a26; --plan-ink:#4f3267;
+}
