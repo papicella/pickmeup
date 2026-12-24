@@ -142,7 +142,18 @@ Open **Settings** from the menu. A row of tabs across the top takes you to **Gen
 |---|---|
 | **Pause ordering** | Stops customers placing orders (for example when you run out of milk or are about to close). They see a banner. Turn it off to reopen. |
 | **Message for customers** | A short message shown on every customer's Home page (for example "No oat milk today"). Clear it to remove it. |
+| **Look of your ordering app** | Choose the colours your customers see. Tap one of the looks and it changes straight away. See below. |
 | **Text size** | Larger text for this device. |
+
+### Change the look of your ordering app
+
+The **Look of your ordering app** card shows a small preview of each look: Light coffee, Sage, Midnight, Teal and Gunmetal.
+
+1. Open **Settings**, then the **General** tab.
+2. Find **Look of your ordering app** and tap the look you like. The page changes colour straight away and the one you picked shows **In use**.
+3. That's it. It is saved for the whole shop. Customers see the new look the next time they open or refresh the app.
+
+You can change it as often as you like. Your logo, menu and orders are not affected. Only the colours change.
 
 ---
 
@@ -288,6 +299,7 @@ If your badge on Home says **Starter plan**, the price boxes and the switch are 
 | The Food pill is greyed out on Place Order. | You have no food yet. Add an item on **Menu & Prices**, **Food** tab, and it lights up. |
 | I want to change a food item. | **Menu & Prices**, **Food** tab, then **Edit** next to it. |
 | Customers can see no prices. | Check the switch on **Menu & Prices** is on. Clearing a price while prices are on switches them off. |
+| I want to change the colours of the app. | **Settings**, then **Look of your ordering app**, and tap a look. It changes straight away. |
 | I made an order by mistake. | Mark it as done, or tell the customer. |
 | Shop hours. | Open every day, 4:30 am to 4:30 pm. |
 
