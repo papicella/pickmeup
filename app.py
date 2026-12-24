@@ -20,6 +20,7 @@ from flask import (Flask, abort, flash, g, redirect, render_template,
 from py_vapid import Vapid
 from pywebpush import WebPushException, webpush
 import menu
+import loyalty
 import prices
 import segno
 from werkzeug.middleware.proxy_fix import ProxyFix
@@ -302,6 +303,8 @@ def init_db():
             db.execute("ALTER TABLE orders ADD COLUMN comments TEXT NOT NULL DEFAULT ''")
         if "completed_by" not in cols:
             db.execute("ALTER TABLE orders ADD COLUMN completed_by INTEGER REFERENCES users(id)")
+        if "free_drink" not in cols:   # 1 = the customer used a loyalty-card free drink on this order
+            db.execute("ALTER TABLE orders ADD COLUMN free_drink INTEGER NOT NULL DEFAULT 0")
         if "customer_seen" not in cols:   # has the customer been told their order is ready?
             db.execute("ALTER TABLE orders ADD COLUMN customer_seen INTEGER NOT NULL DEFAULT 0")
             db.execute("UPDATE orders SET customer_seen = 1 WHERE status = 'done'")   # old orders: nothing to announce
@@ -816,7 +819,8 @@ def home():
                                    for l in lines)
     msg = db.execute("SELECT value FROM settings WHERE key='shop_message'").fetchone()
     return render_template("home.html", active="home", usual=usual, usual_text=usual_text, usual_total=usual_total,
-                           hours_line=hours_note(), shop_message=(msg["value"] if msg else ""))
+                           hours_line=hours_note(), shop_message=(msg["value"] if msg else ""),
+                           loyalty=loyalty.status(db, SHOP_SETTINGS, g.user["id"]))
 
 
 @app.route("/api/menu")
@@ -941,11 +945,19 @@ def show_mobile(m):
     return m if m and m.strip() else "admin"
 
 
-def save_order(db, user_id, lines, comments=""):
+def wants_free_drink(db, data, lines):
+    """(free_drink, error) for an order request: did the customer ask to use a loyalty-card free drink, and may they?"""
+    if not isinstance(data, dict) or data.get("free_drink") is not True:
+        return False, None
+    err = loyalty.redeem_error(db, SHOP_SETTINGS, g.user["id"], lines)
+    return (err is None), err
+
+
+def save_order(db, user_id, lines, comments="", free_drink=False):
     """Insert an order and its lines; returns (order_id, summary)."""
     summary = "; ".join(describe_line(l) for l in lines)
-    order_id = db.execute("INSERT INTO orders (user_id, items, comments) VALUES (?, ?, ?)",
-                          (user_id, summary, comments)).lastrowid
+    order_id = db.execute("INSERT INTO orders (user_id, items, comments, free_drink) VALUES (?, ?, ?, ?)",
+                          (user_id, summary, comments, 1 if free_drink else 0)).lastrowid
     log_activity("order placed", g.user["username"] if g.get("user") else f"id{user_id}", f"order=#{order_id}")
     show_prices = prices.prices_visible(db, SHOP_SETTINGS)
     for l in lines:
@@ -970,6 +982,8 @@ def save_order(db, user_id, lines, comments=""):
     db.commit()
     who = db.execute("SELECT name FROM users WHERE id=?", (user_id,)).fetchone()
     note = f"{who['name'] if who else 'A customer'}: {summary}"
+    if free_drink:
+        note = "FREE DRINK - " + note
     if comments:
         note += f" (Note: {comments})"
     notify_admins_async(f"New order #{order_id}", note[:180], tag=f"order-{order_id}")
@@ -990,8 +1004,11 @@ def api_place_order():
     comments = " ".join(str(data.get("comments") or "").split())   # trim, collapse whitespace/newlines
     if len(comments) > COMMENT_MAX:
         return {"error": f"Comments are too long (maximum {COMMENT_MAX} characters)."}, 400
-    order_id, summary = save_order(db, g.user["id"], lines, comments)
-    return {"order_id": order_id, "summary": summary, "comments": comments, **placed_total(db, order_id)}, 201
+    free, err = wants_free_drink(db, data, lines)
+    if err:
+        return {"error": err}, 400
+    order_id, summary = save_order(db, g.user["id"], lines, comments, free)
+    return {"order_id": order_id, "summary": summary, "comments": comments, "free_drink": free, **placed_total(db, order_id)}, 201
 
 
 @app.route("/api/orders/<int:order_id>/reorder", methods=["POST"])
@@ -1146,8 +1163,11 @@ def api_favorites_order(fid):
     lines, err = build_order_lines(db, json.loads(f["items_json"]))
     if err:
         return {"error": "Some drinks in this favourite are no longer available. Please delete it and make a new one."}, 400
-    order_id, summary = save_order(db, g.user["id"], lines)
-    return {"order_id": order_id, "summary": summary, "name": f["name"], **placed_total(db, order_id)}, 201
+    free, err = wants_free_drink(db, request.get_json(silent=True), lines)
+    if err:
+        return {"error": err}, 400
+    order_id, summary = save_order(db, g.user["id"], lines, "", free)
+    return {"order_id": order_id, "summary": summary, "name": f["name"], "free_drink": free, **placed_total(db, order_id)}, 201
 
 
 @app.route("/place-order")
@@ -1220,7 +1240,36 @@ def asset_links():
 def settings():
     """Settings for everyone (text size, saved on the device). Admins also get the pause-ordering switch. Alerts, QR Poster, Suggestions and Password are tabs inside Settings."""
     themes = [{"name": n, "label": t["label"], "swatches": t["swatches"]} for n, t in THEMES.items()]
-    return render_template("settings.html", active="settings", themes=themes, current_theme=current_theme())
+    return render_template("settings.html", active="settings", themes=themes, current_theme=current_theme(),
+                           loyalty_plus=loyalty.plan_is_plus(SHOP_SETTINGS))
+
+
+@app.route("/api/loyalty")
+@login_required
+def api_loyalty():
+    """This customer's loyalty card, or {"enabled": false} when the shop has it off."""
+    st = loyalty.status(get_db(), SHOP_SETTINGS, g.user["id"])
+    return {"enabled": True, **st} if st else {"enabled": False}
+
+
+def loyalty_settings(db):
+    return {"plus": loyalty.plan_is_plus(SHOP_SETTINGS), "enabled": loyalty.enabled(db, SHOP_SETTINGS),
+            "target": loyalty.target(db), "choices": list(loyalty.TARGET_CHOICES)}
+
+
+@app.route("/admin/api/loyalty", methods=["GET", "POST"])
+@admin_required
+def api_loyalty_settings():
+    db = get_db()
+    if request.method == "POST":
+        data = request.get_json(silent=True) or {}
+        on = data.get("enabled") is True
+        ok, err = loyalty.set_options(db, SHOP_SETTINGS, on, data.get("target"))
+        if not ok:
+            return {"error": err, "upgrade": not loyalty.plan_is_plus(SHOP_SETTINGS)}, (
+                403 if not loyalty.plan_is_plus(SHOP_SETTINGS) else 400)
+        log_activity("loyalty " + ("on" if on else "off"), g.user["username"])
+    return loyalty_settings(db)
 
 
 @app.route("/admin/api/theme", methods=["POST"])
@@ -1273,6 +1322,7 @@ def order_item_rows(db, order):
     Each line also carries its price when (and only when) the shop is showing prices."""
     show_prices = prices.prices_visible(db, SHOP_SETTINGS)
     lines = []
+    free_left = bool(order["free_drink"])          # loyalty card: the first drink line has one cup free
     for it in db.execute("SELECT * FROM order_items WHERE order_id=? ORDER BY id", (order["id"],)):
         opts = [it["size_name"]] if it["size_name"] else []
         if it["milk_type_name"]:
@@ -1288,8 +1338,14 @@ def order_item_rows(db, order):
         line = {"qty": it["quantity"], "name": it["product_name"], "options": opts}
         if it["food_id"]:
             line["food"] = True          # the page draws a plate icon instead of a cup
+        free_line = free_left and not it["food_id"]
+        if free_line:
+            free_left = False
+            line["free"] = True                  # the pages show a "Free drink" tag on this line
         if show_prices:
             cents = prices.saved_line_price(db, it)
+            if free_line and cents is not None:
+                cents -= cents // it["quantity"]     # one cup of this line costs nothing
             line["price"] = None if cents is None else prices.cents_text(cents)
             line["cents"] = cents
         lines.append(line)
@@ -1301,7 +1357,7 @@ def order_item_rows(db, order):
 def items_and_total(db, order):
     """{"items": [...lines...], "total": "$9.50"} - the total only appears when prices are showing."""
     lines = order_item_rows(db, order)
-    return {"items": lines, **order_total_fields(db, lines)}
+    return {"items": lines, "free_drink": bool(order["free_drink"]), **order_total_fields(db, lines)}
 
 
 def line_cents_for(db, l):

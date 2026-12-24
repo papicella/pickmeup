@@ -1,4 +1,24 @@
 (function () {
+  /* Loyalty card: "Use it on my usual" places the usual with the free drink ticked. */
+  var fb = document.getElementById('freeUsual');
+  if (!fb) return;
+  var label = fb.textContent;
+  fb.addEventListener('click', function () {
+    if (Prego.blocked) { Prego.say(Prego.message); return; }
+    fb.disabled = true; fb.textContent = 'Sending\u2026';
+    fetch('/api/favorites/' + fb.getAttribute('data-id') + '/order', { method: 'POST', credentials: 'same-origin',
+      headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ free_drink: true }) })
+      .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, d: d }; }); })
+      .then(function (res) {
+        fb.disabled = false; fb.textContent = label;
+        if (Prego.handle(res)) return;
+        if (!res.ok) { window.alert(res.d.error || 'Could not place order'); return; }
+        window.location.reload();      // the card now shows the new count; the order is in View Orders
+      })
+      .catch(function () { fb.disabled = false; fb.textContent = label; window.alert('Network error \u2013 please try again'); });
+  });
+})();
+(function () {
   /* One-tap "Order my usual" button on the welcome page (only shown when the customer has set a usual favourite). */
   var ub = document.getElementById('orderUsual');
   if (ub) {

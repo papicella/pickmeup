@@ -30,6 +30,22 @@
   {% if small %}<p class="welcome-small">{{ small }}</p>{% endif %}
 </section>
 
+{% if loyalty %}
+<section class="loyalty{{ ' is-ready' if loyalty.available }}" id="loyaltyCard" aria-label="Loyalty card">
+  {% if loyalty.available %}
+  <h2>&#127873; Your next drink is free!</h2>
+  <p class="muted">{{ 'You have ' ~ loyalty.available ~ ' free drinks to use.' if loyalty.available > 1 else 'Thanks for coming back. Use it on your next order.' }}</p>
+  <div class="loy-btns">
+    {% if usual %}<button class="btn needs-ordering" id="freeUsual" type="button" data-id="{{ usual['id'] }}">Use it on my usual: {{ usual['name'] }}</button>{% endif %}
+    <a class="btn{{ ' btn-ghost' if usual }}" href="{{ url_for('place_order') }}">Choose a drink</a>
+  </div>
+  {% else %}
+  <h2>Loyalty card</h2>
+  <div class="loy-dots" role="img" aria-label="{{ loyalty.stamps }} of {{ loyalty.target }} drinks">{% for i in range(loyalty.target) %}<span class="loy-dot{{ ' on' if i < loyalty.stamps }}"></span>{% endfor %}</div>
+  <p class="muted">{{ loyalty.stamps }} of {{ loyalty.target }}. {{ loyalty.to_go }} more {{ 'drink' if loyalty.to_go == 1 else 'drinks' }} and your next one is free.</p>
+  {% endif %}
+</section>
+{% endif %}
 {% if shop_message %}<div class="shop-msg" role="note"><strong>From {{ shop.name }}:</strong> {{ shop_message }}</div>{% endif %}
 <div id="homeStatus" class="home-status" aria-live="polite"></div>
 <div id="lastOrder" class="last-order" {% if usual %}data-has-usual="1"{% endif %}></div>

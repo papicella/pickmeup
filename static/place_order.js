@@ -51,6 +51,18 @@
   function noteBox() {
     return h('div', { class: 'note-box' }, [h('label', { for: 'orderNote', class: 'lbl', text: 'Additional comments (optional)' }), note, noteCount]);
   }
+  var loyalty = null, useFree = false;     // loyalty card status (null = off) and whether the box is ticked
+  function loadLoyalty() {
+    return fetch('/api/loyalty', { credentials: 'same-origin', cache: 'no-store' }).then(function (r) { return r.json(); })
+      .then(function (d) { loyalty = d.enabled && d.available ? d : null; if (!loyalty) useFree = false; }).catch(function () { loyalty = null; });
+  }
+  function freeBox() {
+    var cb = h('input', { type: 'checkbox', id: 'useFree' }); cb.checked = useFree;
+    cb.addEventListener('change', function () { useFree = cb.checked; });
+    return h('label', { class: 'free-box', for: 'useFree' }, [cb, h('span', null, [
+      h('strong', { text: '\ud83c\udf81 Use my free drink' }),
+      h('span', { class: 'muted', text: ' The first drink in this order is on us.' })])]);
+  }
   function renderSheet() {
     sBody.textContent = '';
     cart.forEach(function (l, i) {
@@ -64,6 +76,7 @@
     });
     var tc = cartCents();
     if (tc != null) sBody.appendChild(h('div', { class: 'order-total', text: 'Total ' + fmt(tc) + ' \u00b7 pay at pick up' }));
+    if (loyalty && cart.some(function (l) { return !l.food; })) sBody.appendChild(freeBox());
     sBody.appendChild(noteBox()); syncNote();
     sBody.appendChild(h('button', { type: 'button', class: 'btn btn-ghost fav-save', text: '\u2605 Save this order as a favourite', onclick: saveAsFavorite }));
   }
@@ -93,6 +106,7 @@
   function openSheet() {
     toast.hidden = true; sTitle.textContent = 'Your order'; sSubmit.hidden = false; sSubmit.disabled = false;
     sClose.textContent = 'Keep ordering'; renderSheet(); sheet.hidden = false; syncPause();
+    loadLoyalty().then(function () { if (!sheet.hidden && !sSubmit.hidden) renderSheet(); });
   }
   function closeSheet() { sheet.hidden = true; }
   document.getElementById('cartOpen').addEventListener('click', openSheet);
@@ -104,7 +118,7 @@
     sending = true; sSubmit.disabled = true; sSubmit.textContent = 'Sending…';
     fetch('/api/orders', {
       method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ comments: note.value, items: cart.map(B.payload) })
+      body: JSON.stringify({ comments: note.value, items: cart.map(B.payload), free_drink: !!(loyalty && useFree) })
     }).then(function (r) { return r.json().then(function (d) { return { ok: r.ok, d: d }; }); })
       .then(function (res) {
         sSubmit.textContent = 'Submit order'; sending = false;
@@ -118,6 +132,8 @@
         sBody.appendChild(h('p', { class: 'muted', text: res.d.summary }));
         if (res.d.total) sBody.appendChild(h('p', { class: 'order-total', text: 'Total ' + res.d.total + ' \u00b7 pay at pick up' }));
         if (res.d.comments) sBody.appendChild(h('p', { class: 'muted', text: 'Your note: ' + res.d.comments }));
+        if (res.d.free_drink) sBody.appendChild(h('p', { class: 'free-tag', text: '\ud83c\udf81 Your free drink is included. Nothing to pay for it.' }));
+        useFree = false; loyalty = null;
         sSubmit.hidden = true; sClose.textContent = 'Done';
       })
       .catch(function () { sending = false; sSubmit.disabled = false; sSubmit.textContent = 'Submit order'; flash('Network error – please try again'); });

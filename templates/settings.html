@@ -38,6 +38,16 @@
   <p class="muted" id="themeStatus" role="status"></p>
 </div>
 <script src="{{ url_for('static', filename='theme_picker.js') }}"></script>
+<div class="card loyalty-card" id="loyaltyAdmin" data-plus="{{ '1' if loyalty_plus else '0' }}">
+  <h2>Loyalty card</h2>
+  <p class="muted">Reward regulars: after a set number of drinks, their next drink is free. Each completed order with a drink earns one stamp. Customers see their card on the Home page, and a free drink shows clearly on the order so staff know not to charge for it.{% if not loyalty_plus %} <strong>Available on Plus. Contact us to upgrade.</strong>{% endif %}</p>
+  <label class="done-switch alert-toggle"><span class="done-label" id="loyLabel">Loyalty card is off</span><input type="checkbox" class="sw-input" id="loyToggle"{% if not loyalty_plus %} disabled{% endif %}><span class="sw-track"></span></label>
+  <div class="loy-target"><label for="loyTarget">Free drink after</label>
+    <select id="loyTarget"{% if not loyalty_plus %} disabled{% endif %}>{% for n in (5, 8, 10, 15) %}<option value="{{ n }}"{{ ' selected' if n == 10 }}>{{ n }}</option>{% endfor %}</select>
+    <span>drinks</span></div>
+  <p class="muted" id="loyStatus" role="status"></p>
+</div>
+<script src="{{ url_for('static', filename='loyalty_admin.js') }}"></script>
 {% endif %}
 <div class="card text-size-card">
   <h2>Text size</h2>

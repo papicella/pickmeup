@@ -72,6 +72,7 @@
       li.appendChild(txt); ul.appendChild(li);
     });
     c.appendChild(ul);
+    if (o.free_drink) c.appendChild(h('div', 'free-badge', '\ud83c\udf81 FREE DRINK: ' + o.items.filter(function (i) { return i.free; }).map(function (i) { return i.name; }).join(', ') + ' (1 cup, no charge)'));
     if (o.comments) { var nt = h('div', 'ct-note'); nt.appendChild(h('strong', null, '⚠ ')); nt.appendChild(document.createTextNode(o.comments)); c.appendChild(nt); }
     var b = h('button', 'ct-ready', '✓ Ready'); b.type = 'button';
     b.addEventListener('click', function () {

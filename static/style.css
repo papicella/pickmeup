@@ -883,3 +883,23 @@ body.counter-mode .content{max-width:none;padding:0}
 /* Counter screen: use the whole screen (no page padding) and float the "tap for sound" bar over the bottom edge */
 body.counter-mode .layout.shell{padding:0;min-height:0;width:100%}
 body.counter-mode .sound-bar{position:fixed;left:0;right:0;bottom:0;top:auto;z-index:80}
+
+/* ---- loyalty card (Plus) ---- */
+.loyalty{margin-top:12px;padding:14px 16px;border-radius:14px;background:var(--card);border:1px solid var(--latte)}
+.loyalty h2{margin:0 0 8px;font-size:1.05rem}
+.loyalty p{margin:8px 0 0}
+.loy-dots{display:flex;flex-wrap:wrap;gap:6px}
+.loy-dot{width:22px;height:22px;border-radius:50%;border:2px solid var(--mocha);background:transparent;box-sizing:border-box}
+.loy-dot.on{background:var(--espresso);border-color:var(--espresso)}
+.loyalty.is-ready{background:var(--ok-4);border-color:var(--ok-1);border-left:8px solid var(--ok-1)}
+.loy-btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.free-box{display:flex;gap:10px;align-items:flex-start;margin:12px 0 4px;padding:10px 12px;border-radius:12px;background:var(--ok-4);border:1px solid var(--ok-1);cursor:pointer}
+.free-box input{width:22px;height:22px;margin-top:2px;flex:none}
+.free-box .muted{display:block}
+.free-tag{font-weight:700;color:var(--ok-3)}
+.free-badge{margin:10px 0 4px;padding:9px 12px;border-radius:10px;background:var(--ok-4);border:2px solid var(--ok-1);color:var(--ok-3);font-weight:800}
+body.counter-mode .free-badge{font-size:1.15rem;padding:12px 14px}
+.loyalty .btn{text-decoration:none}
+.loy-target{display:flex;align-items:center;gap:10px;margin-top:14px}
+.loy-target label{margin:0;font-weight:600}
+.loy-target select{flex:none;width:auto;min-width:0;max-width:5.5rem;font:inherit;padding:8px 10px;border-radius:8px;border:1px solid var(--latte);background:var(--card);color:var(--text)}

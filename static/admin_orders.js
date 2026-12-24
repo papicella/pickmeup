@@ -123,6 +123,7 @@
       ul.appendChild(li);
     });
     card.appendChild(ul);
+    if (o.free_drink) card.appendChild(h('div', 'free-badge', '\ud83c\udf81 FREE DRINK: ' + o.items.filter(function (i) { return i.free; }).map(function (i) { return i.name; }).join(', ') + ' (1 cup, no charge)'));
     if (o.total) card.appendChild(h('div', 'order-total', 'Total ' + o.total + ' \u00b7 pay at pick up'));
     if (o.comments) { var nt = h('div', 'order-note'); nt.appendChild(h('strong', null, '\u26A0 Note: ')); nt.appendChild(document.createTextNode(o.comments)); card.appendChild(nt); }
 

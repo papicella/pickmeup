@@ -31,6 +31,7 @@
       ul.appendChild(li);
     });
     c.appendChild(ul);
+    if (o.free_drink) c.appendChild(h('div', 'free-badge', '\ud83c\udf81 Free drink used'));
     if (o.total) c.appendChild(h('div', 'order-total', 'Total ' + o.total + ' \u00b7 pay at pick up'));
     if (o.comments) { var nt = h('div', 'order-note'); nt.appendChild(h('strong', null, 'Your note: ')); nt.appendChild(document.createTextNode(o.comments)); c.appendChild(nt); }
     c.appendChild(h('div', 'order-state', o.done

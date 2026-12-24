@@ -160,6 +160,22 @@ The **Look of your ordering app** card shows a small preview of each look: Light
 
 You can change it as often as you like. Your logo, menu and orders are not affected. Only the colours change.
 
+### Reward regulars with a loyalty card (Plus plan only)
+
+After a set number of drinks, a customer's next drink is free. It is off until you switch it on, and it works whether or not you show prices.
+
+1. Open **Settings**, then the **General** tab, and find **Loyalty card**.
+2. Choose how many drinks earn a free one (10 is usual), then turn the switch **on**.
+3. Customers now see their card on their Home page, for example "4 of 10. 6 more drinks and your next one is free."
+
+How it works:
+
+- A drink counts when you tap **Ready** on the order. Orders still waiting, and food-only orders, don't count. Only orders you complete after switching it on earn stamps.
+- When a customer has earned a free drink, their Home page says so, and a tick box "Use my free drink" appears when they send an order.
+- A free-drink order shows a green **FREE DRINK** tag on the Counter screen and the Orders page. It names the drink: one cup of the first drink in the order. Don't charge for that one cup. Everything else in the order is paid for as normal.
+- A free-drink order does not earn a stamp.
+- Turn the switch off at any time. Stamps are kept, so nothing is lost if you turn it back on.
+
 ---
 
 ## 6. Alerts on a staff phone
@@ -306,6 +322,7 @@ If your badge on Home says **Starter plan**, the price boxes and the switch are 
 | I want to change a food item. | **Menu & Prices**, **Food** tab, then **Edit** next to it. |
 | Customers can see no prices. | Check the switch on **Menu & Prices** is on. Clearing a price while prices are on switches them off. |
 | I want to change the colours of the app. | **Settings**, then **Look of your ordering app**, and tap a look. It changes straight away. |
+| A customer says they should have a free drink. | They show it on their Home page: **Your next drink is free**. If it isn't there, they haven't earned it yet. Stamps come from orders you tapped **Ready** on. |
 | I made an order by mistake. | Mark it as done, or tell the customer. |
 | Shop hours. | Open every day, 4:30 am to 4:30 pm. |
 
