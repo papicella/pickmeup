@@ -174,9 +174,9 @@ Track each stage in the same sheet as the prospect list. If visits are not turni
 
 | When | Action |
 |---|---|
-| 5 Jan 2027 | Apply for the sole trader ABN (no GST, no trading name) as soon as the service reopens. |
 | Week of 28 Dec | End-of-month cost check: real hosting cost per shop; fill in section 11. Decide trial rule, billing method and support promise. |
 | Early Jan | Terms of service and privacy policy drafted. Set up the prospect sheet. Print flyers. Make the "from the shop" video captions if you want muted autoplay. |
+| 5 Jan 2027 | Apply for the sole trader ABN (no GST, no trading name) as soon as the service reopens. |
 | Jan | Shop visits: ask which POS each uses and how they order today. Target 10 visits. Collect answers to the market questions in section 3. |
 | Jan to Feb | First free trials; set up each shop (logo, menu, hours), check after week one. Ask Prego for the testimonial. |
 | Late Feb | Review the funnel numbers. Adjust price, offer or pitch. Re-run the cost table with real data. |
