@@ -1,0 +1,186 @@
+# Pick Me Up: business plan (draft 1)
+
+Drafted 2026-12-25. Short on purpose: no investors or lender, so this plan exists to drive decisions and the marketing plan. Revisit it every 3 months (Business Victoria's own advice is to treat a plan as a living document). Items marked **[YOU]** need your answer or a real number. Nothing here is a promise; targets are proposals to adjust.
+
+> Source note: I could not open the Business Victoria guide (the share link and the business.vic.gov.au pages blocked automated access). The structure below follows what its summary describes (goals, barriers, action plan, SWOT, customer research, marketing, financials). If the guide has a section I have missed, paste its headings and I will add it.
+
+---
+
+## 1. Summary
+
+**What it is:** Pick Me Up is mobile ordering for independent cafes. Customers scan a QR code, order and customise a drink on their phone (no app to download), and pay at the counter. The cafe sees each order on a phone or a big Counter screen by the coffee machine, with a chime, and taps Ready. The customer is told it is ready.
+
+**Who it is for:** independent cafes, roughly one to three sites, where the queue at the counter is the problem.
+
+**Proof:** it has run live at Prego Cafe since December 2026 with real customers and orders (15 registered users and 23 orders at the last check). Prego is the pilot and the demo.
+
+**Price:** Starter $40/month, Plus $60/month, both including GST. First month free. No setup fee, no contract.
+
+**Goal (proposed):** a small, steady recurring income that runs with a few hours a week of support, not a second full-time job. See section 11 for the numbers; they show how small that income is at the current price.
+
+## 2. Problem and offer
+
+| Cafe problem | What Pick Me Up does |
+|---|---|
+| Queue at the counter in the morning rush; customers give up and walk | Order from the phone before or while queuing; the orders arrive in a queue the staff can see |
+| Card-fee and platform-fee pain with the big ordering apps | No online payment at all: pay at pick up, so no card fees and no commission |
+| "Another app" friction | Opens in the phone browser from a QR code; can be saved to the Home Screen |
+| Wrong or forgotten orders | Every drink, size, milk and note is on a big card; one tap to mark Ready, with Undo |
+| Regulars want speed | "Order my usual" is one tap on the home page; optional loyalty card (Plus) |
+| Staff miss orders | Chime, push notification, and the Counter screen kept in view |
+
+Why customers like it, in one line for marketing: **"Coffee ordered. Queue skipped."**
+
+Honest limits (say these before a shop finds them): no online payment (a deliberate decision), no POS integration yet, and it works best with a phone or iPad on a stand where the coffee is made.
+
+## 3. Customers
+
+**Primary target:** owner-operated cafes that are busy at peak times and do not already use a paid ordering platform. The owner is usually the decision maker and is on the floor, so visits in person beat email.
+
+**Good first prospects:** cafes in your own area that you already visit; cafes with a visible morning queue; places where regulars are loyal.
+
+**Poor fits (for now):** chains or franchises with head-office systems; venues needing table service or online payment; shops that want POS integration before they will try anything.
+
+**[YOU]** Fill in during the visits: how many cafes are within a 20 minute drive, which POS each uses, whether they already take online orders, and what they said about price. This list is the real market research; keep it in a simple sheet (shop, owner, date visited, POS, answer, next step).
+
+## 4. Competition
+
+| Alternative | Their strength | Our angle |
+|---|---|---|
+| Large ordering platforms and POS-linked apps (Square, Mr Yum and similar) | Brand, payments, POS integration | Simpler, cheaper, no card fees, no commission, set up for the shop by you |
+| Phone, text or "just queue" | Free, no change needed | Faster for regulars, fewer errors, less queue |
+| Doing nothing | No effort | Free first month removes the risk of trying |
+
+**[YOU]** Before pricing is final, look up three competitors' current prices and fees and note them here. I have not looked them up, so no figures are quoted.
+
+## 5. Product and plans
+
+| | Starter $40/mo | Plus $60/mo |
+|---|---|---|
+| Customer ordering, your menu, logo and colours | Yes | Yes |
+| Staff alerts, Orders page, Counter screen | Yes | Yes |
+| Food as well as drinks, favourites and "my usual" | Yes | Yes |
+| Pause ordering, opening hours, QR poster | Yes | Yes |
+| Prices shown to customers | No | Yes |
+| Loyalty card (free drink after 5, 8, 10 or 15) | No | Yes |
+| Support | Email | Priority |
+
+On the roadmap, not sold yet: POS integration (Plus), estimated wait time. Do not promise either to a shop until it exists.
+
+## 6. Strengths, weaknesses, opportunities, threats
+
+- **Strengths:** works in the real world already (Prego); low running cost; no app, no card fees; you can customise and set up each shop yourself; fast to change.
+- **Weaknesses:** one person does everything (build, sell, support, deploys); only one live shop so far; no POS link; each shop is a separate deployment, which costs time per shop; no payment option.
+- **Opportunities:** many independent cafes with the same queue problem; the Counter screen and loyalty card are easy to demonstrate; Prego as a local reference; word of mouth between cafe owners.
+- **Threats:** established platforms with brand and payments; a shop that wants POS integration first; you being the only support person (an outage on a busy morning damages the reference); the free Google credit ending on 2027-03-03.
+
+## 7. Marketing plan (the part this document drives)
+
+**Positioning:** the simplest way to skip the queue: no app, no card fees, set up for you, first month free.
+
+**Three messages to repeat everywhere**
+1. Customers skip the queue. Order from the phone, collect when ready.
+2. Your team never misses an order. Chime, notification, Counter screen next to the machine.
+3. No card fees, no app, no contract. Pay at pick up. First month free.
+
+**Assets already built**
+- Landing page: https://pickmeup.cafe (shop video, features, pricing, FAQ).
+- One-page flyer (`docs/leave-behind/pickmeup-leave-behind.pdf`) to hand over on a visit.
+- Videos: "for shops" (18 s) and "for customers" (17 s) for social, plus "For your team" and "For your customers" walkthroughs on the landing page.
+- Live Prego demo, plus the laptop demo (`scripts/demo.sh reset`, admin and customer tabs).
+- Staff guide and customer guide in `docs/`.
+
+**Channels, in order of expected payback**
+1. **Walk-in visits with the flyer and a live demo** (main channel). Ask for 10 minutes off-peak; order a coffee on Prego from your phone as a customer, show the Counter screen on the laptop. Leave the flyer. Follow up by message within two days.
+2. **Prego as a reference:** ask the owner for a short quote and, if they are happy, a photo of the Counter screen in use. A testimonial from a real cafe is worth more than any ad. **[YOU]** decide how to ask, given Prego's own decision is due on 2027-03-03.
+3. **Direct messages to local owners** on Instagram or Facebook, linking the 18-second shop video.
+4. **Social posts** with the two videos (burned-in captions would help muted autoplay; not made yet).
+5. **Local cafe and small-business Facebook groups and owner networks:** share the video and a plain offer, following each group's rules on promotion.
+6. **Referrals:** a cafe owner knows other owners. Ask every signed shop for two introductions.
+
+**Offer:** first month free, no contract, set up with their menu. **[YOU]** Decide the trial rule (month starts on set-up day or on the first real order) and what happens if they stop (data export, how to cancel). Write it on the page and in the flyer.
+
+**Funnel and targets (proposed, to adjust):**
+
+| Stage | Target by 2027-03-31 |
+|---|---|
+| Cafes visited or contacted | 25 |
+| Demos given | 12 |
+| Free trials started | 5 |
+| Paying after the free month | 3 |
+
+Track each stage in the same sheet as the prospect list. If visits are not turning into demos, change the pitch; if demos are not turning into trials, change the offer; if trials do not pay, the product or price is the issue.
+
+**Weekly rhythm (about 5 hours):** 2 visit sessions, 1 follow-up block, 1 social post, 1 check of live shops.
+
+## 8. Operations and support
+
+- **Set-up per new shop** (documented in `docs/new-shop-plan.md`): collect logo, menu, hours, contact; build the shop file; test locally; you deploy; check login, a test order, phone alerts, QR poster; follow up after week one.
+- **Support:** email and phone/WhatsApp to the owner. Decide expected reply times (**[YOU]**: for example same day on trading days) and say them on the site. A busy-morning problem is the biggest reputation risk.
+- **Hosting:** Google Cloud Run in Melbourne, SQLite with continuous backup, one service per shop in one project (decision 2026-12-23). Revisit the shared-database question around 5 to 10 shops.
+- **Monitoring:** week-after log check on each new shop; the repeat restore test with real orders; an uptime alert and a billing alert are not set up yet (parked).
+
+## 9. Legal and admin (check each; I am not a lawyer or accountant)
+
+- **ABN and business structure:** sole trader or company. **[YOU]** confirm what you have and who the contract is with.
+- **GST:** register once turnover reaches the Australian threshold ($75,000 a year at the time of writing; verify with the ATO). Prices are already shown GST-inclusive, which assumes you will register.
+- **Terms of service** for shops (what is provided, uptime promise or none, cancellation, who owns the data, what happens to data when a shop leaves) and a **privacy policy** (you store customer names, phone numbers and order history for shops). Needs to exist before the first paying shop.
+- **Insurance:** ask a broker about professional indemnity and cyber cover for a software service.
+- **Billing method:** not decided. **[YOU]** pick how shops pay (invoice, bank transfer, direct debit) and send a first invoice template.
+- **Trade mark and domain:** check the name "Pick Me Up" is clear to use for this service; pickmeup.cafe is registered.
+- **Business Victoria:** the guide, one-page action plan and marketing plan templates, and their free advisory and course options are a good check that nothing is missed.
+
+## 10. Risks and what to do about them
+
+| Risk | Likelihood / impact | Plan |
+|---|---|---|
+| Hosting costs more than the price covers (section 11) | Unknown / high | Measure real cost per shop first; fix price, setup fee or cost before many shops sign |
+| Single point of failure (you) | High / medium | Keep docs current; simple runbooks; set expectations on support hours |
+| Prego leaves or does not want it | Medium / medium | Still usable as demo until 2027-03-03; keep a second reference shop in view |
+| A shop needs POS integration or online payment | Medium / medium | Say up front it is pay at pick up; capture which POS they use and how many ask |
+| Outage on a busy morning | Low / high | Backups, week-one checks, uptime alert, fast reply, apology and credit policy |
+| Free Google credit ends 2027-03-03 | Certain / medium | Real billing starts then; re-run the cost numbers in section 11 |
+| Customer data breach | Low / high | Keep access tight; privacy policy; do not store card data (there is none) |
+
+## 11. Money
+
+**Price per shop (ex GST):** Starter $36.36, Plus $54.55. Assume a 70/30 Starter/Plus mix, about **$42 per shop per month** before GST.
+
+**Cost per shop:** your earlier estimate was **$20 to $45 a month**, driven by hours the service is awake rather than by order count. That is an estimate, not a bill. The free credit means nothing has really been charged yet. **[YOU]** replace it with the real figure from the end-of-December cost check.
+
+| Shops | Revenue / month (ex GST) | Hosting at $20 each | Left over | Hosting at $45 each | Left over |
+|---|---|---|---|---|---|
+| 3 | $126 | $60 | $66 | $135 | -$9 |
+| 5 | $210 | $100 | $110 | $225 | -$15 |
+| 10 | $420 | $200 | $220 | $450 | -$30 |
+| 20 | $840 | $400 | $440 | $900 | -$60 |
+
+(Before your time, income tax, payment fees and shared costs such as the domain.)
+
+**What this says, plainly:**
+- At the high end of the hosting estimate the current price does not cover the hosting. At the low end, even 20 shops leave only about $440 a month before your time. As priced today this is pocket money, not a business.
+- So there are three levers to settle before you push hard on marketing:
+  1. **Cost down:** look for the real cost per shop and whether Cloud Run can scale to zero outside opening hours without hurting the first order of the morning.
+  2. **Price up or restructure:** a setup fee (currently none), annual prepay, a higher Plus, or charging for set-up and menu loading. A small setup fee of a few hundred dollars changes the early numbers more than the monthly price does.
+  3. **Volume with low support:** only worthwhile if support stays light.
+- Decide the break-even in your own terms: how many shops make your time worth it? **[YOU]** write that number down; every marketing target flows from it.
+
+## 12. Next 10 weeks (to the Prego decision on 2027-03-03)
+
+| When | Action |
+|---|---|
+| Week of 28 Dec | End-of-month cost check: real hosting cost per shop; fill in section 11. Decide trial rule, billing method and support promise. |
+| Early Jan | Terms of service and privacy policy drafted. Set up the prospect sheet. Print flyers. Make the "from the shop" video captions if you want muted autoplay. |
+| Jan | Shop visits: ask which POS each uses and how they order today. Target 10 visits. Collect answers to the market questions in section 3. |
+| Jan to Feb | First free trials; set up each shop (logo, menu, hours), check after week one. Ask Prego for the testimonial. |
+| Late Feb | Review the funnel numbers. Adjust price, offer or pitch. Re-run the cost table with real data. |
+| 3 Mar 2027 | Prego decision; GCP credit ends. Review this whole plan. |
+
+## 13. Open questions for you
+
+1. Is this a side income or a business you want to grow? That sets the break-even number in section 11.
+2. Which setup fee, if any, and does the first month stay free?
+3. How do shops pay you, and from which entity?
+4. What is your support promise (hours, reply time)?
+5. Who, in your own area, are the first 10 cafes?
+6. Should the plan name Prego as a reference in public material, and have you asked the owner?
