@@ -122,8 +122,9 @@ Track each stage in the same sheet as the prospect list. If visits are not turni
 
 ## 9. Legal and admin (check each; I am not a lawyer or accountant)
 
-- **ABN (do first, before the first shop visit):** free at abr.gov.au, usually issued the same day for a sole trader. You are "in business" once you are marketing a paid service, and a business paying you without an ABN on the invoice may be required to withhold tax from the payment. Status: **not registered yet (2026-12-25).**
+- **ABN (do first, before the first shop visit):** free at abr.gov.au, usually issued the same day for a sole trader. You are "in business" once you are marketing a paid service, and a business paying you without an ABN on the invoice may be required to withhold tax from the payment. Status: **not registered yet (2026-12-25).** The government registration service is offline from 5pm 23 Dec 2026 until 5 Jan 2027, so apply on or after **5 January 2027**. Have your TFN and ID ready. Do not take a payment or send an invoice before the ABN is issued; the free first month gives room for that.
 - **Business structure:** sole trader (simplest) or company (more protection, more cost). **[YOU]** confirm with an accountant and decide who the contract with shops is with.
+- **Name (decided 2026-12-25): leave the trading name blank for now.** Two PICK-ME-UP trade marks are registered; check their classes (9, 42 and 43 matter most) before choosing a name to register. "Pick Me Up" stays the product and site name for now, and invoices use your own name and ABN.
 - **Business name:** if you trade as "Pick Me Up" or similar, check whether you must register the name with ASIC (small fee). Your own name as a sole trader needs none.
 - **GST:** not registered, by choice (decided 2026-12-25): income is far below the $75,000 threshold, so GST is optional and the site and flyer show plain prices with no GST wording. Revisit if turnover approaches $75,000 (verify the threshold with the ATO), or if an accountant advises registering earlier to claim back GST on costs.
 - **Records:** keep invoices for the domain, hosting and other business costs from now so they can be claimed later.
@@ -173,6 +174,7 @@ Track each stage in the same sheet as the prospect list. If visits are not turni
 
 | When | Action |
 |---|---|
+| 5 Jan 2027 | Apply for the sole trader ABN (no GST, no trading name) as soon as the service reopens. |
 | Week of 28 Dec | End-of-month cost check: real hosting cost per shop; fill in section 11. Decide trial rule, billing method and support promise. |
 | Early Jan | Terms of service and privacy policy drafted. Set up the prospect sheet. Print flyers. Make the "from the shop" video captions if you want muted autoplay. |
 | Jan | Shop visits: ask which POS each uses and how they order today. Target 10 visits. Collect answers to the market questions in section 3. |
