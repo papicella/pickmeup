@@ -36,7 +36,7 @@
   // ---- mobile: Australian mobiles only (04.. or +61 4..), same rules as the server
   function mobileProblem() {
     var v = mobile.value.replace(/\s+/g, ' ').trim();
-    if (!v) return 'Please enter your mobile number.';
+    if (!v) return '';                      // optional: blank is fine
     if (!/^\+?[0-9 ()-]+$/.test(v)) return 'Please enter an Australian mobile number, like 0412 345 678.';
     var d = v.replace(/[\s()-]/g, '');
     if (d.indexOf('+61') === 0) d = '0' + d.slice(3).replace(/^0+/, '');

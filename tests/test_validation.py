@@ -52,3 +52,17 @@ def test_username_taken_ignores_case(db):
     make_user(db, "Sam")
     assert appmod.username_problem(db, "sam") == appmod.TAKEN_MSG
     assert appmod.username_problem(db, "SAM") == appmod.TAKEN_MSG
+
+
+def test_optional_mobile_allows_blank_but_checks_a_typed_number():
+    assert appmod.optional_mobile("") == ("", None)
+    assert appmod.optional_mobile("   ") == ("", None)
+    assert appmod.optional_mobile("0412345678") == ("0412 345 678", None)
+    mobile, problem = appmod.optional_mobile("123")
+    assert mobile is None and problem
+
+
+def test_show_mobile_tells_admins_from_customers_without_a_number():
+    assert appmod.show_mobile("0412 345 678") == "0412 345 678"
+    assert appmod.show_mobile("", True) == "admin"
+    assert appmod.show_mobile("", False) == "no number"

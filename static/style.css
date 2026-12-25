@@ -332,6 +332,7 @@ body.has-cart .content{padding-bottom:90px}
 .field-msg.ok{color:var(--ok-2)}
 .field-msg.bad{color:var(--err)}
 .field-hint{display:block;margin-top:4px;font-size:12px;font-weight:400;color:var(--muted-2)}
+.optional{font-weight:400;color:var(--muted-2)}
 input.invalid{border-color:var(--err);background:#fdf1ef}
 
 /* ---- Previous / Next (Completed tab) ---- */

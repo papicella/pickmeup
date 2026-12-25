@@ -194,3 +194,21 @@ def test_home_has_no_first_order_card_and_a2hs_starts_folded(customer):
     html = customer[0].get("/home").get_data(as_text=True)
     assert "Your first order is easy" not in html
     assert 'id="a2hsBody" hidden' in html and 'id="a2hsShow"' in html
+
+
+def test_mobile_is_optional_when_registering(anon, db):
+    r = anon.post("/register", data={**GOOD, "mobile": ""})
+    assert r.status_code == 302
+    u = db.execute("SELECT * FROM users WHERE username='newperson'").fetchone()
+    assert u["mobile"] == ""                        # saved as blank; the column stays NOT NULL, no table change
+
+
+def test_a_mobile_that_is_typed_must_still_be_valid(anon, db):
+    assert anon.post("/register", data={**GOOD, "mobile": "123"}).status_code == 200
+    assert db.execute("SELECT COUNT(*) FROM users").fetchone()[0] == 0
+
+
+def test_register_page_says_mobile_is_optional(anon):
+    html = anon.get("/register").get_data(as_text=True)
+    assert "(optional)" in html and 'name="mobile"' in html
+    assert 'id="regMobile" name="mobile" type="tel" inputmode="tel" value="" autocomplete="tel" placeholder="0412 345 678" maxlength="20" required' not in html

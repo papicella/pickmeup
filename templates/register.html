@@ -6,7 +6,7 @@
   <div class="trust-box" role="note">
     <b>Quick and private</b>
     <ul>
-      <li>Just 4 things: a username, password, your name and mobile</li>
+      <li>Just a username, password and your name. A mobile number is optional, but preferred</li>
       <li>No card, no email, no address. You pay at the counter</li>
       <li>Your details are never sold or shared for advertising</li>
       <li>Delete your account any time in Settings</li>
@@ -24,9 +24,9 @@
       <input id="regName" name="name" value="{{ form.get('name','') }}" autocomplete="name" maxlength="60" required>
       <span id="nameMsg" class="field-msg" aria-live="polite"></span>
     </label>
-    <label>Mobile
-      <input id="regMobile" name="mobile" type="tel" inputmode="tel" value="{{ form.get('mobile','') }}" autocomplete="tel" placeholder="0412 345 678" maxlength="20" required>
-      <span class="field-hint">Australian mobile number</span>
+    <label>Mobile <span class="optional">(optional)</span>
+      <input id="regMobile" name="mobile" type="tel" inputmode="tel" value="{{ form.get('mobile','') }}" autocomplete="tel" placeholder="0412 345 678" maxlength="20">
+      <span class="field-hint">Optional, but preferred. If you are happy to share it, the shop knows who ordered and can contact you if there is a problem with your order.</span>
       <span id="mobileMsg" class="field-msg" aria-live="polite"></span>
     </label>
     <button class="btn" type="submit">Create account</button>

@@ -732,6 +732,14 @@ def clean_mobile(raw):
     return f"{digits[:4]} {digits[4:7]} {digits[7:]}", None
 
 
+def optional_mobile(raw):
+    """Sign-up mobile is optional: blank is fine and is saved as "" (the column stays NOT NULL, so no table change).
+    If a number is typed it must still be a proper Australian mobile."""
+    if not " ".join((raw or "").split()):
+        return "", None
+    return clean_mobile(raw)
+
+
 @app.route("/api/username-available")
 def api_username_available():
     """Used by the register page to tell people straight away if a username is taken."""
@@ -760,7 +768,7 @@ def register():
             errors.append(pw_problem)
         if not form["name"]:
             errors.append("Please enter your name.")
-        mobile, mobile_problem = clean_mobile(form["mobile"])
+        mobile, mobile_problem = optional_mobile(form["mobile"])
         if mobile_problem:
             errors.append(mobile_problem)
         form["mobile"] = mobile or form["mobile"]
@@ -940,9 +948,11 @@ def log_activity(event, username, detail=""):
     print(f"[prego] activity: {event} user={who}" + (f" {detail}" if detail else ""), flush=True)
 
 
-def show_mobile(m):
-    """Admin accounts have no mobile number; show "admin" instead of a blank."""
-    return m if m and m.strip() else "admin"
+def show_mobile(m, is_admin=False):
+    """Admin accounts have no mobile number: show "admin". A customer who chose not to give one: "no number"."""
+    if m and m.strip():
+        return m
+    return "admin" if is_admin else "no number"
 
 
 def wants_free_drink(db, data, lines):
@@ -1293,13 +1303,13 @@ def api_pending_alerts():
     db = get_db()
     rows = db.execute(
         "SELECT o.id, o.items, o.comments, o.created_at, COALESCE(u.name, 'Deleted user') AS name, "
-        "COALESCE(u.mobile, 'no longer registered') AS mobile FROM orders o "
+        "COALESCE(u.mobile, 'no longer registered') AS mobile, COALESCE(u.is_admin, 0) AS u_admin FROM orders o "
         "LEFT JOIN users u ON u.id = o.user_id WHERE o.status='new' ORDER BY o.id LIMIT 50").fetchall()
     orders = []
     for r in rows:
         o = dict(r)
         o["placed_at"] = fmt_local(o.pop("created_at"), with_date=False)
-        o["mobile"] = show_mobile(o["mobile"])
+        o["mobile"] = show_mobile(o["mobile"], o.pop("u_admin"))
         orders.append(o)
     return {"orders": orders, "enabled": bool(g.user["alerts_enabled"])}
 
@@ -2196,7 +2206,7 @@ def api_admin_orders():
         tail, params = "ORDER BY o.id ASC", wparams
     rows = [] if no_match else db.execute(
         "SELECT o.*, COALESCE(u.name, 'Deleted user') AS customer, "
-        "COALESCE(u.mobile, 'no longer registered') AS mobile, c.name AS completed_by_name "
+        "COALESCE(u.mobile, 'no longer registered') AS mobile, COALESCE(u.is_admin, 0) AS u_admin, c.name AS completed_by_name "
         "FROM orders o LEFT JOIN users u ON u.id=o.user_id "
         "LEFT JOIN users c ON c.id=o.completed_by "
         "WHERE " + where + " " + tail, params).fetchall()
@@ -2204,7 +2214,7 @@ def api_admin_orders():
     # Group by the day that matters on each tab: when it was completed (Completed) or placed (Pending)
     is_today = lambda r: to_local(r["completed_at"] if status == "done" and r["completed_at"] else r["created_at"]).date() == today
     orders = [{
-        "id": r["id"], "customer": r["customer"], "mobile": show_mobile(r["mobile"]),
+        "id": r["id"], "customer": r["customer"], "mobile": show_mobile(r["mobile"], r["u_admin"]),
         "today": is_today(r),
         "placed_at": fmt_local(r["created_at"], with_date=to_local(r["created_at"]).date() != today),
         "placed_utc": r["created_at"].replace(" ", "T") + "Z",

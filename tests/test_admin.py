@@ -250,3 +250,13 @@ def test_counter_screen_uses_the_same_orders_feed_and_done_button_as_admin(admin
     assert "/admin/api/orders?status=new" in js and "/admin/api/orders/" in js and "'/status'" in js
     assert "split(' ')[0]" in js            # first name only: customers can see the screen
     assert "mobile" not in js               # and no phone numbers
+
+
+def test_customer_without_a_mobile_shows_no_number_to_staff(db, admin, menu):
+    uid = make_user(db, "nonum", mobile="")
+    c = appmod.app.test_client()
+    sign_in(c, uid)
+    place(c, menu)
+    data = admin[0].get("/admin/api/orders?status=new").get_json()
+    assert data["orders"][0]["mobile"] == "no number"          # not "admin": that label is for staff accounts
+    assert admin[0].get("/admin/api/pending-alerts").get_json()["orders"][0]["mobile"] == "no number"

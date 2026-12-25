@@ -17,10 +17,10 @@ Scan the **QR code** on the poster at the shop with your phone camera. It opens 
 ### 1.2 Sign up (first time only)
 
 1. Scan the **QR code** on the poster at the shop. It opens the sign-up page. (There is no Register link on the sign-in page, so sign up from the poster.)
-2. Enter your **name**, **mobile number** and a **password**.
+2. Choose a **username** and **password**, and enter your **name**. Your **mobile number** is optional.
 3. Tap **Create account**.
 
-Your mobile number is your username. The cafe only uses it to contact you about your order.
+If you give your mobile number, the cafe can see who ordered and ring you if there is ever a problem with your order. It is only used for that. You can leave it blank.
 
 <img src="manual-images/02-register.png" alt="Register" width="390">
 
