@@ -14,7 +14,7 @@ Drafted 2026-12-25. Short on purpose: no investors or lender, so this plan exist
 
 **Proof:** it has run live at Prego Cafe since December 2026 with real customers and orders (15 registered users and 23 orders at the last check). Prego is the pilot and the demo.
 
-**Price:** Starter $40/month, Plus $60/month, both including GST. First month free. No setup fee, no contract.
+**Price:** Starter $40/month, Plus $60/month, not registered for GST, so no GST is added. First month free. No setup fee, no contract.
 
 **Goal (proposed):** a small, steady recurring income that runs with a few hours a week of support, not a second full-time job. See section 11 for the numbers; they show how small that income is at the current price.
 
@@ -125,9 +125,9 @@ Track each stage in the same sheet as the prospect list. If visits are not turni
 - **ABN (do first, before the first shop visit):** free at abr.gov.au, usually issued the same day for a sole trader. You are "in business" once you are marketing a paid service, and a business paying you without an ABN on the invoice may be required to withhold tax from the payment. Status: **not registered yet (2026-12-25).**
 - **Business structure:** sole trader (simplest) or company (more protection, more cost). **[YOU]** confirm with an accountant and decide who the contract with shops is with.
 - **Business name:** if you trade as "Pick Me Up" or similar, check whether you must register the name with ASIC (small fee). Your own name as a sole trader needs none.
-- **GST:** you must register once turnover reaches $75,000 a year (verify with the ATO) and can register earlier by choice. **Decide before the first invoice.** The landing page and flyer say prices "include GST", which is only correct if you are registered. If you are not, change the wording to plain "$40 a month" and "$60 a month". Registering lets you claim back GST on costs such as Google Cloud.
+- **GST:** not registered, by choice (decided 2026-12-25): income is far below the $75,000 threshold, so GST is optional and the site and flyer show plain prices with no GST wording. Revisit if turnover approaches $75,000 (verify the threshold with the ATO), or if an accountant advises registering earlier to claim back GST on costs.
 - **Records:** keep invoices for the domain, hosting and other business costs from now so they can be claimed later.
-- **Order of work:** ABN this week, GST decision with an accountant before the first invoice, business name if needed, then update the site and flyer if the GST wording changes.
+- **Order of work:** ABN this week, check and register the business name if needed, first invoice with the ABN on it. GST wording has already been removed from the site and flyer.
 - **Terms of service** for shops (what is provided, uptime promise or none, cancellation, who owns the data, what happens to data when a shop leaves) and a **privacy policy** (you store customer names, phone numbers and order history for shops). Needs to exist before the first paying shop.
 - **Insurance:** ask a broker about professional indemnity and cyber cover for a software service.
 - **Billing method:** not decided. **[YOU]** pick how shops pay (invoice, bank transfer, direct debit) and send a first invoice template.
@@ -148,21 +148,21 @@ Track each stage in the same sheet as the prospect list. If visits are not turni
 
 ## 11. Money
 
-**Price per shop (ex GST):** Starter $36.36, Plus $54.55. Assume a 70/30 Starter/Plus mix, about **$42 per shop per month** before GST.
+**Price per shop:** Starter $40, Plus $60 (no GST, as you are not registered). Assume a 70/30 Starter/Plus mix, about **$46 per shop per month**.
 
 **Cost per shop:** your earlier estimate was **$20 to $45 a month**, driven by hours the service is awake rather than by order count. That is an estimate, not a bill. The free credit means nothing has really been charged yet. **[YOU]** replace it with the real figure from the end-of-December cost check.
 
-| Shops | Revenue / month (ex GST) | Hosting at $20 each | Left over | Hosting at $45 each | Left over |
+| Shops | Revenue / month | Hosting at $20 each | Left over | Hosting at $45 each | Left over |
 |---|---|---|---|---|---|
-| 3 | $126 | $60 | $66 | $135 | -$9 |
-| 5 | $210 | $100 | $110 | $225 | -$15 |
-| 10 | $420 | $200 | $220 | $450 | -$30 |
-| 20 | $840 | $400 | $440 | $900 | -$60 |
+| 3 | $138 | $60 | $78 | $135 | $3 |
+| 5 | $230 | $100 | $130 | $225 | $5 |
+| 10 | $460 | $200 | $260 | $450 | $10 |
+| 20 | $920 | $400 | $520 | $900 | $20 |
 
 (Before your time, income tax, payment fees and shared costs such as the domain.)
 
 **What this says, plainly:**
-- At the high end of the hosting estimate the current price does not cover the hosting. At the low end, even 20 shops leave only about $440 a month before your time. As priced today this is pocket money, not a business.
+- At the high end of the hosting estimate the current price barely covers the hosting (20 shops leave about $20 a month). At the low end, 20 shops leave about $520 a month before your time. As priced today this is pocket money, not a business.
 - So there are three levers to settle before you push hard on marketing:
   1. **Cost down:** look for the real cost per shop and whether Cloud Run can scale to zero outside opening hours without hurting the first order of the morning.
   2. **Price up or restructure:** a setup fee (currently none), annual prepay, a higher Plus, or charging for set-up and menu loading. A small setup fee of a few hundred dollars changes the early numbers more than the monthly price does.
