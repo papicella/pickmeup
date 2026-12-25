@@ -30,7 +30,7 @@ When it works, you see a confirmation and can go straight to the Home page.
 
 ### 1.3 Sign in (next time)
 
-Enter your mobile number and password and tap **Sign in**. Tap **Show** next to the password to check what you typed.
+Enter your username and password and tap **Sign in**. Tap **Show** next to the password to check what you typed.
 
 ### 1.4 The Home page
 
@@ -38,6 +38,7 @@ Home is your starting point. It shows:
 
 - **Start an order** to begin a new order.
 - **My Favourites** for your saved drinks.
+- Your **Loyalty card**, when the cafe uses one (see section 2.8).
 - A **shop message** when the cafe has something to tell you.
 - **Opening hours**, and whether the shop is open now.
 - A short **first-order guide** the first time you visit.
@@ -155,6 +156,15 @@ Outside opening hours the app tells you when the shop next opens, for example *"
 
 <img src="manual-images/31-paused-banner.png" alt="Ordering paused" width="390">
 
+### 2.8 Loyalty card: your free drink
+
+If the cafe has a loyalty card, you see it on your Home page: a row of dots that fills as you order, with a line such as *"4 of 10. 6 more drinks and your next one is free."*
+
+- **How you earn a stamp:** each drink order counts once the cafe has marked it **Ready**. Orders still waiting, and food-only orders, don't count.
+- **When you have earned a free drink,** Home says **Your next drink is free!** Tap **Use it on my usual**, or **Choose a drink** to pick something else.
+- **Using it on a normal order:** when you review your order, tick **Use my free drink**. It covers one cup, the first drink in your order. Anything else in the order is paid for as usual at pick up.
+- A free drink does not earn a stamp, and the staff see a green **FREE DRINK** tag on your order so they know.
+
 ---
 
 ## 3. Favourites and "my usual"
@@ -243,6 +253,7 @@ The **Privacy** page explains what is stored and why. Open it from the footer.
 | Can I change my order after sending it? | Tell the barista, or place a new order. |
 | Do I pay in the app? | No. Pay at pick up. |
 | The shop says closed. | Check the opening hours on Home. |
+| Where is my free drink? | Open Home. If you have earned one it says **Your next drink is free!** Stamps come from orders the cafe has marked Ready. |
 | I'm not getting alerts. | Check Alerts is on, and that your phone allows notifications for the browser or app. |
 
 ---
