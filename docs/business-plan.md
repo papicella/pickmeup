@@ -122,8 +122,12 @@ Track each stage in the same sheet as the prospect list. If visits are not turni
 
 ## 9. Legal and admin (check each; I am not a lawyer or accountant)
 
-- **ABN and business structure:** sole trader or company. **[YOU]** confirm what you have and who the contract is with.
-- **GST:** register once turnover reaches the Australian threshold ($75,000 a year at the time of writing; verify with the ATO). Prices are already shown GST-inclusive, which assumes you will register.
+- **ABN (do first, before the first shop visit):** free at abr.gov.au, usually issued the same day for a sole trader. You are "in business" once you are marketing a paid service, and a business paying you without an ABN on the invoice may be required to withhold tax from the payment. Status: **not registered yet (2026-12-25).**
+- **Business structure:** sole trader (simplest) or company (more protection, more cost). **[YOU]** confirm with an accountant and decide who the contract with shops is with.
+- **Business name:** if you trade as "Pick Me Up" or similar, check whether you must register the name with ASIC (small fee). Your own name as a sole trader needs none.
+- **GST:** you must register once turnover reaches $75,000 a year (verify with the ATO) and can register earlier by choice. **Decide before the first invoice.** The landing page and flyer say prices "include GST", which is only correct if you are registered. If you are not, change the wording to plain "$40 a month" and "$60 a month". Registering lets you claim back GST on costs such as Google Cloud.
+- **Records:** keep invoices for the domain, hosting and other business costs from now so they can be claimed later.
+- **Order of work:** ABN this week, GST decision with an accountant before the first invoice, business name if needed, then update the site and flyer if the GST wording changes.
 - **Terms of service** for shops (what is provided, uptime promise or none, cancellation, who owns the data, what happens to data when a shop leaves) and a **privacy policy** (you store customer names, phone numbers and order history for shops). Needs to exist before the first paying shop.
 - **Insurance:** ask a broker about professional indemnity and cyber cover for a software service.
 - **Billing method:** not decided. **[YOU]** pick how shops pay (invoice, bank transfer, direct debit) and send a first invoice template.
