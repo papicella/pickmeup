@@ -99,6 +99,8 @@ What each card shows: the order number, the customer's first name, how long it h
 
 Tapped **Ready** by mistake? A bar appears for a few seconds with **Undo**. Tap **Exit** (top right) to go back to the Admin page.
 
+A one-minute video of the whole staff routine, including the Counter screen, is in `docs/pregocafe-admin.mp4` and on the pickmeup.cafe page under **For your team**.
+
 If the screen shows a bar saying **You have been signed out**, tap it to sign in again. This can happen after a password change. You can still use the normal **Admin** page on any phone if you prefer.
 
 ### Finish an order
