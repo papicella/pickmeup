@@ -18,7 +18,7 @@
   .brand { color: var(--amber); font-weight: 800; letter-spacing: .08em; text-transform: uppercase; font-size: 10pt; }
   h1 { margin: 3mm 0 2mm; font-size: 30pt; line-height: 1.05; }
   h1 span { color: var(--orange); }
-  header p { margin: 0; font-size: 12pt; max-width: 118mm; color: #f1e3d2; line-height: 1.4; }
+  header p { margin: 0; font-size: 12pt; max-width: 160mm; color: #f1e3d2; line-height: 1.4; }
 
   .body { padding: 6mm 14mm 0; display: grid; grid-template-columns: 1fr 62mm; gap: 10mm; flex: 1; }
   h2 { margin: 0 0 3mm; font-size: 14pt; color: var(--brown); }
@@ -28,6 +28,9 @@
   .step b { display: block; font-size: 11.5pt; }
   .step span { font-size: 10.5pt; color: var(--mute); line-height: 1.35; }
 
+  .tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 3mm; margin-bottom: 6mm; }
+  .tile { background: #fff; border: 0.4mm solid #e7d3b8; border-radius: 3.5mm; padding: 3.2mm 3.5mm; font-size: 10.5pt; font-weight: 600; line-height: 1.25; display: flex; align-items: center; gap: 2.5mm; }
+  .tile .ic { font-size: 16pt; flex: none; }
   ul.ticks { list-style: none; margin: 0 0 5mm; padding: 0; display: grid; gap: 1.4mm; }
   ul.ticks li { font-size: 10.8pt; padding-left: 6mm; position: relative; line-height: 1.35; }
   ul.ticks li::before { content: "\2713"; position: absolute; left: 0; color: #2f8f4b; font-weight: 800; }
@@ -58,36 +61,35 @@
   <header>
     <div class="brand">&#9749; Pick Me Up</div>
     <h1>Coffee ordered.<br><span>Queue skipped.</span></h1>
-    <p>Customers order from their phone. Your team sees every order the moment it lands and taps it Ready. No app to download, no card fees, no fuss.</p>
+    <p>Customers order from their phone. Your team taps Ready. No app, no card fees.</p>
   </header>
 
   <div class="body">
     <div>
       <h2>How it works</h2>
       <div class="steps">
-        <div class="step"><div class="num">1</div><div><b>Customer orders</b><span>They scan your QR code, pick a drink, choose milk and extras, and send it.</span></div></div>
-        <div class="step"><div class="num">2</div><div><b>Your team is alerted</b><span>The order appears on the staff screen with a sound or phone notification, even with the screen locked.</span></div></div>
-        <div class="step"><div class="num">3</div><div><b>Ready for pickup</b><span>Tap Ready and the customer is told on their phone. They collect, pay at the counter and go.</span></div></div>
+        <div class="step"><div class="num">1</div><div><b>Customer orders</b><span>Scan your QR code, pick a drink, send it.</span></div></div>
+        <div class="step"><div class="num">2</div><div><b>Your team is alerted</b><span>Every order appears with a chime, even on a locked phone.</span></div></div>
+        <div class="step"><div class="num">3</div><div><b>Ready for pickup</b><span>Tap Ready. They collect, pay at the counter and go.</span></div></div>
       </div>
 
-      <h2>What you get</h2>
-      <ul class="ticks">
-        <li>Your own menu and logo, with your choice of colour theme</li>
-        <li>Sell food as well as drinks, in the same order</li>
-        <li>Counter screen for the coffee machine: big cards, one-tap Ready</li>
-        <li>Favourites and "my usual" so regulars reorder in two taps</li>
-        <li>Pause ordering when slammed, set opening hours</li>
-        <li>Busy times and top drinks. QR poster included</li>
-        <li>Works in any phone browser. Pay at pick up, no card fees</li>
-      </ul>
+      <h2>Why cafes love it</h2>
+      <div class="tiles">
+        <div class="tile"><span class="ic">&#127912;</span>Your menu, logo and colours</div>
+        <div class="tile"><span class="ic">&#127856;</span>Food and drinks in one order</div>
+        <div class="tile"><span class="ic">&#128276;</span>Counter screen for the coffee machine</div>
+        <div class="tile"><span class="ic">&#9889;</span>&ldquo;My usual&rdquo; in one tap</div>
+        <div class="tile"><span class="ic">&#9208;</span>Pause when slammed</div>
+        <div class="tile"><span class="ic">&#128179;</span>No card fees. Pay at pickup</div>
+      </div>
 
       <div class="plans">
         <div class="plan"><h3>Starter &middot; $40/mo</h3>
-          <ul><li>Everything above</li><li>Staff alerts on their phones</li><li>Email support</li></ul></div>
+          <ul><li>Everything above</li><li>Email support</li></ul></div>
         <div class="plan plus"><h3>Plus &middot; $60/mo <em>PLUS</em></h3>
-          <ul><li>Everything in Starter</li><li>Show prices: customers see their total first</li><li>Loyalty card: a free coffee after 5, 8, 10 or 15</li><li>Priority support</li></ul></div>
+          <ul><li>Everything in Starter</li><li>Show prices</li><li>Loyalty card: free coffee</li><li>Priority support</li></ul></div>
       </div>
-      <div class="note">Prices include GST. Your first month is free.</div>
+      <div class="note">Prices include GST. QR poster included. First month free.</div>
     </div>
 
     <div class="side">
