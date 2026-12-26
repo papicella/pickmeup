@@ -2,7 +2,17 @@
 
 Copy, fill in the [square brackets], send. No price is quoted anywhere: pricing is TBC (first month free, no contract, price confirmed in writing before any charge). Attach `docs/leave-behind/pickmeup-leave-behind.pdf` to the first one.
 
-Video link: [paste the 18-second shop video link]
+## Links (already filled into the messages below)
+
+| What | Link |
+|---|---|
+| 18-second pitch video (use this one first) | https://pickmeup.cafe/assets/video/why-cafes.mp4 |
+| Customer video (what their customers do) | https://pickmeup.cafe/assets/video/customer-order.mp4 |
+| Team video (what their staff do) | https://pickmeup.cafe/assets/video/staff-orders.mp4 |
+| One-pager flyer (PDF) | https://github.com/papicella/pickmeup/blob/main/docs/leave-behind/pickmeup-leave-behind.pdf |
+| Website | https://pickmeup.cafe |
+
+On WhatsApp, attaching the PDF file is nicer than a link. Use the flyer link when you are sending an email from your laptop and the file is not handy.
 
 ---
 
@@ -13,8 +23,9 @@ Video link: [paste the 18-second shop video link]
 ```
 Hi [Name], it's [Your name] from Pick Me Up. Thanks for the time today at [Cafe], and for the coffee 🙂
 
-Here's the 18-second video so you can show your team: [link]
-And the one-pager: [attach PDF]
+Here's the 18-second video so you can show your team: https://pickmeup.cafe/assets/video/why-cafes.mp4
+And the one-pager: https://github.com/papicella/pickmeup/blob/main/docs/leave-behind/pickmeup-leave-behind.pdf
+(or attach the PDF file instead)
 
 The offer is a free first month. I set it up with your menu and logo, print your QR poster, and there's no contract. All I need is your logo, your menu (a photo is fine) and your opening hours.
 
@@ -28,7 +39,8 @@ Subject: Pick Me Up for [Cafe]: next steps
 
 Hi [Name],
 
-Thanks for the time today, and the coffee. As promised, the one-pager is attached, and here's the 18-second video: [link]
+Thanks for the time today, and the coffee. As promised, the one-pager is attached, and here's the 18-second video:
+https://pickmeup.cafe/assets/video/why-cafes.mp4
 
 To recap: customers order from their phone and skip the queue, your team gets a chime and an order screen next to the machine, and customers pay at pick up, so no card fees and no app to download.
 
@@ -50,7 +62,10 @@ Pick Me Up · pickmeup.cafe · hello@pickmeup.cafe
 ```
 Hi, I dropped in to [Cafe] today and left a one-pager. I'm [Your name] from Pick Me Up, a simple way for customers to order ahead from their phone and skip the queue. It's running at Prego in Bundoora.
 
-Here's a short video: [link]. I'd love to show the owner a 2-minute demo at a quiet time. What day suits? First month's free, no contract.
+Here's a short video:
+https://pickmeup.cafe/assets/video/why-cafes.mp4
+
+I'd love to show the owner a 2-minute demo at a quiet time. What day suits? First month's free, no contract.
 ```
 
 ---
@@ -60,7 +75,7 @@ Here's a short video: [link]. I'd love to show the owner a 2-minute demo at a qu
 ### WhatsApp or email
 
 ```
-Hi [Name], thanks again for the chat at [Cafe]. No pressure at all. I've attached the one-pager and the video link in case you want to show anyone else: [link].
+Hi [Name], thanks again for the chat at [Cafe]. No pressure at all. I've attached the one-pager and the video link in case you want to show anyone else: https://pickmeup.cafe/assets/video/why-cafes.mp4.
 
 If it helps, I can set it up with your menu so you can try it for a month before deciding. No contract, and I'll confirm the price in writing before anything is charged. I'll check in next week. Reply any time before then.
 ```
