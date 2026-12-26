@@ -14,9 +14,9 @@ Drafted 2026-12-25. Short on purpose: no investors or lender, so this plan exist
 
 **Proof:** it has run live at Prego Cafe since December 2026 with real customers and orders (15 registered users and 23 orders at the last check). Prego is the pilot and the demo.
 
-**Price:** Starter $40/month, Plus $60/month, not registered for GST, so no GST is added. First month free. No setup fee, no contract.
+**Price:** Starter $50/month, Plus $70/month (raised from $40 and $60 on 2026-12-26), not registered for GST, so no GST is added. First month free. No setup fee, no contract.
 
-**Goal (proposed):** a small, steady recurring income that runs with a few hours a week of support, not a second full-time job. See section 11 for the numbers; they show how small that income is at the current price.
+**Goal (proposed):** a small, steady recurring income that runs with a few hours a week of support, not a second full-time job. See section 11 for the numbers: at $50 and $70 a month each shop leaves roughly $11 to $36 after hosting, so the income grows slowly with the number of shops.
 
 ## 2. Problem and offer
 
@@ -55,7 +55,7 @@ Honest limits (say these before a shop finds them): no online payment (a deliber
 
 ## 5. Product and plans
 
-| | Starter $40/mo | Plus $60/mo |
+| | Starter $50/mo | Plus $70/mo |
 |---|---|---|
 | Customer ordering, your menu, logo and colours | Yes | Yes |
 | Staff alerts, Orders page, Counter screen | Yes | Yes |
@@ -139,7 +139,7 @@ Track each stage in the same sheet as the prospect list. If visits are not turni
 
 | Risk | Likelihood / impact | Plan |
 |---|---|---|
-| Hosting costs more than the price covers (section 11) | Unknown / high | Measure real cost per shop first; fix price, setup fee or cost before many shops sign |
+| Hosting eats most of the margin (section 11) | Unknown / medium (lower since the $50/$70 price) | Measure real cost per shop first; adjust price, setup fee or cost before many shops sign |
 | Single point of failure (you) | High / medium | Keep docs current; simple runbooks; set expectations on support hours |
 | Prego leaves or does not want it | Medium / medium | Still usable as demo until 2027-03-03; keep a second reference shop in view |
 | A shop needs POS integration or online payment | Medium / medium | Say up front it is pay at pick up; capture which POS they use and how many ask |
@@ -149,25 +149,36 @@ Track each stage in the same sheet as the prospect list. If visits are not turni
 
 ## 11. Money
 
-**Price per shop:** Starter $40, Plus $60 (no GST, as you are not registered). Assume a 70/30 Starter/Plus mix, about **$46 per shop per month**.
+**Price per shop:** Starter $50, Plus $70 (no GST, as you are not registered). Assume a 70/30 Starter/Plus mix, about **$56 per shop per month**.
 
 **Cost per shop:** your earlier estimate was **$20 to $45 a month**, driven by hours the service is awake rather than by order count. That is an estimate, not a bill. The free credit means nothing has really been charged yet. **[YOU]** replace it with the real figure from the end-of-December cost check.
 
 | Shops | Revenue / month | Hosting at $20 each | Left over | Hosting at $45 each | Left over |
 |---|---|---|---|---|---|
-| 3 | $138 | $60 | $78 | $135 | $3 |
-| 5 | $230 | $100 | $130 | $225 | $5 |
-| 10 | $460 | $200 | $260 | $450 | $10 |
-| 20 | $920 | $400 | $520 | $900 | $20 |
+| 3 | $168 | $60 | $108 | $135 | $33 |
+| 5 | $280 | $100 | $180 | $225 | $55 |
+| 10 | $560 | $200 | $360 | $450 | $110 |
+| 20 | $1,120 | $400 | $720 | $900 | $220 |
 
 (Before your time, income tax, payment fees and shared costs such as the domain.)
 
 **What this says, plainly:**
-- At the high end of the hosting estimate the current price barely covers the hosting (20 shops leave about $20 a month). At the low end, 20 shops leave about $520 a month before your time. As priced today this is pocket money, not a business.
+- At $50/$70 the price covers hosting even at the high end of the estimate, with a thin margin (20 shops leave about $220 a month). At the low end, 20 shops leave about $720 a month before your time. Better, but still modest: this is extra income, not a living, unless the shop count grows well beyond 20.
 - So there are three levers to settle before you push hard on marketing:
   1. **Cost down:** look for the real cost per shop and whether Cloud Run can scale to zero outside opening hours without hurting the first order of the morning.
-  2. **Price up or restructure:** a setup fee (currently none), annual prepay, a higher Plus, or charging for set-up and menu loading. A small setup fee of a few hundred dollars changes the early numbers more than the monthly price does.
+  2. **Price up or restructure (partly done 2026-12-26: Starter $50, Plus $70):** a setup fee (currently none), annual prepay, a higher Plus, or charging for set-up and menu loading. A small setup fee of a few hundred dollars changes the early numbers more than the monthly price does.
   3. **Volume with low support:** only worthwhile if support stays light.
+
+**Margin per shop and shops needed** (mix of $56 revenue per shop; hosting only, before tax and your time):
+
+| Hosting per shop | Left over per shop | Shops for $500/mo | Shops for $1,000/mo |
+|---|---|---|---|
+| $20 (low) | $36 | 14 | 28 |
+| about $32 (middle) | $24 | 21 | 42 |
+| $45 (high) | $11 | 46 | 91 |
+
+The spread is the point: whether the real cost is $20 or $45 changes the shops needed for the same income by a factor of three. That is why the end-of-December cost check comes before any push on volume.
+
 - Decide the break-even in your own terms: how many shops make your time worth it? **[YOU]** write that number down; every marketing target flows from it.
 
 ## 12. Next 10 weeks (to the Prego decision on 2027-03-03)
