@@ -92,7 +92,7 @@ Great, thanks [Name]! To set up [Cafe] I need:
 2. Your menu (a photo is fine): drinks, sizes, milks and any extras
 3. Opening hours and days
 4. A phone or tablet for the counter, ideally on a stand by the machine
-5. Your email address (so I can send your sign-in details and confirm the monthly price in writing), and the username you'd like for the admin login
+5. Your email address (so I can send your sign-in details and confirm the monthly price in writing)
 
 I'll have it ready for you to look at within [X days], and we'll pick a go-live day together. Your free month starts then, not before.
 ```
