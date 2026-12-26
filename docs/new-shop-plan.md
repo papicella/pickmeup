@@ -34,7 +34,8 @@ month starts (set-up day or first order) is not decided yet.
 
 *Claude decides / the user decides*
 - Short name for the Home Screen (up to about 12 characters).
-- The plan (Starter or Plus) and the free first month (when it starts is not decided: set-up day or first order).
+- The plan (Starter or Plus) they continue on after the trial. Price is TBC until a full month of Prego data is in.
+- The free trial (see "Free trial" below): the clock starts at go-live (QR poster up and the counter screen running), not at deploy.
 
 *Ask on the visit:* which POS they use (only matters if they ask for POS), and whether their customers would sign up.
 Tip: one WhatsApp message with the logo attached and answers to the must-haves, then drinks and prices on a second visit.
@@ -115,8 +116,20 @@ Tip: one WhatsApp message with the logo attached and answers to the must-haves, 
    from the script output and make the admin change it.
 6. Check the live site: login, place an order, admin push alerts on the owner's phone, Add to Home Screen.
 7. Print the QR poster for the shop.
+   Go-live is also when the free month starts: set `TRIAL_ENDS` (see below) to go-live plus one month and redeploy.
 8. Add the shop to the routine checks: cost (`scripts/PregoCafe/monthly_cost.py` needs the project/service),
    log review after the first week, Litestream restore test once real orders exist.
+
+## Free trial (built 2026-12-26)
+Every new cafe gets a free first month with every Plus feature. It is a date, not a plan: `trial_ends` (last free day, `YYYY-MM-DD`).
+- Set it in `shops/<shop>.json` (`"trial_ends": "2027-02-12"`) or at deploy with `TRIAL_ENDS=2027-02-12 deploy/deploy.sh <shop>` (the deploy value wins). The shop's real `plan` (Starter or Plus) is what applies after the trial.
+- Start it at go-live, not at deploy. Last free day = go-live + one month. Write the date in your diary.
+- **7 days before the end:** staff see "Your free trial ends in N days" at the top of their screens (customers see nothing). Contact the cafe yourself then, and confirm the monthly price in writing.
+- **After the last free day:** staff see "Your free trial has ended". Ordering keeps working for a 7-day grace period.
+- **After the grace period:** customers see "Ordering is paused for now"; staff can still sign in and order. Menu, users and orders are kept.
+- **Cafe carries on:** change the plan if needed, remove `trial_ends` (or set it far ahead) and redeploy. **Extend:** change the date and redeploy.
+- **Never set it on Prego.** No date = not a trial shop, nothing changes. The start-up log shows `[prego] free trial: <date> is the last free day (active|grace|over)`.
+- Code: `trial.py`; tests: `tests/test_trial.py`. Payment is by hand until the ABN exists (no invoices before it).
 
 ## Cost and limits
 - Roughly A$15-40 a month per shop (instance awake time is what costs). Fine for a handful to a few dozen shops.
