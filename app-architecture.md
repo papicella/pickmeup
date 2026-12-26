@@ -8,7 +8,8 @@ The first shop running on it is a coffee shop ("Prego Cafe"), but everything sho
 file, so the same code serves any shop (see [Shops and configuration](#6-shops-and-configuration)).
 
 > Companion documents: [`README.md`](README.md) (running it), [`docs/pickmeup-customers.md`](docs/pickmeup-customers.md)
-> and [`docs/pickmeup-staff.md`](docs/pickmeup-staff.md) (user guides), [`docs/new-shop-plan.md`](docs/new-shop-plan.md).
+> and [`docs/pickmeup-staff.md`](docs/pickmeup-staff.md) (user guides), [`docs/new-shop-plan.md`](docs/new-shop-plan.md)
+> (adding a shop, including the free trial), [`docs/business-plan.md`](docs/business-plan.md).
 
 ---
 
@@ -41,11 +42,16 @@ Customers pay at pick up; **no payment is taken in the app**.
 
 | Role | What they can do |
 |---|---|
-| **Customer** | Register and sign in, build a drink (size, milk, extras, ...), place an order, save favourites and mark one as "my usual", re-order, see order status and history, get a "your order is ready" notice, leave suggestions, delete their account. |
-| **Staff / admin** | Everything a customer can, plus: see pending orders arrive with an alert (chime and phone push), mark orders done (with undo), see customers, reset passwords, pause ordering, post a shop message, see analytics, print a QR poster. |
+| **Customer** | Register and sign in (the mobile number is optional), build a drink (size, milk, flavour, sugar, extras, ...) or pick food, place an order, save favourites and mark one as "my usual", re-order, see order status and history, get a "your order is ready" notice, collect loyalty stamps and use a free drink, leave suggestions, delete their account. |
+| **Staff / admin** | Everything a customer can, plus: see pending orders arrive with an alert (chime and phone push) on the Orders page or the full-screen **Counter** screen, mark orders done (with undo), see customers, reset passwords, pause ordering, post a shop message, edit the menu (add, rename, remove and reorder drinks and food; edit milks, flavours and extras), set prices, switch the loyalty card on, choose the shop's colour theme, see analytics, print a QR poster. |
 
 It is installed to a phone's Home Screen as a Progressive Web App (PWA), which is also what makes phone
 notifications possible.
+
+**Plans.** Each shop has a plan, `standard` ("Starter") or `plus`, set in its settings file. Everything above works on
+both except the **Plus features**: menu prices (customers see totals) and the loyalty card. Both are also off until the
+owner switches them on. A shop can additionally have a **free trial** (`trial_ends`), which gives it every Plus feature
+until that date; see [section 9.10](#910-free-trial).
 
 ---
 
@@ -53,7 +59,7 @@ notifications possible.
 
 | Layer | Choice | Notes |
 |---|---|---|
-| Language / framework | Python 3.12, **Flask** | One file of routes (`app.py`) plus `menu.py`. |
+| Language / framework | Python 3.12, **Flask** | One file of routes (`app.py`) plus small modules: `menu.py`, `prices.py`, `loyalty.py`, `trial.py`. |
 | Templates | Jinja2, server-rendered pages | `templates/`. |
 | Front end | Plain **JavaScript, no framework, no build step** | One small script per page in `static/`. |
 | Database | **SQLite** (a single file) | Raw SQL through Python's `sqlite3`; no ORM. |
@@ -73,21 +79,22 @@ Python dependencies (`requirements.txt`): `Flask`, `gunicorn`, `tzdata`, `segno`
 
 ```
 .
-├── app.py                 Flask app: config, schema + migrations, auth, every route, push, reminders (~2,100 lines)
-├── menu.py                Menu tables, one-off menu migrations/seed data, get_menu() (~350 lines)
-├── prices.py              Plus feature: menu prices, the Prices tab rules, the on/off switch
-├── loyalty.py             Plus feature: the loyalty card (stamps, free drink)
+├── app.py                 Flask app: config, schema + migrations, auth, every route, push, reminders (~2,550 lines)
+├── menu.py                Menu tables, one-off menu migrations/seed data, get_menu() (~415 lines)
+├── prices.py              Plus feature: menu prices and the rules behind the admin Prices tab (also menu editing helpers)
+├── loyalty.py             Plus feature: the loyalty card (stamps counted from orders, free drink)
 ├── trial.py               Free trial: trial_ends date -> Plus features, 14-day grace, then customers paused
 ├── requirements.txt
 ├── Dockerfile             python:3.12-slim + the litestream binary; CMD is deploy/container-start.sh
 ├── shops/
-│   ├── pregocafe.json     Everything shop-specific: name, welcome text, hours, reminders, footer, logo
+│   ├── pregocafe.json     Everything shop-specific: name, welcome text, hours, reminders, footer, logo, theme, plan, trial_ends
 │   ├── pregocafe.deploy.env  The Google Cloud names for this shop (project, service, bucket, service account, secrets); read by deploy/*.sh
 │   ├── new-shop.deploy.env.example  Template for a new shop's .deploy.env
 │   └── pregocafe.menu.json  Reference menu for a new shop (not read by the app yet; see section 17)
 ├── templates/             Jinja pages: base.html (layout + shared scripts) and one file per page
 ├── static/
 │   ├── style.css          All styling; colour variables at the top
+│   ├── themes/            One colour file per look (lightcoffee, sage, midnight, teal, gunmetal, plum, ocean, darkroast)
 │   ├── *.js               One script per page, plus shared helpers (see section 11)
 │   ├── sw.js              Service worker (push notifications)
 │   └── pregocafe/         This shop's logo and Home Screen icons
@@ -96,8 +103,9 @@ Python dependencies (`requirements.txt`): `Flask`, `gunicorn`, `tzdata`, `segno`
 │   ├── shop-env.sh        Sourced by the others: loads shops/<shop>.deploy.env and refuses a missing or clashing shop
 │   ├── container-start.sh Container entry point: restore DB, then run the app under Litestream
 │   ├── backup-db.sh, trim-generations.sh, check-db.sh, reminder-job.sh, undeploy.sh
-├── scripts/               Local helpers: start.sh / stop.sh, create-admin.sh, make_admin.sh, backup-db.sh, ...
-├── docs/                  User guides (customers, staff) and screenshots
+├── scripts/               Local helpers: start.sh / stop.sh, create-admin.sh, make_admin.sh, demo.sh (a separate demo shop on port 8010), ...
+├── tests/                 pytest suite (about 330 tests); run it with ./run-tests.sh
+├── docs/                  User guides (customers, staff), business plan, new-shop plan, leave-behind flyer, social images, videos
 └── data/                  Local database, secret key, pid and log (git-ignored)
 ```
 
@@ -206,7 +214,7 @@ flowchart TD
     AR -- no --> ARN["403 Admins only"]
     LR -- yes --> H["View function<br/>(reads/writes SQLite through get_db())"]
     AR -- yes --> H
-    H --> CP["context processors add shop, today, ordering<br/>to the template"]
+    H --> CP["context processors add shop, theme, today, ordering<br/>and (staff only) the trial notice to the template"]
     CP --> AF["after_request: no_cache()<br/>Cache-Control no-store for signed-in users, security headers"]
     AF --> T["teardown: close_db()<br/>close the per-request connection"]
 ```
@@ -227,7 +235,7 @@ Key points:
 ## 6. Shops and configuration
 
 One codebase serves many shops. A shop is defined by **`shops/<name>.json`** and chosen at start-up with the
-`SHOP` environment variable (default `pregocafe`). `load_shop()` validates the file at import time and **refuses to
+`SHOP` environment variable (default `pregocafe` when running locally; `deploy/deploy.sh` always needs the shop name). `load_shop()` validates the file at import time and **refuses to
 start** with a clear message if anything is missing (wrong logo path, missing icon, bad JSON), so the app never runs
 as the wrong shop.
 
@@ -241,6 +249,9 @@ What the settings file holds:
 | `hours` | Opening days and times (Melbourne time) used to close ordering and to say when the shop reopens |
 | `reminders` | Time and days for the optional morning reminder |
 | `footer` | Address lines and phone number |
+| `theme` | **Required.** The default colour look, one of the curated list in `THEMES` (`app.py`) and a file in `static/themes/`. The owner can pick another in Settings; that choice is stored in the `settings` table and wins |
+| `plan` | `standard` (default) or `plus`; decides whether the Plus features exist for this shop |
+| `trial_ends` | Optional last free day, `YYYY-MM-DD`. See [9.10](#910-free-trial) |
 
 Templates see the validated settings as `shop` (injected by a context processor).
 
@@ -253,6 +264,8 @@ Environment variables read by the app:
 | `SECRET_KEY` | Signs session cookies | Secret Manager (locally: generated once into `data/secret.key`) |
 | `ADMIN_PASSWORD` | Creates the first `admin` account on a brand-new database | Secret Manager |
 | `REMINDER_TOKEN` | Shared secret protecting `/internal/send-reminders` | Secret Manager |
+| `PLAN` | One-off override of the shop file's `plan` | Optional, at deploy |
+| `TRIAL_ENDS` | Free-trial last day (`YYYY-MM-DD`); wins over `trial_ends` in the shop file | Optional, at deploy |
 | `COOKIE_SECURE` | Mark the session cookie HTTPS-only | `deploy.sh` (`1`) |
 | `REPLICA_URL` | Litestream bucket path (`gcs://<bucket>/prego`) | `deploy.sh` |
 | `PORT` | Port to listen on | Cloud Run |
@@ -307,7 +320,7 @@ erDiagram
         text username "unique, case-insensitive"
         text password_hash
         text name
-        text mobile
+        text mobile "optional at sign-up: blank is saved as an empty string; admins have none"
         int is_admin
         int alerts_enabled "admin order alerts"
         int must_change_password
@@ -323,6 +336,7 @@ erDiagram
         text items "text summary, kept for old rows"
         text status "new or done"
         text comments
+        int free_drink "1 = this order uses a loyalty free drink"
         text created_at "UTC"
         text completed_at "UTC"
         int completed_by FK
@@ -336,6 +350,8 @@ erDiagram
         text size_name "copied"
         text milk_type_name "copied"
         int quantity
+        int line_cents "price saved with the line; null = none (prices off or not set)"
+        int food_id "set on a food line"
     }
     favorites {
         int id PK
@@ -354,9 +370,10 @@ erDiagram
 ```
 
 Other tables: `settings` (key/value switches and secrets), `login_failures` (rate limiting),
-`suggestions`, the menu lookup tables (`milk_types`, `milk_amounts`, `sugar_options`, `flavour_options`,
-`extras`), `menu_migrations` (which one-off menu changes have been applied) and `owner_numbers` (created, but not
-used by the current code).
+`suggestions`, the menu tables (`categories`, `products`, `sizes`, `product_sizes`, `product_extras`, `food_items`) and
+lookup tables (`milk_types`, `milk_amounts`, `sugar_options`, `flavour_options`, `extras`), `order_item_extras`,
+`menu_migrations` (which one-off menu changes have been applied) and `owner_numbers` (created, but not used by the
+current code).
 
 Design points worth knowing:
 
@@ -367,11 +384,15 @@ Design points worth knowing:
 - **Favourites store ids, not names**, in `items_json`. They are re-validated against the live menu every time they
   are used, so a drink that has since been removed makes the favourite show as unavailable rather than ordering
   something stale.
-- **`settings`** is a small key/value table: `ordering_paused`, `pause_message`, the shop message, and the
-  generated VAPID push key pair (`vapid_private_pem`).
-- **Pricing columns exist but are unused.** `product_sizes.price_cents`, `milk_types.surcharge_cents` and
-  `extras.surcharge_cents` are in the schema (and `get_menu()` returns them), but nothing sets or reads them yet.
-  See [section 17](#17-known-limitations-and-where-to-extend).
+- **`settings`** is a small key/value table: `ordering_paused`, `pause_message`, the shop message, `theme`,
+  `prices_enabled`, `loyalty_enabled`, `loyalty_target`, `loyalty_since`, and the generated VAPID push key pair
+  (`vapid_private_pem`).
+- **Prices are stored but hidden by default.** `product_sizes.price_cents`, `food_items.price_cents` and the add-on
+  `add_on_cents` on `milk_types`, `flavour_options` and `extras` hold whole cents (GST-inclusive; `NULL` = not set,
+  `0` = free). `menu.get_menu()` includes them only when prices are visible (Plus plan and the owner's switch on), and
+  the price of each order line is saved in `order_items.line_cents` when the order is placed. See [9.8](#98-prices-and-totals).
+- **Mobile numbers are optional at sign-up.** Blank is stored as `""` (the column stays `NOT NULL`, so no table
+  change); `show_mobile()` displays "no number" for a customer and "admin" for staff.
 
 ### Creating and migrating the schema
 
@@ -383,7 +404,7 @@ There is no separate migration tool. On every start, **`init_db()`** runs (in `a
    `add_weak`, `add_piccolo`, ...). Each checks the `menu_migrations` table and records its name once applied.
 4. **Column migrations**: it reads `PRAGMA table_info(<table>)` and runs `ALTER TABLE ... ADD COLUMN` for any column
    that is missing (for example `alerts_enabled`, `must_change_password`, `pw_version`, `completed_by`,
-   `customer_seen`, `is_usual`). Old rows get safe defaults.
+   `customer_seen`, `is_usual`, `free_drink`, `line_cents`, `food_id`, and `add_on_cents` in `menu.py`). Old rows get safe defaults.
 5. Indexes are created last, because they may use columns the previous step just added.
 
 This means a deploy that adds a column migrates the live database automatically the first time the new version
@@ -426,6 +447,9 @@ are purged on each failure. Separately, `order_limit_reply()` caps a customer at
 `Referrer-Policy: same-origin`, a minimal `Content-Security-Policy` (`frame-ancestors 'none'; base-uri 'self'`) and,
 over HTTPS, HSTS. Signed-in pages are sent `Cache-Control: no-store`.
 
+**Staff-only and plan checks.** Plus-only actions (setting prices, switching prices or loyalty on) are refused with 403 on a
+Standard shop, on the server, not just hidden in the page (`prices.plan_is_plus()` / `loyalty.plan_is_plus()`).
+
 **Output escaping.** Jinja auto-escapes in templates. The JavaScript builds the page with `textContent` and
 `createElement`, never `innerHTML` with server data, so customer-supplied text (names, notes) cannot inject markup.
 
@@ -454,8 +478,8 @@ sequenceDiagram
     JS->>F: GET /api/username-available?username=...
     F->>DB: SELECT ... WHERE username = ? (case-insensitive)
     F-->>JS: available / taken
-    C->>F: POST /register (username, password, name, mobile)
-    F->>F: username_problem(), password_problem(), clean_mobile()
+    C->>F: POST /register (username, password, name, optional mobile)
+    F->>F: username_problem(), password_problem(), optional_mobile()
     F->>DB: INSERT INTO users (is_admin = 0)
     F->>F: log_activity("registered")
     F-->>C: redirect to /login
@@ -496,7 +520,7 @@ sequenceDiagram
     C->>PO: builds drinks (cart kept in sessionStorage)
     C->>PO: taps Submit order
     PO->>F: POST /api/orders {items:[ids], comments}
-    F->>F: ordering_blocked(): paused? closed? rate limits?
+    F->>F: ordering_blocked(): paused? closed? trial over? rate limits?
     F->>F: build_order_lines(): re-validate EVERY id against the DB
     F->>DB: INSERT orders + order_items + order_item_extras, COMMIT
     F->>F: log_activity("order placed")
@@ -513,8 +537,9 @@ required or not, extras allowed for that product, quantity 1 to 20), fills in de
 an error message. Only validated lines are saved, and `save_order()` writes the human-readable names alongside the ids.
 
 `ordering_blocked()` is called first in every endpoint that creates an order (new order, re-order, favourite order).
-It returns a friendly 503 when ordering is paused by staff or the shop is outside its opening hours. Staff are never
-blocked.
+It returns a friendly 503 when ordering is paused by staff, the shop is outside its opening hours, or the shop's free
+trial is over (see [9.10](#910-free-trial)). Staff are never blocked. When prices are on, the lines carry their price and
+the reply includes a `total` (`order_total_fields()`); if any line has no price there is no total rather than a wrong one.
 
 ### 9.3 Staff receive and finish an order
 
@@ -630,6 +655,49 @@ flowchart TD
     OUT --> CA["check-db.sh after: new revision must report the same or more orders, sign-in page 200<br/>(fails with a rollback command if not)"]
 ```
 
+### 9.8 Prices and totals
+
+Prices are a **Plus** feature and **off by default** (`prices.py`). They show to customers only when the shop is on Plus
+(or in a trial) **and** the owner has switched them on. The switch cannot be turned on until every price is set.
+
+- The owner works in the admin **Prices** page (`/prices`, `prices.js`): set a price per drink size, per food item and per
+  add-on (milks, flavours, extras). Editing the lists and adding, renaming, removing and reordering drinks and food is
+  available on every plan; only the prices are Plus.
+- `menu.get_menu()` adds price fields only when `prices_visible()` is true, so a shop with prices off never leaks a number.
+- `build_order_lines()` works out each line's cents on the server and `save_order()` stores it in `order_items.line_cents`,
+  so history keeps the price paid even if the menu price changes later. The browser's idea of a price is never trusted.
+
+### 9.9 Loyalty card
+
+Also Plus and off by default (`loyalty.py`). One **stamp** is one *completed* order containing at least one drink (food-only
+orders, orders still waiting and free-drink orders earn nothing), and only orders completed after the owner first switched it
+on count (`loyalty_since`). Stamps are counted from the orders themselves, so there is no counter that can drift. The owner
+picks the target (5, 8, 10 or 15). A customer who has earned a free drink places an order with `orders.free_drink = 1`; its first
+drink is free, and redeeming counts straight away so the same reward cannot be used twice. The customer sees their card on Home
+(`/api/loyalty`); the owner configures it in Settings (`loyalty_admin.js`, `/admin/api/loyalty`).
+
+### 9.10 Free trial
+
+`trial.py` turns a single date, `trial_ends` (last free day; from the shop file or the `TRIAL_ENDS` environment variable), into
+a state using the **Melbourne** date:
+
+| State | When | Effect |
+|---|---|---|
+| **active** | up to and including the last free day | Every Plus feature is on, whatever the shop's real `plan` is (`plan_is_plus()` also asks `trial.has_plus_features()`). From 7 days out, staff see "Your free trial ends in N days" at the top of their screens (a context processor, `base.html`); customers see nothing |
+| **grace** | the 14 days after it | Still fully working; staff see "Your free trial has ended" and the date ordering keeps working until |
+| **over** | after that | `get_ordering()` blocks **customers** (the message is "Ordering is paused for now..."), staff can still sign in and order; Plus features fall back to the real plan. Nothing is deleted |
+
+No `trial_ends` means no trial: every function returns "nothing to do" and the shop behaves as before (Prego has none).
+To extend a trial, change the date and redeploy. A line `[prego] free trial: <date> is the last free day (<state>)` is
+logged at start-up. Setting it up for a new shop is in [`docs/new-shop-plan.md`](docs/new-shop-plan.md).
+
+### 9.11 Looks (themes)
+
+`THEMES` in `app.py` is the curated list of colour looks (each is a small CSS file in `static/themes/` plus its phone
+top-bar colour and swatches). The shop file's `theme` is the default; the owner can change it in Settings (Look), which stores
+`settings.theme` (`/admin/api/theme`). `current_theme()` returns the stored choice if it is still on the list, else the file's.
+Pages link `themes/<name>.css` after `style.css`, so a theme only overrides the CSS variables.
+
 ---
 
 ## 10. Notifications and alerts
@@ -681,6 +749,7 @@ for admins with its inline alert script, and the shared scripts loaded on every 
 | `push.js` | Admin push subscription |
 | `offline.js` | Wraps `fetch` to show a red "No connection" bar when requests cannot reach the server |
 | `install.js` | The "+" Add to Home Screen button and instructions |
+| `theme_picker.js` | Settings > Look: shows the looks and saves the choice (loaded on Settings) |
 
 **Page scripts**
 
@@ -691,9 +760,11 @@ for admins with its inline alert script, and the shared scripts loaded on every 
 | Favourites | `drink_builder.js`, `favorites.js` | Save, list, usual, order |
 | My Orders (`view_orders.html`) | `my_orders.js` | Paged history, re-order |
 | Admin Orders (`admin.html`) | `admin_orders.js`, `admin_status.js` | Pending / completed tabs, totals, mark done, undo, search |
+| Counter (`counter.html`) | `counter.js` | Full-screen, always-on list of waiting orders for a phone or iPad on a stand by the machine; one big "Ready" button per order, with undo; the page keeps the screen awake (the alert script in `base.html`) |
+| Prices (`prices.html`) | `prices.js` | Menu and prices editor: drinks, food, milks, flavours, extras; the prices switch |
 | Customers | `users.js` | Search, details, reset password, delete |
 | Analytics | `analytics.js` | Monthly / daily counts |
-| Settings | `admin_pause.js`, `shop_message.js`, `text_size.js`, `pwtoggle.js`, `account_delete.js` | Ordering pause, shop message, larger text, delete account |
+| Settings | `admin_pause.js`, `shop_message.js`, `loyalty_admin.js`, `theme_picker.js`, `text_size.js`, `pwtoggle.js`, `account_delete.js` | Ordering pause, shop message, loyalty card, look, larger text, delete account |
 | Alerts | `reminders.js` | Notification and reminder switches |
 | Sign in / register | `pwtoggle.js`, `register.js` | Show-password toggle, live username check |
 
@@ -715,6 +786,8 @@ for admins with its inline alert script, and the shared scripts loaded on every 
 | Admin order list | 20 s |
 | Customer "ready" check (only while an order is pending) | 15 s |
 | Customer home status (only while an order is on its way) | 20 s |
+| Counter screen order list | 20 s |
+| Ordering pause check (every signed-in page) | 20 s |
 | My Orders | 20 s |
 
 **Cart.** The cart lives in the browser's `sessionStorage` (`pregoCart`), so it survives a page change but not closing
@@ -737,13 +810,15 @@ All routes are in `app.py`. "C" = signed-in customer, "A" = admin only, "pub" = 
 | `/change-password` | C | Change own password |
 | `/place-order` | C | Menu and cart |
 | `/orders` | C | My Orders |
-| `/favourites` | C | Favourites |
+| `/favourites` (`/favorites` redirects) | C | Favourites |
 | `/suggestions` | C | Suggestion box |
 | `/alerts`, `/settings`, `/analytics` | C | Notification switches, settings, analytics |
 | `/admin` | A | Staff Orders page |
-| `/customers` | A | Customer list |
+| `/counter` | A | Full-screen counter display |
+| `/prices` | A | Menu and prices editor |
+| `/customers` (`/users` redirects) | A | Customer list |
 | `/poster` | A | Printable QR poster |
-| `/privacy`, `/manifest.webmanifest`, `/sw.js`, icons | pub | Static-like pages and PWA files |
+| `/privacy`, `/manifest.webmanifest`, `/sw.js`, `/favicon.ico`, `/apple-touch-icon*.png`, `/.well-known/assetlinks.json` | pub | Static-like pages and PWA files |
 
 **JSON APIs (customer)**
 
@@ -760,6 +835,7 @@ All routes are in `app.py`. "C" = signed-in customer, "A" = admin only, "pub" = 
 | `GET/POST /api/reminders`, `/api/ready-push` (+ `/test`) | Reminder and ready-push switches |
 | `GET /api/suggestions`, `POST /api/suggestions` | Suggestion box |
 | `GET /api/analytics` | Own counts (admins see everyone's) |
+| `GET /api/loyalty` | The customer's stamps, target and free-drink status (Plus + switched on) |
 | `GET /api/ordering-status` | Is ordering open (also used by pages to disable buttons) |
 | `GET /api/push/key`, `POST /api/push/subscribe`, `POST /api/push/unsubscribe` | Phone notification subscription (admins and customers) |
 | `GET /api/username-available` | Live check on the register form (no sign-in needed) |
@@ -773,6 +849,12 @@ All routes are in `app.py`. "C" = signed-in customer, "A" = admin only, "pub" = 
 | `POST /admin/api/orders/<id>/status` | Mark done / move back to pending |
 | `GET /admin/api/pending-alerts`, `POST /admin/api/alerts-setting` | New-order alerts |
 | `POST /admin/api/ordering` | Pause or resume ordering |
+| `GET /admin/api/prices`, `POST /admin/api/prices`, `POST /admin/api/prices/enabled` | Read and set prices; the prices switch (Plus) |
+| `POST /admin/api/options/<kind>`, `.../options/<kind>/<id>` | Add / edit / remove milks, flavours and extras (`kind` = `milks`, `flavours`, `extras`) |
+| `POST /admin/api/drinks`, `.../drinks/<id>` | Add / edit / remove / reorder drinks |
+| `POST /admin/api/food`, `.../food/<id>` | Add / edit / remove food items |
+| `GET/POST /admin/api/loyalty` | Loyalty card settings (Plus) |
+| `POST /admin/api/theme` | Choose the shop's look |
 | `GET/POST /admin/api/shop-message` | Message shown on Home |
 | `GET /admin/api/users`, `.../<id>/detail`, `DELETE .../<id>`, `POST .../<id>/reset-password` | Customer management |
 | `POST /admin/api/push/test` | Send a test notification to this admin's phones |
@@ -814,7 +896,10 @@ only** and check the `[prego] ... database:` line printed at start-up (never exp
 deploy/deploy.sh pregocafe  # asks first; --yes to skip (the shop name is required)
 deploy/reminder-job.sh pregocafe  # one-off: create the morning-reminder Cloud Scheduler job
 deploy/backup-db.sh pregocafe   # take a manual copy of the live database
+TRIAL_ENDS=2027-02-12 deploy/deploy.sh <shop>   # optional: a free trial for a new shop (see 9.10)
 ```
+
+A separate **demo shop** for showing the app (its own database and port, never Prego's data) runs with `scripts/demo.sh`.
 
 `deploy.sh` is safe to re-run. It backs up the live database first and stops if the backup fails.
 
@@ -837,6 +922,8 @@ Everything goes to stdout and appears in Cloud Run logs. App lines are prefixed 
 | `[prego] activity: login user=NAME` | One line per real action: `login`, `login failed`, `logout`, `registered`, `order placed`, `order marked done/pending` |
 | `[prego] push order-N: X admin phone(s), Y accepted, Z failed` | Result of an admin push |
 | `[prego] ready push ...`, `[prego] reminders: ...` | Customer push and reminder results |
+| `[prego] free trial: <date> is the last free day (active/grace/over)` | Printed at start-up only for a shop with a trial |
+| `[prego] signed-out poll: reason=... path=...` | A page polled after its session ended (no-cookie, user-missing, password-changed) |
 
 Activity lines name the user but never passwords, and a failed sign-in logs a username only if that account exists.
 Polling is not logged. To read them:
@@ -859,6 +946,7 @@ gcloud logging read 'resource.type="cloud_run_revision" AND resource.labels.serv
 | **No front-end framework or build step** | Nothing to compile; a small, fast, installable page; easy to change | More manual DOM code |
 | **Polling plus Web Push** | Polling is simple and instant when the app is open; push covers locked phones | Polling only runs while the page is visible and only while needed |
 | **One deploy per shop, config in JSON** | Strong isolation between shops, trivial to add one | N services to deploy and watch |
+| **Plans and trials as config, not code branches** | One codebase; a shop's plan and trial are a line in its settings file, checked in one function each (`plan_is_plus`) | Features are gated in several places, so each needs a test for the Standard case |
 | **Background threads for push** | An order never waits on a notification | Threads must use their own DB connection |
 
 **Multi-shop and a shared database.** The chosen model is one deployment (and one SQLite database) per shop.
@@ -887,7 +975,9 @@ would need re-testing.
 | To add... | Start here |
 |---|---|
 | A new shop | Copy `shops/pregocafe.json`, add `static/<shop>/` with the logo and icons, add `shops/<name>.deploy.env`, deploy with `deploy/deploy.sh <name>` (see `docs/new-shop-plan.md`) |
-| Prices on the menu | The columns exist (`price_cents`, `surcharge_cents`). Compute the total in `build_order_lines()` on the server, store a price per order item at order time, and expose it through `menu.get_menu()` only when an admin setting is on |
+| Online payment | Deliberately not built (pay at pick up). Prices and totals already exist (`line_cents`, `order_total_fields()`), so a payment step would go after `build_order_lines()` and before `save_order()` |
+| A new Plus feature | A module like `loyalty.py`: gate it with `plan_is_plus()` on the server, add an owner switch in `settings` (off by default), and test the Standard-plan refusal |
+| A new colour look | A CSS file in `static/themes/` and a line in `THEMES` in `app.py` |
 | A free trial for a shop | Set `trial_ends` (YYYY-MM-DD, last free day) in `shops/<shop>.json` or `TRIAL_ENDS=` when deploying. `trial.py` decides the state (active, grace, over); `plan_is_plus()` in `prices.py`/`loyalty.py` gives Plus features while it is active or in grace; `get_ordering()` pauses customers (not staff) once it is over; `base.html` shows staff the countdown. No date = nothing changes (Prego has none) |
 | A new drink or option | `menu.py` (add a small idempotent migration recorded in `menu_migrations`) |
 | A new page | A template extending `base.html`, a route in `app.py` with `@login_required`/`@admin_required`, a script in `static/` |
