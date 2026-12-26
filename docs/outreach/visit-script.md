@@ -1,0 +1,55 @@
+# Cafe visit script
+
+One page for walking into a cafe. Everything here matches the business plan (`docs/business-plan.md`): no price is quoted until the price is decided, and no POS link or online payment is promised.
+
+**Goal of a visit:** a 10-minute demo and the owner's email or phone. Not a sale.
+
+## Before you go
+- Pick a quiet time (mid-morning after the rush, or mid-afternoon). Never the morning rush.
+- Phone charged, signed in to live Prego as a customer. Flyer printed. Laptop demo only if invited to sit down (`scripts/demo.sh reset`).
+- Follow the cafe on Instagram a few days before, so the name rings a bell.
+- Order a coffee while you are there. Be a customer first.
+
+## The opening (15 seconds)
+"Hi, I run a small app called Pick Me Up. Cafes use it so customers order ahead from their phone and skip the queue. Prego in Bundoora has been using it for a while. Is the owner or manager around for five minutes? I'm not selling anything today, I'd just like to show them."
+
+If the owner is not in: leave the flyer, ask for the best time to come back and an email. Write it in the sheet.
+
+## The 2-minute demo (live Prego, on your phone)
+1. **Customer side:** open Prego, tap a drink, pick size and milk, tap Submit. "That's all the customer does. No app to download, no card."
+2. **Staff side:** show the order arriving, on the Counter screen if you have it, with the chime. "Your team sees it here, next to the machine. One tap on Ready."
+3. **My usual:** "Regulars reorder in one tap from the home page."
+4. **What it isn't:** "Customers pay at pick up as normal, so there are no card fees, and nothing changes in your till."
+
+Say less than you want to. Let them tap it themselves.
+
+## The offer
+"First month free. I set it up for you with your menu and logo, I print your QR poster, and there's no contract. At the end of the month you decide whether to carry on."
+
+If they ask about the price: "I'm finalising pricing now. It's one flat monthly price per cafe, no per-order fees, and I'll confirm it in writing before anything is charged." Do not give a number.
+
+## The ask
+"Can I set it up for you? I'd need your logo, your menu and your opening hours. I can do that from a photo of the menu on WhatsApp." If yes, note the contact and book the go-live date. If not yet: "Can I email you the one-pager and check back next week?"
+
+## Likely questions
+| They ask | You say |
+|---|---|
+| "What does it cost?" | See above: flat monthly price, first month free, confirmed in writing before any charge. No number yet. |
+| "Does it connect to my POS?" | "Not yet. Orders appear on a screen your team makes from, and the customer pays at the counter as normal. If a link becomes important to you, tell me which POS you use." Do not promise a date. |
+| "Can customers pay in the app?" | "No, deliberately. They pay at pick up, so you pay no card fees and there are no refunds to manage." |
+| "What if we get slammed?" | "You can pause ordering with one switch, and set a message like 'back in 10'." |
+| "What if the internet or the phone goes down?" | "Orders only come from customers who are online anyway, and it's a web page, so any phone or tablet works. A new order also pushes to staff phones." |
+| "Who handles support?" | "Me, directly: email or message. I'm local." (Decide your reply-time promise first; see the plan.) |
+| "Do I need to sign a contract?" | "No. Month to month, cancel any time." (Write the terms before the first paying shop.) |
+| "Is it safe for my customers' details?" | "We keep a name, username and, if they choose, a mobile number so you can contact them. No card details are ever stored." |
+| "What happens to my data if I stop?" | "Decide and write this down before you are asked (see plan, open questions)." |
+| "I'll think about it." | "Of course. I'll leave the flyer. Can I send you the 18-second video so you can see it moving?" |
+
+## After the visit (same day)
+1. Fill the row in `prospects.csv`: visited date, demo date, what they said, what they said about price, next step and date.
+2. Within two days: send a short message with the flyer PDF and the video link, and say what you'll do next.
+3. If they said yes: ask for logo, menu, hours; book go-live; add `trial_ends` (go-live plus one month) when you deploy (see `docs/new-shop-plan.md`).
+4. Ask every cafe, yes or no: "Do you know another owner who might like to see it?"
+
+## Numbers to watch (from the plan, by 2027-03-31)
+25 cafes visited or contacted, 12 demos, 5 trials started, 3 paying. Count them from `prospects.csv`.
