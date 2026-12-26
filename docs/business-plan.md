@@ -100,7 +100,7 @@ On the roadmap, not sold yet: POS integration (Plus), estimated wait time. Do no
 
 **If a cafe asks the price:** say pricing is being finalised, the first month is free, and you will confirm the monthly price in writing before anything is charged. Do not quote a number until the price is decided.
 
-**Offer:** first month free, no contract, set up with their menu. **[YOU]** Decide the trial rule (month starts on set-up day or on the first real order) and what happens if they stop (data export, how to cancel). Write it on the page and in the flyer.
+**Offer:** first month free, no contract, set up with their menu. **Trial rule (decided and built 2026-12-26):** the free month starts at go-live (QR poster up and counter screen running), not at set-up. During it the cafe has every Plus feature. Staff see a countdown for the last 7 days, then there is a 14-day grace period where ordering keeps working, then customers are paused (staff can still sign in; the menu and orders are kept). To continue, the cafe emails you and you confirm the monthly price in writing; to extend, you change the date. **[YOU]** Still to decide: what happens if they stop (data export, how to cancel). Write the trial rule on the page and in the flyer.
 
 **Funnel and targets (proposed, to adjust):**
 
@@ -187,7 +187,7 @@ The spread is the point: whether the real cost is $20 or $45 changes the shops n
 
 | When | Action |
 |---|---|
-| Week of 28 Dec | End-of-month cost check: real hosting cost per shop; fill in section 11. Decide trial rule, billing method and support promise. |
+| Week of 28 Dec | End-of-month cost check: real hosting cost per shop; fill in section 11. Decide billing method and support promise (the trial rule is done). |
 | Early Jan | Terms of service and privacy policy drafted. Set up the prospect sheet. Print flyers. Make the "from the shop" video captions if you want muted autoplay. |
 | 5 Jan 2027 | Apply for the sole trader ABN (no GST, no trading name) as soon as the service reopens. |
 | Jan | Shop visits: ask which POS each uses and how they order today. Target 10 visits. Collect answers to the market questions in section 3. |
