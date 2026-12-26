@@ -1,4 +1,4 @@
-"""Free trial: Plus features until the last free day, a week of grace, then customers are paused (staff are not)."""
+"""Free trial: Plus features until the last free day, two weeks of grace, then customers are paused (staff are not)."""
 from datetime import date, timedelta
 
 import pytest
@@ -20,7 +20,7 @@ def test_no_trial_means_nothing_changes(customer, admin, menu):
     assert b"free trial" not in admin[0].get("/admin").data
 
 
-@pytest.mark.parametrize("offset,state", [(30, "active"), (0, "active"), (-1, "grace"), (-7, "grace"), (-8, "over")])
+@pytest.mark.parametrize("offset,state", [(30, "active"), (0, "active"), (-1, "grace"), (-14, "grace"), (-15, "over")])
 def test_states(monkeypatch, offset, state):
     set_trial(monkeypatch, offset)
     assert trial.status(appmod.SHOP_SETTINGS)["state"] == state
@@ -34,19 +34,19 @@ def test_trial_gives_plus_features_on_a_standard_plan(monkeypatch):
     assert prices.plan_is_plus(s) and loyalty.plan_is_plus(s)
     set_trial(monkeypatch, -3)                     # grace: still has them
     assert prices.plan_is_plus(s)
-    set_trial(monkeypatch, -8)                     # over: back to the real plan
+    set_trial(monkeypatch, -15)                     # over: back to the real plan
     assert not prices.plan_is_plus(s) and not loyalty.plan_is_plus(s)
 
 
 def test_ordering_works_during_trial_and_grace(customer, admin, menu, monkeypatch, db):
-    for off in (10, 0, -1, -7):
+    for off in (10, 0, -1, -14):
         set_trial(monkeypatch, off)
         db.execute("UPDATE orders SET status='done'"); db.commit()      # keep clear of the 3-waiting limit
         assert place(customer[0], menu).status_code == 201
 
 
 def test_customers_are_paused_after_grace_but_staff_can_order(customer, admin, menu, monkeypatch):
-    set_trial(monkeypatch, -8)
+    set_trial(monkeypatch, -15)
     r = place(customer[0], menu)
     assert r.status_code == 503 and r.get_json()["message"] == trial.OVER_MESSAGE
     assert customer[0].get("/api/ordering-status").get_json()["blocked"] is True
@@ -64,7 +64,7 @@ def test_staff_countdown_banner(admin, monkeypatch):
     assert b"Your free trial ends today" in admin[0].get("/admin").data
     set_trial(monkeypatch, -2)
     assert b"Your free trial has ended" in admin[0].get("/admin").data
-    set_trial(monkeypatch, -9)
+    set_trial(monkeypatch, -16)
     assert b"Ordering is paused for customers" in admin[0].get("/admin").data
 
 

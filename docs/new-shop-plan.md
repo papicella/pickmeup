@@ -125,7 +125,7 @@ Every new cafe gets a free first month with every Plus feature. It is a date, no
 - Set it in `shops/<shop>.json` (`"trial_ends": "2027-02-12"`) or at deploy with `TRIAL_ENDS=2027-02-12 deploy/deploy.sh <shop>` (the deploy value wins). The shop's real `plan` (Starter or Plus) is what applies after the trial.
 - Start it at go-live, not at deploy. Last free day = go-live + one month. Write the date in your diary.
 - **7 days before the end:** staff see "Your free trial ends in N days" at the top of their screens (customers see nothing). Contact the cafe yourself then, and confirm the monthly price in writing.
-- **After the last free day:** staff see "Your free trial has ended". Ordering keeps working for a 7-day grace period.
+- **After the last free day:** staff see "Your free trial has ended". Ordering keeps working for a 14-day grace period.
 - **After the grace period:** customers see "Ordering is paused for now"; staff can still sign in and order. Menu, users and orders are kept.
 - **Cafe carries on:** change the plan if needed, remove `trial_ends` (or set it far ahead) and redeploy. **Extend:** change the date and redeploy.
 - **Never set it on Prego.** No date = not a trial shop, nothing changes. The start-up log shows `[prego] free trial: <date> is the last free day (active|grace|over)`.

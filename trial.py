@@ -1,14 +1,14 @@
 """Free trial: a shop can have a trial_ends date (YYYY-MM-DD, last free day).
 
 * Until that day the cafe has every Plus feature, whatever its real plan is.
-* The 7 days after it are a grace period: still fully working, staff are told the trial has ended.
+* The 14 days after it are a grace period: still fully working, staff are told the trial has ended.
 * After the grace period customers see "ordering is paused" (staff can still sign in and order); the cafe's data is kept.
 * Extending a trial = change the date and redeploy. No trial_ends = not a trial shop; nothing here applies.
 """
 from datetime import date, datetime, timedelta
 from zoneinfo import ZoneInfo
 
-GRACE_DAYS = 7
+GRACE_DAYS = 14
 WARN_DAYS = 7             # staff see the countdown from this many days before the end
 OVER_MESSAGE = "Ordering is paused for now. Please check back soon."
 
