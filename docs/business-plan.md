@@ -133,7 +133,7 @@ Track each stage in the same sheet as the prospect list. If visits are not turni
 - **Order of work:** ABN this week, check and register the business name if needed, first invoice with the ABN on it. GST wording has already been removed from the site and flyer.
 - **Terms of service** for shops (what is provided, uptime promise or none, cancellation, who owns the data, what happens to data when a shop leaves) and a **privacy policy** (you store customer names, phone numbers and order history for shops). Needs to exist before the first paying shop.
 - **Insurance:** ask a broker about professional indemnity and cyber cover for a software service.
-- **Billing method:** not decided. **[YOU]** pick how shops pay (invoice, bank transfer, direct debit) and send a first invoice template.
+- **Billing method:** shops pay by direct deposit or PayID (decided 2026-12-26). No card payments. **[YOU]** still decide how often (monthly in advance or arrears) and the payment terms (for example 7 or 14 days). After the ABN is issued, Claude builds a simple invoice template with both payment options (see the ABN checklist).
 - **Trade mark and domain:** check the name "Pick Me Up" is clear to use for this service; pickmeup.cafe is registered.
 - **Business Victoria:** the guide, one-page action plan and marketing plan templates, and their free advisory and course options are a good check that nothing is missed.
 
@@ -187,7 +187,7 @@ The spread is the point: whether the real cost is $20 or $45 changes the shops n
 
 | When | Action |
 |---|---|
-| Week of 28 Dec | End-of-month cost check: real hosting cost per shop; fill in section 11. Decide billing method and support promise (the trial rule is done). |
+| Week of 28 Dec | End-of-month cost check: real hosting cost per shop; fill in section 11. Decide billing frequency and payment terms (payment is by direct deposit or PayID) and the support promise (the trial rule is done). |
 | Early Jan | Terms of service and privacy policy drafted. Set up the prospect sheet. Print flyers. Make the "from the shop" video captions if you want muted autoplay. |
 | 5 Jan 2027 | Apply for the sole trader ABN (no GST, no trading name) as soon as the service reopens. |
 | Jan | Shop visits: ask which POS each uses and how they order today. Target 10 visits. Collect answers to the market questions in section 3. |
