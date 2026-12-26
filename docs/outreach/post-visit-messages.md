@@ -1,6 +1,6 @@
 # Post-visit messages
 
-Copy, fill in the [square brackets], send. No price is quoted anywhere: pricing is TBC (first month free, no contract, price confirmed in writing before any charge). Attach `docs/leave-behind/pickmeup-leave-behind.pdf` to the first one.
+Copy, fill in the [square brackets], send. The messages don't state a price: you quote it out loud on the visit (Starter $50, Plus $70), and the website and flyer still say TBC. Everything is confirmed in writing before any charge. Attach `docs/leave-behind/pickmeup-leave-behind.pdf` to the first one.
 
 ## Links (already filled into the messages below)
 
@@ -44,7 +44,7 @@ https://pickmeup.cafe/assets/video/why-cafes.mp4
 
 To recap: customers order from their phone and skip the queue, your team gets a chime and an order screen next to the machine, and customers pay at pick up, so no card fees and no app to download.
 
-The first month is free and there's no contract. I set it up with your menu and logo and print a QR poster for the counter. Pricing is being finalised, and I'll confirm the monthly price in writing before anything is charged.
+The first month is free and there's no contract. I set it up with your menu and logo and print a QR poster for the counter. I'll confirm the monthly price in writing before anything is charged.
 
 To get going I need your logo, your menu (a photo is fine) and your opening hours. Reply here or message me on [mobile] and I'll start this week.
 

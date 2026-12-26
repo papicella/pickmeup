@@ -98,7 +98,7 @@ On the roadmap, not sold yet: POS integration (Plus), estimated wait time. Do no
 5. **Local cafe and small-business Facebook groups and owner networks:** share the video and a plain offer, following each group's rules on promotion.
 6. **Referrals:** a cafe owner knows other owners. Ask every signed shop for two introductions.
 
-**If a cafe asks the price:** say pricing is being finalised, the first month is free, and you will confirm the monthly price in writing before anything is charged. Do not quote a number until the price is decided.
+**If a cafe asks the price (decided 2026-12-26):** quote it out loud only: Starter $50 a month, Plus $70, first month free, confirmed in writing before anything is charged. The website and flyer stay at TBC and nothing is written down with a price yet. Note each owner's reaction after the visit. After about five visits: if most say it is fine, publish $50/$70 on the website and flyer; if there is hesitation, try $40 for the next five and compare. Optional: a founding price of $40 a month locked for the first year for the first two or three cafes, offered only if they hesitate, in return for a testimonial or introduction.
 
 **Offer:** first month free, no contract, set up with their menu. **Trial rule (decided and built 2026-12-26):** the free month starts at go-live (QR poster up and counter screen running), not at set-up. During it the cafe has every Plus feature. Staff see a countdown for the last 7 days, then there is a 14-day grace period where ordering keeps working, then customers are paused (staff can still sign in; the menu and orders are kept). To continue, the cafe emails you and you confirm the monthly price in writing; to extend, you change the date. **[YOU]** Still to decide: what happens if they stop (data export, how to cancel). Write the trial rule on the page and in the flyer.
 
@@ -153,33 +153,35 @@ Track each stage in the same sheet as the prospect list. If visits are not turni
 
 **Price per shop: TBC.** The real price is decided after a full month of Prego data. For illustration only, the tables below use Starter $50 and Plus $70 (no GST, as you are not registered) and a 70/30 Starter/Plus mix, about **$56 per shop per month**. Treat every figure here as a worked example, not a decision.
 
-**Cost per shop:** your earlier estimate was **$20 to $45 a month**, driven by hours the service is awake rather than by order count. That is an estimate, not a bill. The free credit means nothing has really been charged yet. **[YOU]** replace it with the real figure from the end-of-December cost check.
+**Cost per shop (working figure, 2026-12-26): about $25 a month.** December's Google Cloud bill for Prego was about $14 with five days to go, so roughly $16 to $17 for the month, and it includes a lot of deploys and testing. Hosting cost follows the hours the service is awake (Prego opens about 12 hours a day), not the number of orders, so a busy cafe costs about the same as a quiet one with the same hours. A $25 working figure adds a buffer for different opening hours, growth and backups. The free credit means nothing has really been charged yet. **[YOU]** replace it with the final December figure when the month closes, and re-check after the first non-Prego shop.
 
-| Shops | Revenue / month | Hosting at $20 each | Left over | Hosting at $45 each | Left over |
-|---|---|---|---|---|---|
-| 3 | $168 | $60 | $108 | $135 | $33 |
-| 5 | $280 | $100 | $180 | $225 | $55 |
-| 10 | $560 | $200 | $360 | $450 | $110 |
-| 20 | $1,120 | $400 | $720 | $900 | $220 |
+| Shops | Revenue / month | Hosting at $25 each | Left over |
+|---|---|---|---|
+| 3 | $168 | $75 | $93 |
+| 5 | $280 | $125 | $155 |
+| 10 | $560 | $250 | $310 |
+| 20 | $1,120 | $500 | $620 |
 
 (Before your time, income tax, payment fees and shared costs such as the domain.)
 
 **What this says, plainly:**
-- At the illustrative $50/$70 the price covers hosting even at the high end of the estimate, with a thin margin (20 shops leave about $220 a month). At the low end, 20 shops leave about $720 a month before your time. Better, but still modest: this is extra income, not a living, unless the shop count grows well beyond 20.
+- At the illustrative $50/$70 mix ($56 a shop) hosting at $25 leaves about $31 a shop, so 20 shops leave about $620 a month before your time. That is extra income, not a living, unless the shop count grows well beyond 20.
+- A lower price shrinks this fast: at $25 a shop for hosting, a $35 price would leave only $10.
 - So there are three levers to settle before you push hard on marketing:
   1. **Cost down:** look for the real cost per shop and whether Cloud Run can scale to zero outside opening hours without hurting the first order of the morning.
   2. **Set the price and structure (decision pending, 2026-12-26):** a setup fee (currently none), annual prepay, a higher Plus, or charging for set-up and menu loading. A small setup fee of a few hundred dollars changes the early numbers more than the monthly price does.
   3. **Volume with low support:** only worthwhile if support stays light.
 
-**Margin per shop and shops needed** (mix of $56 revenue per shop; hosting only, before tax and your time):
+**Margin per shop and shops needed** (hosting $25 a shop, hosting only, before tax and your time):
 
-| Hosting per shop | Left over per shop | Shops for $500/mo | Shops for $1,000/mo |
+| Price per shop | Left over per shop | Shops for $500/mo | Shops for $1,000/mo |
 |---|---|---|---|
-| $20 (low) | $36 | 14 | 28 |
-| about $32 (middle) | $24 | 21 | 42 |
-| $45 (high) | $11 | 46 | 91 |
+| $35 | $10 | 50 | 100 |
+| $50 (Starter, illustrative) | $25 | 20 | 40 |
+| $56 (70/30 mix, illustrative) | $31 | 17 | 33 |
+| $70 (Plus, illustrative) | $45 | 12 | 23 |
 
-The spread is the point: whether the real cost is $20 or $45 changes the shops needed for the same income by a factor of three. That is why the end-of-December cost check comes before any push on volume.
+The price matters far more than the hosting cost now: hosting is roughly settled at about $25, so the margin is decided by what you charge. That is why the price decision (after a full month of Prego data) comes before any push on volume.
 
 - Decide the break-even in your own terms: how many shops make your time worth it? **[YOU]** write that number down; every marketing target flows from it.
 
@@ -187,7 +189,7 @@ The spread is the point: whether the real cost is $20 or $45 changes the shops n
 
 | When | Action |
 |---|---|
-| Week of 28 Dec | End-of-month cost check: real hosting cost per shop; fill in section 11. Decide billing frequency and payment terms (payment is by direct deposit or PayID) and the support promise (the trial rule is done). |
+| Week of 28 Dec | End-of-month cost check: confirm the final December figure (working figure is $25 a shop with buffer; section 11). Decide billing frequency and payment terms (payment is by direct deposit or PayID) and the support promise (the trial rule is done). |
 | Early Jan | Terms of service and privacy policy drafted. Set up the prospect sheet. Print flyers. Make the "from the shop" video captions if you want muted autoplay. |
 | 5 Jan 2027 | Apply for the sole trader ABN (no GST, no trading name) as soon as the service reopens. |
 | Jan | Shop visits: ask which POS each uses and how they order today. Target 10 visits. Collect answers to the market questions in section 3. |

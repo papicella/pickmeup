@@ -1,6 +1,6 @@
 # Cafe visit script
 
-One page for walking into a cafe. Everything here matches the business plan (`docs/business-plan.md`): no price is quoted until the price is decided, and no POS link or online payment is promised.
+One page for walking into a cafe. Everything here matches the business plan (`docs/business-plan.md`): the price is quoted out loud only (never on the website, flyer or in writing yet), and no POS link or online payment is promised.
 
 **Goal of a visit:** a 10-minute demo and the owner's email or phone. Not a sale.
 
@@ -26,7 +26,7 @@ Say less than you want to. Let them tap it themselves.
 ## The offer
 "First month free. I set it up for you with your menu and logo, I print your QR poster, and there's no contract. At the end of the month you decide whether to carry on."
 
-If they ask about the price: "I'm finalising pricing now. It's one flat monthly price per cafe, no per-order fees, and I'll confirm it in writing before anything is charged." Do not give a number.
+If they ask about the price (they will): "Starter is $50 a month, Plus is $70 and adds prices and loyalty. One flat price per cafe, no per-order fees, first month free, and I'll confirm it in writing before anything is charged." Then stop talking and watch their reaction, and write it down after. Don't negotiate on the spot; if they hesitate, say "that's useful to know" and move on. Founding-cafe price (first 2 or 3 cafes only, offer it only if they hesitate): $40 a month locked for the first year, in return for a testimonial or an introduction.
 
 ## The ask
 "Can I set it up for you? I'd need your logo, your menu and your opening hours. I can do that from a photo of the menu on WhatsApp." If yes, note the contact and book the go-live date. If not yet: "Can I email you the one-pager and check back next week?"
@@ -34,7 +34,7 @@ If they ask about the price: "I'm finalising pricing now. It's one flat monthly 
 ## Likely questions
 | They ask | You say |
 |---|---|
-| "What does it cost?" | See above: flat monthly price, first month free, confirmed in writing before any charge. No number yet. |
+| "What does it cost?" | "$50 a month for Starter, $70 for Plus. First month free, confirmed in writing before any charge." Note their reaction. |
 | "Does it connect to my POS?" | "Not yet. Orders appear on a screen your team makes from, and the customer pays at the counter as normal. If a link becomes important to you, tell me which POS you use." Do not promise a date. |
 | "Can customers pay in the app?" | "No, deliberately. They pay at pick up, so you pay no card fees and there are no refunds to manage." |
 | "What if we get slammed?" | "You can pause ordering with one switch, and set a message like 'back in 10'." |
