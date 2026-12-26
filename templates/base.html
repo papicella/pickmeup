@@ -87,6 +87,7 @@
     {% if g.user %}
     <script src="{{ url_for('static', filename='signed_out.js') }}"></script>
     <div id="pauseBanner" class="pause-banner" role="status" hidden></div>
+    {% if trial_notice %}<div class="pause-banner trial-banner" role="status"><strong>{{ trial_notice[0] }}</strong><div>{{ trial_notice[1] }}</div></div>{% endif %}
     <script>
     /* Ordering pause: every page learns straight away (and every 20s) if the cafe has paused ordering, so customers
        are told up front, and a late "paused" reply from the server is shown kindly instead of as an error. */

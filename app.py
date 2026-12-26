@@ -22,6 +22,7 @@ from pywebpush import WebPushException, webpush
 import menu
 import loyalty
 import prices
+import trial
 import segno
 from werkzeug.middleware.proxy_fix import ProxyFix
 from werkzeug.security import check_password_hash, generate_password_hash
@@ -152,11 +153,15 @@ def load_shop(name):
     if plan not in ("standard", "plus"):
         raise SystemExit(f"{path}: plan must be 'standard' or 'plus', not {plan!r}")
     s["plan"] = plan
+    # free trial: last free day, or blank. TRIAL_ENDS (set at deploy) wins over the shop file. See trial.py.
+    s["trial_ends"] = trial.parse(os.environ.get("TRIAL_ENDS") or s.get("trial_ends"), f"{path}: trial_ends")
     s["key"] = name
     return s
 
 
 SHOP_SETTINGS = load_shop(SHOP)
+if SHOP_SETTINGS.get("trial_ends"):
+    print(f"[prego] free trial: {SHOP_SETTINGS['trial_ends']} is the last free day ({trial.status(SHOP_SETTINGS)['state']})", flush=True)
 
 
 def load_secret_key():
@@ -429,6 +434,14 @@ def inject_shop():
 
 
 @app.context_processor
+def inject_trial_notice():
+    """The free-trial countdown, for staff only."""
+    if not (g.get("user") and g.user["is_admin"]):
+        return {}
+    return {"trial_notice": trial.staff_notice(SHOP_SETTINGS)}
+
+
+@app.context_processor
 def inject_today():
     d = datetime.now(LOCAL_TZ)
     return {"today": f"{d:%A} {ordinal(d.day)} of {d:%B %Y}"}
@@ -482,10 +495,14 @@ def get_ordering(db):
     """Can this person order right now? Customers cannot while ordering is paused by staff or outside opening
     hours; staff (admins) always can. 'paused' is the staff switch, 'closed' is the opening hours."""
     rows = dict(db.execute("SELECT key, value FROM settings WHERE key IN ('ordering_paused','pause_message')").fetchall())
-    paused = rows.get("ordering_paused") == "1"
+    staff = bool(g.user and g.user["is_admin"])
+    trial_over = trial.ordering_is_off(SHOP_SETTINGS) and not staff      # free trial ended: customers wait, staff carry on
+    paused = rows.get("ordering_paused") == "1" or trial_over
     closed = shop_closed()
     hours = SHOP_SETTINGS.get("hours")
-    if paused:
+    if trial_over:
+        msg = trial.OVER_MESSAGE
+    elif paused:
         msg = (rows.get("pause_message") or "").strip() or PAUSE_DEFAULT_MSG
     elif closed:
         msg = f"We\u2019re closed right now. We open {next_open_phrase()}."

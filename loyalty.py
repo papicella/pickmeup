@@ -8,13 +8,15 @@
   Redeeming counts straight away, so a customer cannot use the same reward twice before the first order is made.
 """
 
+import trial
+
 TARGET_CHOICES = (5, 8, 10, 15)        # the only numbers an owner can pick
 TARGET_DEFAULT = 10
 PLUS_NOTE = "The loyalty card is available on Plus. Contact us to upgrade."
 
 
 def plan_is_plus(shop_settings):
-    return str(shop_settings.get("plan", "standard")).lower() == "plus"
+    return str(shop_settings.get("plan", "standard")).lower() == "plus" or trial.has_plus_features(shop_settings)   # a free trial has every Plus feature
 
 
 def _get(db, key):

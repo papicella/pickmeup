@@ -47,6 +47,7 @@ def clean_state(monkeypatch):
     _BASELINE.backup(live)
     live.close()
     monkeypatch.setitem(appmod.SHOP_SETTINGS, "plan", "standard")
+    monkeypatch.setitem(appmod.SHOP_SETTINGS, "trial_ends", None)      # not a trial shop unless a test says so
     # the shop is "open" unless a test says otherwise, and no real push is ever attempted
     monkeypatch.setattr(appmod, "shop_closed", lambda *a, **k: False)
     monkeypatch.setattr(appmod, "notify_admins_async", lambda *a, **k: None)

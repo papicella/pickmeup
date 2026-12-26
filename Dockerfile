@@ -10,7 +10,7 @@ WORKDIR /app
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 COPY --from=litestream /usr/local/bin/litestream /usr/local/bin/litestream
-COPY app.py menu.py prices.py loyalty.py ./
+COPY app.py menu.py prices.py loyalty.py trial.py ./
 COPY templates ./templates
 COPY shops ./shops
 COPY static ./static

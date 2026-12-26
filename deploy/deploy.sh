@@ -144,6 +144,7 @@ echo "==> Building and deploying (this takes a few minutes)"
 # every order is copied to Cloud Storage straight away, and --cpu-boost speeds up the start.
 ENV_VARS="COOKIE_SECURE=1,REPLICA_URL=gcs://${BUCKET}/prego,SHOP=${SHOP}"
 [ -z "${PLAN:-}" ] || ENV_VARS="${ENV_VARS},PLAN=${PLAN}"      # optional one-off override of the shop file's plan (see README, "Plans")
+[ -z "${TRIAL_ENDS:-}" ] || ENV_VARS="${ENV_VARS},TRIAL_ENDS=${TRIAL_ENDS}"      # free trial: last free day, YYYY-MM-DD (see trial.py)
 g run deploy "$SERVICE" --source . --region "$REGION" \
   --service-account "$SA_EMAIL" --allow-unauthenticated \
   --min-instances 0 --max-instances 1 --no-cpu-throttling --cpu-boost \

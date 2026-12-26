@@ -10,6 +10,8 @@
 Prices are whole cents, GST-inclusive. All checks live here and in the routes; the page is only a view.
 """
 
+import trial
+
 MAX_CENTS = 100_000            # $1,000: far above any drink, so a typo like 40000 for $4 is refused
 NAME_MAX = 40
 FOOD_DESC_MAX = 200
@@ -19,7 +21,7 @@ KINDS = {"milks": ("milk_types", "milk"), "flavours": ("flavour_options", "flavo
 
 
 def plan_is_plus(shop_settings):
-    return str(shop_settings.get("plan", "standard")).lower() == "plus"
+    return str(shop_settings.get("plan", "standard")).lower() == "plus" or trial.has_plus_features(shop_settings)   # a free trial has every Plus feature
 
 
 def switch_is_on(db):
