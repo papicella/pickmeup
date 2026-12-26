@@ -75,6 +75,9 @@ Python dependencies (`requirements.txt`): `Flask`, `gunicorn`, `tzdata`, `segno`
 .
 ├── app.py                 Flask app: config, schema + migrations, auth, every route, push, reminders (~2,100 lines)
 ├── menu.py                Menu tables, one-off menu migrations/seed data, get_menu() (~350 lines)
+├── prices.py              Plus feature: menu prices, the Prices tab rules, the on/off switch
+├── loyalty.py             Plus feature: the loyalty card (stamps, free drink)
+├── trial.py               Free trial: trial_ends date -> Plus features, 14-day grace, then customers paused
 ├── requirements.txt
 ├── Dockerfile             python:3.12-slim + the litestream binary; CMD is deploy/container-start.sh
 ├── shops/
@@ -872,7 +875,7 @@ would need re-testing.
 
 - **No CSRF tokens.** State-changing requests rely on `SameSite=Lax` cookies and, for the JSON APIs, a JSON
   content type. Adding a token is the main hardening item if the threat model widens.
-- **Tests are unit-level only.** `tests/` (129 pytest tests) covers logic, auth, orders, admin and the database, but not the browser JavaScript or live push delivery. Run it after every change (see below).
+- **Tests are unit-level only.** `tests/` (about 330 pytest tests) covers logic, auth, orders, admin and the database, but not the browser JavaScript or live push delivery. Run it after every change (see below).
 - **Single instance.** The app cannot scale out while it uses SQLite; one instance is plenty for a cafe.
 - **Polling cadence.** A phone with the app open sees changes within 15 to 20 seconds; instant delivery when
   locked depends on Web Push, which needs the app installed to the Home Screen.
@@ -885,6 +888,7 @@ would need re-testing.
 |---|---|
 | A new shop | Copy `shops/pregocafe.json`, add `static/<shop>/` with the logo and icons, add `shops/<name>.deploy.env`, deploy with `deploy/deploy.sh <name>` (see `docs/new-shop-plan.md`) |
 | Prices on the menu | The columns exist (`price_cents`, `surcharge_cents`). Compute the total in `build_order_lines()` on the server, store a price per order item at order time, and expose it through `menu.get_menu()` only when an admin setting is on |
+| A free trial for a shop | Set `trial_ends` (YYYY-MM-DD, last free day) in `shops/<shop>.json` or `TRIAL_ENDS=` when deploying. `trial.py` decides the state (active, grace, over); `plan_is_plus()` in `prices.py`/`loyalty.py` gives Plus features while it is active or in grace; `get_ordering()` pauses customers (not staff) once it is over; `base.html` shows staff the countdown. No date = nothing changes (Prego has none) |
 | A new drink or option | `menu.py` (add a small idempotent migration recorded in `menu_migrations`) |
 | A new page | A template extending `base.html`, a route in `app.py` with `@login_required`/`@admin_required`, a script in `static/` |
 | A new setting switch | A key in the `settings` table, read in `get_ordering()`-style helpers, with an admin route and a toggle on the Settings page |
