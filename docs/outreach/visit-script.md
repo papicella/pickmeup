@@ -46,10 +46,10 @@ If they ask about the price: "I'm finalising pricing now. It's one flat monthly 
 | "I'll think about it." | "Of course. I'll leave the flyer. Can I send you the 18-second video so you can see it moving?" |
 
 ## After the visit (same day)
-1. Fill the row in `prospects.md`: visited date, demo date, what they said, what they said about price, next step and date.
+1. Record in your tracker: visited date, demo date, what they said, what they said about price, next step and date.
 2. Within two days: send a short message with the flyer PDF and the video link, and say what you'll do next.
 3. If they said yes: ask for logo, menu, hours; book go-live; add `trial_ends` (go-live plus one month) when you deploy (see `docs/new-shop-plan.md`).
 4. Ask every cafe, yes or no: "Do you know another owner who might like to see it?"
 
 ## Numbers to watch (from the plan, by 2027-03-31)
-25 cafes visited or contacted, 12 demos, 5 trials started, 3 paying. Count them from `prospects.md`.
+25 cafes visited or contacted, 12 demos, 5 trials started, 3 paying. Count them from your tracker.
