@@ -422,7 +422,7 @@ Requests are short, so contention is negligible at cafe volumes. Counting querie
 ## 8. Authentication, roles and security
 
 **Sessions.** Flask's signed cookie session (`SECRET_KEY`), `HttpOnly`, `SameSite=Lax`, `Secure` in the cloud,
-lifetime 2 hours. The cookie holds only the user id and a `pwv` number.
+lifetime **7 days for staff, 2 hours for customers**, counted from the last visit (`ShopSessions` in `app.py`; the cookie's `adm` and `ts` fields drive it, and `load_user()` also signs out a customer idle over 2 hours even if the old cookie is replayed). The cookie holds the user id, a `pwv` number, and those two fields.
 
 **Signing out other devices.** `users.pw_version` goes up on every password change or staff reset. `load_user()`
 compares it with the `pwv` stored in the cookie and clears the session on a mismatch, so a changed password

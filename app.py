@@ -24,6 +24,7 @@ import loyalty
 import prices
 import trial
 import segno
+from flask.sessions import SecureCookieSessionInterface
 from werkzeug.middleware.proxy_fix import ProxyFix
 from werkzeug.security import check_password_hash, generate_password_hash
 
@@ -181,7 +182,23 @@ app = Flask(__name__)
 # Behind Cloud Run's proxy: use the real https address and host when building links (e.g. the QR code)
 app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1, x_host=1)
 app.secret_key = load_secret_key()
-app.permanent_session_lifetime = timedelta(hours=2)
+# How long someone stays signed in after their last visit to the app. Staff keep a shop phone signed in for a week, so it
+# is not asking them to sign in again after a quiet spell; customers stay at 2 hours. Flask checks a session cookie's age
+# against one app-wide number, so that is set to the longer one, and the customer limit is applied below (the cookie
+# expiry in the interface, and an idle check in load_user, because a cookie can be replayed after the browser forgets it).
+STAFF_SESSION = timedelta(days=7)
+CUSTOMER_SESSION = timedelta(hours=2)
+app.permanent_session_lifetime = STAFF_SESSION
+
+
+class ShopSessions(SecureCookieSessionInterface):
+    def get_expiration_time(self, app, session):
+        if session.permanent:
+            return datetime.now(timezone.utc) + (STAFF_SESSION if session.get("adm") else CUSTOMER_SESSION)
+        return None
+
+
+app.session_interface = ShopSessions()
 app.config.update(SESSION_COOKIE_HTTPONLY=True, SESSION_COOKIE_SAMESITE="Lax",
                   SESSION_COOKIE_SECURE=os.environ.get("COOKIE_SECURE") == "1")   # on when served over HTTPS
 
@@ -377,6 +394,15 @@ def load_user():
         elif session.get("pwv", 0) != g.user["pw_version"]:
             g.auth_reason = "password-changed"
             g.user = None
+        if g.user is not None:
+            staff = bool(g.user["is_admin"])
+            now = int(time.time())
+            if not staff and now - session.get("ts", now) > CUSTOMER_SESSION.total_seconds():
+                g.user = None                  # a customer idle for over 2 hours is signed out (staff get a week)
+                g.auth_reason = "expired"
+            else:
+                session["adm"] = staff         # the cookie's expiry follows this
+                session["ts"] = now            # last visit
         if g.user is None:
             session.clear()        # deleted account, or the password was changed/reset since this device signed in
 
@@ -671,6 +697,7 @@ def login():
             session.permanent = True
             session["user_id"] = user["id"]
             session["pwv"] = user["pw_version"]
+            session["adm"] = bool(user["is_admin"])      # sets how long this sign-in lasts (a week for staff)
             log_activity("login", user["username"])
             return redirect(landing_page(user))
         # only a real account name is logged; whatever was typed for an unknown one could be anything
