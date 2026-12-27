@@ -60,8 +60,9 @@ a{color:var(--coffee)}
 .alerts{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;margin-bottom:14px}
 .alert-btns{display:flex;gap:8px}
 .btn-ghost{background:transparent;border:1px solid var(--mocha);color:var(--espresso)}
-.order-popup{position:fixed;left:12px;right:12px;top:calc(var(--hdr,76px) + 10px);z-index:50;display:flex;gap:10px;align-items:center;background:var(--accent);color:var(--espresso);padding:14px;border-radius:14px;box-shadow:0 8px 24px rgba(0,0,0,.3)}
+.order-popup{position:fixed;left:12px;right:12px;bottom:max(12px,env(safe-area-inset-bottom));z-index:50;display:flex;gap:10px;align-items:center;background:var(--accent);color:var(--espresso);padding:14px;border-radius:14px;box-shadow:0 8px 24px rgba(0,0,0,.3)}
 .order-popup[hidden]{display:none}
+body:has(.cart-bar:not([hidden])) .order-popup{bottom:92px}   /* sits at the bottom so it never covers the buttons at the top of a page; above the cart bar when there is one */
 .order-popup .op-body{flex:1;min-width:0;font-size:15px}
 .order-popup .btn-small{text-decoration:none;background:var(--espresso);color:var(--white);display:inline-block}
 .order-popup .btn-ghost{background:transparent;color:var(--espresso);border-color:var(--espresso)}
