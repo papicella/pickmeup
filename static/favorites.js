@@ -118,7 +118,7 @@
       // the Food pill is greyed out until the shop has food, then it switches this list between drinks and food
       var foodPane = document.getElementById('favFood');
       B.foodSwitch({
-        foods: menu.food || [], pricesOn: !!menu.prices_on, tabC: document.getElementById('favTabCoffee'), tabF: document.getElementById('favTabFood'),
+        foods: menu.food || [], extra: menu.sections || [], pricesOn: !!menu.prices_on, tabC: document.getElementById('favTabCoffee'), tabF: document.getElementById('favTabFood'),
         list: foodPane, drinkEls: [menuEl, document.getElementById('favSearch')], addText: 'Add to favourite',
         onAdd: function (line) { B.addFoodLine(draft, line); renderDraft(); flash('Added ' + line.qty + ' × ' + line.name); }
       });

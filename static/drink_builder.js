@@ -269,23 +269,38 @@
     return root;
   }
   // Turns the greyed-out Food pill on (only when there is food) and switches between the drinks and the food list.
-  // o: { foods, pricesOn, tabC, tabF, list, drinkEls: [elements hidden on Food], onAdd(line), addText, onSwitch(foodOn) }
+  // The owner's own sections (o.extra: [{name, items}]) get a pill each, added after Food: greyed out while a section is
+  // empty, switched on once it has items. o: { foods, extra, pricesOn, tabC, tabF, list, drinkEls: [elements hidden on a
+  // food list], onAdd(line), addText, onSwitch(foodOn) }
   function foodSwitch(o) {
-    if (!o.foods.length) return;                          // no food: the pill stays greyed out
-    o.foods.forEach(function (f) { o.list.appendChild(foodCard(f, o.pricesOn, o.onAdd, o.addText)); });
-    function show(which) {
-      var foodOn = which === 'food';
-      o.tabC.classList.toggle('current', !foodOn); o.tabF.classList.toggle('current', foodOn);
-      o.tabC.setAttribute('aria-pressed', String(!foodOn)); o.tabF.setAttribute('aria-pressed', String(foodOn));
-      o.list.hidden = !foodOn; o.drinkEls.forEach(function (e) { e.hidden = foodOn; });
+    var panes = [{ tab: o.tabF, list: o.list, items: o.foods }];
+    (o.extra || []).forEach(function (sec) {
+      var last = panes[panes.length - 1];
+      var li = h('li', { class: 'soon', 'aria-disabled': 'true', text: sec.name });
+      last.tab.parentNode.insertBefore(li, last.tab.nextSibling);
+      var list = h('div', { class: 'menu-list', hidden: '' });
+      last.list.parentNode.insertBefore(list, last.list.nextSibling);
+      panes.push({ tab: li, list: list, items: sec.items || [] });
+    });
+    var live = panes.filter(function (p) { return p.items.length; });
+    if (!live.length) return;                             // nothing to show anywhere: every extra pill stays greyed out
+    live.forEach(function (p) { p.items.forEach(function (f) { p.list.appendChild(foodCard(f, o.pricesOn, o.onAdd, o.addText)); }); });
+    function show(which) {                                // 'coffee' or one of the live panes
+      var foodOn = which !== 'coffee';
+      o.tabC.classList.toggle('current', !foodOn); o.tabC.setAttribute('aria-pressed', String(!foodOn));
+      live.forEach(function (p) {
+        var on = p === which;
+        p.tab.classList.toggle('current', on); p.tab.setAttribute('aria-pressed', String(on)); p.list.hidden = !on;
+      });
+      o.drinkEls.forEach(function (e) { e.hidden = foodOn; });
       if (o.onSwitch) o.onSwitch(foodOn);
     }
-    [[o.tabC, 'coffee'], [o.tabF, 'food']].forEach(function (t) {
-      var el = t[0];
+    [['coffee', o.tabC]].concat(live.map(function (p) { return [p, p.tab]; })).forEach(function (t) {
+      var el = t[1];
       el.classList.remove('soon'); el.classList.add('tab');
       el.removeAttribute('aria-disabled'); el.setAttribute('role', 'button'); el.tabIndex = 0;
-      el.addEventListener('click', function () { show(t[1]); });
-      el.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); show(t[1]); } });
+      el.addEventListener('click', function () { show(t[0]); });
+      el.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); show(t[0]); } });
     });
     show('coffee');
   }

@@ -1,7 +1,7 @@
 // Menu & Prices tab. The server decides everything (Plus plan, "every price set" rule); this page only shows it.
 (function () {
   var KINDS = [['milks', 'Milk', 'milk'], ['flavours', 'Flavours', 'flavour'], ['extras', 'Extras', 'extra']];
-  var snap = null, dirty = false, tab = 'coffee';
+  var snap = null, dirty = false, tab = 'coffee', secOpen = false;
   var $ = function (id) { return document.getElementById(id); };
   function h(tag, cls, text) { var n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; }
   function api(method, url, body) {
@@ -282,15 +282,17 @@
     if (!res.ok) { say(res.d.error || 'That did not work.', true); return; }
     snap = res.d; dirty = false; render(); say(okMsg);
   }
-  function render() { renderSwitch(); renderDrinks(); renderLists(); renderFood(); showTab(); $('pxSave').disabled = true; $('pxSave').hidden = !snap.plus; }
+  function render() { renderSwitch(); renderDrinks(); renderLists(); renderFood(); secTabs(); showTab(); $('pxSave').disabled = true; $('pxSave').hidden = !snap.plus; }
 
   // ---- Food: a name, a price and an optional description. Needs Plus, because the price is required. ----
-  function renderFood() {
-    var card = $('pxFood'); card.textContent = '';
-    card.appendChild(h('h2', null, 'Food'));
+  function renderFood() { renderItems($('pxFood'), { title: 'Food', items: snap.food, removed: snap.removed_food, sectionId: null }); }
+  // One list of items with Edit / Remove / + Add food: used for the built-in Food pill and for each of the owner's sections.
+  function renderItems(card, cfg) {
+    card.textContent = '';
+    card.appendChild(h('h2', null, cfg.title));
     card.appendChild(h('p', 'muted', snap.plus ? 'Add the food you sell: a name and, if you like, a description. You only need a price when you turn prices on. Tap Edit to change one.'
       : 'Add the food you sell: a name and, if you like, a short description. Tap Edit to change one. Prices are available on Plus.'));
-    snap.food.forEach(function (f) {
+    cfg.items.forEach(function (f) {
       var r = h('div', 'px-row px-food');
       var info = h('div', 'px-foodinfo'); info.appendChild(h('div', 'px-name', f.name));
       if (f.description) info.appendChild(h('div', 'muted px-fooddesc', f.description));
@@ -304,7 +306,7 @@
       }));
       r.appendChild(tools); card.appendChild(r);
     });
-    if (!snap.food.length) card.appendChild(h('p', 'muted', 'No food yet.'));
+    if (!cfg.items.length) card.appendChild(h('p', 'muted', cfg.sectionId == null ? 'No food yet.' : 'Nothing here yet. The ' + cfg.title + ' button on the order page stays greyed out until you add something.'));
     var box = h('details', 'px-newdrink'); box.appendChild(h('summary', null, '+ Add food'));
     var form = h('div', 'px-form');
     var ni = h('input', 'search-box'); ni.type = 'text'; ni.maxLength = 40; ni.placeholder = 'Name, e.g. Ham & cheese toastie'; ni.setAttribute('aria-label', 'Food name');
@@ -314,6 +316,7 @@
     add.addEventListener('click', function () {
       if (guardDirty()) return;
       var body = { name: ni.value, description: di.value };
+      if (cfg.sectionId != null) body.section_id = cfg.sectionId;
       if (snap.plus) {                                  // a price is optional until prices are switched on
         var c = toCents(pi.value);
         if (isNaN(c)) { say('Type the price like 8.50.', true); return; }
@@ -324,15 +327,41 @@
     form.appendChild(ni); form.appendChild(pi); form.appendChild(di); form.appendChild(add);
     if (!snap.plus) form.appendChild(h('p', 'muted px-hint', 'Prices for food are available on Plus.'));
     box.appendChild(form); card.appendChild(box);
-    if (snap.removed_food.length) {
-      var det = h('details', 'px-removed'); det.appendChild(h('summary', null, 'Removed food (' + snap.removed_food.length + ')'));
-      snap.removed_food.forEach(function (f) {
+    if (cfg.removed.length) {
+      var det = h('details', 'px-removed'); det.appendChild(h('summary', null, 'Removed food (' + cfg.removed.length + ')'));
+      cfg.removed.forEach(function (f) {
         var rr = h('div', 'px-row'); rr.appendChild(h('div', 'px-name', f.name));
         rr.appendChild(tool('Bring back', 'Bring back ' + f.name, false, function () { foodAct(f.id, { active: true }); }));
         det.appendChild(rr);
       });
       card.appendChild(det);
     }
+    if (cfg.sectionId != null) renderSectionAdmin(card, cfg);
+  }
+  // Rename or remove one of the owner's sections (its items are kept and come back with it).
+  function renderSectionAdmin(card, cfg) {
+    var box = h('details', 'px-removed'); box.appendChild(h('summary', null, 'Rename, remove or delete this section'));
+    var form = h('div', 'px-form');
+    var ni = h('input', 'search-box'); ni.type = 'text'; ni.maxLength = 20; ni.value = cfg.title; ni.setAttribute('aria-label', 'Section name');
+    var save = h('button', 'btn btn-small', 'Rename'); save.type = 'button';
+    save.addEventListener('click', function () {
+      if (guardDirty()) return;
+      api('POST', '/admin/api/sections/' + cfg.sectionId, { name: ni.value }).then(function (res) { done(res, 'Saved.'); });
+    });
+    var empty = !cfg.items.length && !cfg.removed.length;      // nothing in it, not even removed items: it can be deleted for good
+    var rm = h('button', 'btn btn-small btn-ghost', empty ? 'Delete section' : 'Remove section'); rm.type = 'button';
+    rm.addEventListener('click', function () {
+      if (guardDirty()) return;
+      if (empty) {
+        if (!window.confirm('Delete the ' + cfg.title + ' section? It is empty, and this cannot be undone.')) return;
+        api('POST', '/admin/api/sections/' + cfg.sectionId + '/delete').then(function (res) { if (res.ok) tab = 'food'; done(res, 'Section deleted.'); });
+        return;
+      }
+      if (!window.confirm('Remove the ' + cfg.title + ' section from the menu? Customers will no longer see it or its items. You can bring it back later from Removed sections.')) return;
+      api('POST', '/admin/api/sections/' + cfg.sectionId, { active: false }).then(function (res) { if (res.ok) tab = 'food'; done(res, 'Section removed.'); });
+    });
+    var row = h('div', 'px-tools'); row.appendChild(save); row.appendChild(rm);
+    form.appendChild(ni); form.appendChild(row); box.appendChild(form); card.appendChild(box);
   }
   // "Edit" on a food item: name, price (Plus) and description, in the item's own row.
   function openFoodEdit(f, row) {
@@ -362,12 +391,63 @@
   }
   function foodAct(id, body) { if (guardDirty()) return; api('POST', '/admin/api/food/' + id, body).then(function (res) { done(res, 'Saved.'); }); }
 
+  // The tab row: Espresso & Coffee and Food are in the page; the owner's own sections are added after them.
+  function secTabs() {
+    var bar = $('pxTabs');
+    bar.querySelectorAll('li.px-sec').forEach(function (li) { li.remove(); });
+    snap.sections.forEach(function (sec) {
+      var li = h('li', 'px-sec'), b = h('button', 'crumb', sec.name); b.type = 'button'; b.dataset.tab = 'sec' + sec.id;
+      li.appendChild(b); bar.appendChild(li);
+    });
+    // a "+" pill after the others opens a small box under the tabs: type a name and add it
+    var plus = h('li', 'px-sec'), pb = h('button', 'crumb px-plus', '+'); pb.type = 'button';
+    pb.setAttribute('aria-label', 'Add a section'); pb.setAttribute('aria-expanded', String(secOpen)); pb.classList.toggle('current', secOpen);
+    pb.addEventListener('click', function () { secOpen = !secOpen; secTabs(); if (secOpen) { var i = $('pxSecTools').querySelector('input'); if (i) i.focus(); } });
+    plus.appendChild(pb); bar.appendChild(plus);
+    var box = $('pxSecTools'); box.textContent = ''; box.hidden = !secOpen;
+    if (!secOpen) return;
+    box.appendChild(h('strong', null, 'New section'));
+    box.appendChild(h('p', 'muted', 'For example Cakes, Lunch or Retail. It shows on the order page as its own button, greyed out until you add items to it.'));
+    var form = h('div', 'px-form');
+    var ni = h('input', 'search-box'); ni.type = 'text'; ni.maxLength = 20; ni.placeholder = 'Section name, e.g. Cakes'; ni.setAttribute('aria-label', 'Section name');
+    var add = h('button', 'btn btn-small', 'Add section'); add.type = 'button';
+    var cancel = h('button', 'btn btn-small btn-ghost', 'Cancel'); cancel.type = 'button';
+    cancel.addEventListener('click', function () { secOpen = false; secTabs(); });
+    function submit() {
+      if (guardDirty()) return;
+      api('POST', '/admin/api/sections', { name: ni.value }).then(function (res) {
+        if (res.ok) { tab = 'sec' + res.d.new_section_id; secOpen = false; }      // go straight to the new section so items can be added
+        done(res, 'Section added. Now add its items.');
+      });
+    }
+    add.addEventListener('click', submit);
+    ni.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); submit(); } });
+    var row = h('div', 'px-tools'); row.appendChild(add); row.appendChild(cancel);
+    form.appendChild(ni); form.appendChild(row); box.appendChild(form);
+    if (snap.removed_sections.length) {
+      var det = h('div', 'px-removed'); det.appendChild(h('div', 'muted', 'Removed sections (' + snap.removed_sections.length + ')'));
+      snap.removed_sections.forEach(function (sec) {
+        var rr = h('div', 'px-row'); rr.appendChild(h('div', 'px-name', sec.name));
+        rr.appendChild(tool('Bring back', 'Bring back ' + sec.name, false, function () {
+          if (guardDirty()) return;
+          api('POST', '/admin/api/sections/' + sec.id, { active: true }).then(function (res) { if (res.ok) { tab = 'sec' + sec.id; secOpen = false; } done(res, 'Section brought back.'); });
+        }));
+        det.appendChild(rr);
+      });
+      box.appendChild(det);
+    }
+  }
   function showTab() {
-    $('pxCoffee').hidden = tab !== 'coffee'; $('pxFoodTab').hidden = tab !== 'food';
+    var sec = null;
+    if (/^sec\d+$/.test(tab)) sec = snap.sections.filter(function (x) { return 'sec' + x.id === tab; })[0] || null;
+    if (/^sec\d+$/.test(tab) && !sec) tab = 'coffee';          // that section is gone
+    $('pxCoffee').hidden = tab !== 'coffee'; $('pxFoodTab').hidden = tab !== 'food'; $('pxSecTab').hidden = !sec;
+    if (sec) renderItems($('pxSec'), { title: sec.name, items: sec.items, removed: sec.removed_items, sectionId: sec.id });
     document.querySelectorAll('#pxTabs .crumb').forEach(function (b) { b.classList.toggle('current', b.dataset.tab === tab); });
   }
-  document.querySelectorAll('#pxTabs .crumb').forEach(function (b) {
-    b.addEventListener('click', function () { tab = b.dataset.tab; showTab(); });
+  $('pxTabs').addEventListener('click', function (e) {
+    var b = e.target.closest ? e.target.closest('.crumb') : null;
+    if (b && b.dataset.tab) { tab = b.dataset.tab; showTab(); }
   });
 
   $('pxSwitch').addEventListener('change', function () {

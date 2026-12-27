@@ -276,6 +276,7 @@ def init_db():
         db.executescript(menu.MENU_SCHEMA)
         menu.migrate_menu(db)
         menu.food_price_optional(db)
+        menu.add_sections(db)
         menu.seed_menu(db)
         menu.add_iced_drinks(db)
         menu.add_extra_shot(db)
@@ -868,7 +869,8 @@ def build_order_lines(db, raw_items):
                 return None, "Invalid item in order."
             if not 1 <= qty <= 20:
                 return None, "Quantity must be between 1 and 20."
-            food = db.execute("SELECT * FROM food_items WHERE id=? AND active=1", (food_id,)).fetchone()
+            food = db.execute("SELECT f.* FROM food_items f LEFT JOIN menu_sections s ON s.id=f.section_id "
+                              "WHERE f.id=? AND f.active=1 AND (f.section_id IS NULL OR s.active=1)", (food_id,)).fetchone()
             if not food:
                 return None, "That item is no longer available."
             lines.append({"p": {"id": None, "name": food["name"]}, "food": food, "size": None, "milk": None, "amt": None,
@@ -1575,6 +1577,43 @@ def api_food_update(food_id):
         log_activity("food edited", g.user["username"], f"id={food_id}")
     if "active" in data:
         log_activity("food " + ("restored" if data["active"] else "removed"), g.user["username"], f"id={food_id}")
+    return prices.snapshot(get_db(), SHOP_SETTINGS)
+
+
+@app.route("/admin/api/sections", methods=["POST"])
+@admin_required
+def api_section_add():
+    data = request.get_json(silent=True) or {}
+    _id, err = prices.add_section(get_db(), data)
+    if err:
+        return {"error": err}, 400
+    log_activity("section added", g.user["username"], f"name={str(data.get('name'))[:40]!r}")
+    snap = prices.snapshot(get_db(), SHOP_SETTINGS)
+    snap["new_section_id"] = _id
+    return snap, 201
+
+
+@app.route("/admin/api/sections/<int:section_id>", methods=["POST"])
+@admin_required
+def api_section_update(section_id):
+    data = request.get_json(silent=True) or {}
+    err = prices.update_section(get_db(), section_id, {k: data[k] for k in ("active", "name") if k in data})
+    if err:
+        return {"error": err}, 400
+    if "name" in data:
+        log_activity("section renamed", g.user["username"], f"id={section_id}")
+    if "active" in data:
+        log_activity("section " + ("restored" if data["active"] else "removed"), g.user["username"], f"id={section_id}")
+    return prices.snapshot(get_db(), SHOP_SETTINGS)
+
+
+@app.route("/admin/api/sections/<int:section_id>/delete", methods=["POST"])
+@admin_required
+def api_section_delete(section_id):
+    err = prices.delete_section(get_db(), section_id)
+    if err:
+        return {"error": err}, 400
+    log_activity("section deleted", g.user["username"], f"id={section_id}")
     return prices.snapshot(get_db(), SHOP_SETTINGS)
 
 

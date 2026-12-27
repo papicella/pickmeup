@@ -19,6 +19,8 @@
   <li><button type="button" class="crumb current" data-tab="coffee">Espresso &amp; Coffee</button></li>
   <li><button type="button" class="crumb" data-tab="food">Food</button></li>
 </ul>
+{# The owner's own sections (extra pills beside Food) are added to the tabs above by prices.js. #}
+<div class="card px-card px-secnew" id="pxSecTools" hidden></div>
 
 <div id="pxCoffee">
 <div class="card px-card" id="pxDrinks">
@@ -37,6 +39,9 @@
 
 <div id="pxFoodTab" hidden>
   <div class="card px-card" id="pxFood"></div>
+</div>
+<div id="pxSecTab" hidden>
+  <div class="card px-card" id="pxSec"></div>
 </div>
 <script src="{{ url_for('static', filename='drink_icons.js') }}"></script>
 <script src="{{ url_for('static', filename='prices.js') }}"></script>

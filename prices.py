@@ -15,6 +15,9 @@ import trial
 MAX_CENTS = 100_000            # $1,000: far above any drink, so a typo like 40000 for $4 is refused
 NAME_MAX = 40
 FOOD_DESC_MAX = 200
+SECTION_NAME_MAX = 20          # a pill has to fit on a phone beside the others
+MAX_SECTIONS = 6               # extra pills the owner can have showing at once (Food and Espresso & Coffee are on top of this)
+RESERVED_SECTION_NAMES = {"food", "espresso & coffee", "espresso and coffee", "coffee", "drinks"}
 
 # URL word -> (table, singular label). Only these three lists can be edited from the Prices tab.
 KINDS = {"milks": ("milk_types", "milk"), "flavours": ("flavour_options", "flavour"), "extras": ("extras", "extra")}
@@ -74,8 +77,10 @@ def missing_prices(db):
     out += [f"{r['name']} (flavour)" for r in _option_rows(db, "flavour_options")
             if r["active"] and not r["is_default"] and r["add_on_cents"] is None]
     out += [f"{r['name']} (extra)" for r in _option_rows(db, "extras") if r["active"] and r["add_on_cents"] is None]
-    out += [f"{r['name']} (food)" for r in db.execute(
-        "SELECT name FROM food_items WHERE active=1 AND price_cents IS NULL ORDER BY sort_order, id")]
+    out += [f"{r['name']} ({r['section'].lower() if r['section'] else 'food'})" for r in db.execute(
+        "SELECT f.name, s.name AS section FROM food_items f LEFT JOIN menu_sections s ON s.id=f.section_id "
+        "WHERE f.active=1 AND f.price_cents IS NULL AND (f.section_id IS NULL OR s.active=1) "
+        "ORDER BY f.section_id IS NOT NULL, s.sort_order, f.sort_order, f.id")]
     return out
 
 
@@ -98,11 +103,21 @@ def snapshot(db, shop_settings):
     size_choices = [dict(r) for r in db.execute("SELECT id, code, name FROM sizes ORDER BY sort_order")]
     extra_choices = [dict(r) for r in db.execute("SELECT id, name FROM extras WHERE active=1 ORDER BY sort_order, id")]
     food = [dict(r) for r in db.execute(
-        "SELECT id, name, description, price_cents FROM food_items WHERE active=1 ORDER BY sort_order, id")]
+        "SELECT id, name, description, price_cents FROM food_items WHERE active=1 AND section_id IS NULL ORDER BY sort_order, id")]
     removed_food = [dict(r) for r in db.execute(
-        "SELECT id, name, description, price_cents FROM food_items WHERE active=0 ORDER BY name COLLATE NOCASE")]
+        "SELECT id, name, description, price_cents FROM food_items WHERE active=0 AND section_id IS NULL ORDER BY name COLLATE NOCASE")]
+    sections = []
+    for sec in db.execute("SELECT id, name FROM menu_sections WHERE active=1 ORDER BY sort_order, id").fetchall():
+        sec = dict(sec)
+        sec["items"] = [dict(r) for r in db.execute(
+            "SELECT id, name, description, price_cents FROM food_items WHERE active=1 AND section_id=? ORDER BY sort_order, id", (sec["id"],))]
+        sec["removed_items"] = [dict(r) for r in db.execute(
+            "SELECT id, name, description, price_cents FROM food_items WHERE active=0 AND section_id=? ORDER BY name COLLATE NOCASE", (sec["id"],))]
+        sections.append(sec)
+    removed_sections = [dict(r) for r in db.execute("SELECT id, name FROM menu_sections WHERE active=0 ORDER BY name COLLATE NOCASE")]
     return {"plus": plan_is_plus(shop_settings), "enabled": prices_visible(db, shop_settings),
-            "food": food, "removed_food": removed_food,
+            "food": food, "removed_food": removed_food, "sections": sections, "removed_sections": removed_sections,
+            "max_sections": MAX_SECTIONS,
             "missing": missing_prices(db), "drinks": list(drinks.values()), "removed_drinks": removed,
             "size_choices": size_choices, "extra_choices": extra_choices, **lists}
 
@@ -475,14 +490,20 @@ def _food_fields(db, shop_settings, data, except_id=None):
 
 
 def add_food(db, shop_settings, data):
-    """data: name, price_cents (Plus only, optional; 0 is allowed), description (optional). Returns (new id, error text)."""
+    """data: name, price_cents (Plus only, optional; 0 is allowed), description (optional), section_id (optional: one of
+    the owner's own sections; leave it out for the built-in Food pill). Returns (new id, error text)."""
+    section_id = data.get("section_id")
+    if section_id is not None:
+        if isinstance(section_id, bool) or not isinstance(section_id, int) or not db.execute(
+                "SELECT 1 FROM menu_sections WHERE id=? AND active=1", (section_id,)).fetchone():
+            return None, "That section was not found."
     f, err = _food_fields(db, shop_settings, data)
     if err:
         return None, err
     name, price, desc = f
     order = db.execute("SELECT COALESCE(MAX(sort_order), 0) + 1 FROM food_items").fetchone()[0]
-    new_id = db.execute("INSERT INTO food_items (name, description, price_cents, sort_order) VALUES (?,?,?,?)",
-                        (name, desc, price, order)).lastrowid
+    new_id = db.execute("INSERT INTO food_items (name, description, price_cents, sort_order, section_id) VALUES (?,?,?,?,?)",
+                        (name, desc, price, order, section_id)).lastrowid
     db.commit()
     return new_id, None
 
@@ -509,5 +530,78 @@ def update_food(db, shop_settings, food_id, changes):
                 "SELECT 1 FROM food_items WHERE id=? AND price_cents IS NULL", (food_id,)).fetchone():
             return "Prices are showing, so set a price for this food before bringing it back."
         db.execute("UPDATE food_items SET active=? WHERE id=?", (1 if bool(changes["active"]) else 0, food_id))
+    db.commit()
+    return None
+
+
+# ---- sections: extra pills the owner adds beside Food (for example "Cakes" or "Lunch") -----------------------
+# A section is just a name. Its items are food items with that section_id, so they order, save as favourites and
+# show in the reports exactly like food. On the customer's Place Order page the pill is greyed out while it is empty.
+# Remove = active 0 (its items stay and come back with it).
+def _section_name(db, raw, except_id=None):
+    name = " ".join(str(raw or "").split())
+    if not name:
+        return None, "Give the section a name."
+    if len(name) > SECTION_NAME_MAX:
+        return None, f"Keep the name to {SECTION_NAME_MAX} characters or fewer."
+    if any(not ch.isprintable() for ch in name):
+        return None, "That name has characters that are not allowed."
+    if name.lower() in RESERVED_SECTION_NAMES:
+        return None, f"{name} is already on the menu. Choose another name."
+    clash = db.execute("SELECT id, active FROM menu_sections WHERE name=? COLLATE NOCASE", (name,)).fetchone()
+    if clash and clash["id"] != except_id:
+        return None, (f"{name} is in your Removed sections. Bring it back instead." if not clash["active"]
+                      else f"There is already a section called {name}.")
+    return name, None
+
+
+def _active_sections(db):
+    return db.execute("SELECT COUNT(*) FROM menu_sections WHERE active=1").fetchone()[0]
+
+
+def add_section(db, data):
+    """data: name. Returns (new id, error text)."""
+    name, err = _section_name(db, data.get("name"))
+    if err:
+        return None, err
+    if _active_sections(db) >= MAX_SECTIONS:
+        return None, f"You can have up to {MAX_SECTIONS} extra sections. Remove one first."
+    order = db.execute("SELECT COALESCE(MAX(sort_order), 0) + 1 FROM menu_sections").fetchone()[0]
+    new_id = db.execute("INSERT INTO menu_sections (name, sort_order) VALUES (?,?)", (name, order)).lastrowid
+    db.commit()
+    return new_id, None
+
+
+def update_section(db, section_id, changes):
+    """changes: {"name": str} (rename) and/or {"active": bool} (Remove / Bring back). Returns an error text or None."""
+    row = db.execute("SELECT * FROM menu_sections WHERE id=?", (section_id,)).fetchone()
+    if not row:
+        return "That section was not found."
+    if "name" in changes:
+        name, err = _section_name(db, changes["name"], except_id=section_id)
+        if err:
+            return err
+    if "active" in changes and bool(changes["active"]) and not row["active"]:
+        if _active_sections(db) >= MAX_SECTIONS:
+            return f"You can have up to {MAX_SECTIONS} extra sections. Remove one first."
+        if switch_is_on(db) and db.execute("SELECT 1 FROM food_items WHERE section_id=? AND active=1 AND price_cents IS NULL",
+                                          (section_id,)).fetchone():
+            return "Prices are showing, and some items in this section have no price. Turn prices off, or set them first."
+    if "name" in changes:
+        db.execute("UPDATE menu_sections SET name=? WHERE id=?", (name, section_id))
+    if "active" in changes:
+        db.execute("UPDATE menu_sections SET active=? WHERE id=?", (1 if bool(changes["active"]) else 0, section_id))
+    db.commit()
+    return None
+
+
+def delete_section(db, section_id):
+    """Delete a section for good. Only an empty one (no items, not even removed ones) can go, so nothing an order or a
+    favourite points at is ever lost; one with items is removed (hidden) instead. Returns an error text or None."""
+    if not db.execute("SELECT 1 FROM menu_sections WHERE id=?", (section_id,)).fetchone():
+        return "That section was not found."
+    if db.execute("SELECT 1 FROM food_items WHERE section_id=?", (section_id,)).fetchone():
+        return "This section still has items. Remove them first, or use Remove section to hide it."
+    db.execute("DELETE FROM menu_sections WHERE id=?", (section_id,))
     db.commit()
     return None

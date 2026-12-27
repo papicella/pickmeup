@@ -171,10 +171,10 @@
   }
 
   // ---------- Food pill: greyed out until the shop has food, then it switches between drinks and food ----------
-  function foodTab(food) {
+  function foodTab(food, sections) {
     var search = document.getElementById('drinkSearch'), recent = document.getElementById('recentDrinks');
     B.foodSwitch({
-      foods: food, pricesOn: pricesOn, tabC: document.getElementById('tabCoffee'), tabF: document.getElementById('tabFood'),
+      foods: food, extra: sections, pricesOn: pricesOn, tabC: document.getElementById('tabCoffee'), tabF: document.getElementById('tabFood'),
       list: document.getElementById('foodList'), drinkEls: [menuEl, search],
       onAdd: function (line) { B.addFoodLine(cart, line); save(); renderCart(); flash('Added ' + line.qty + ' \u00d7 ' + line.name); },
       onSwitch: function (foodOn) { onFood = foodOn; if (recent) recent.hidden = foodOn || !recent.childNodes.length;
@@ -216,7 +216,7 @@
     });
     var applySearch = B.attachSearch(document.getElementById('drinkSearch'), menuEl);
     kindPills(cat.products, applySearch);
-    foodTab(menu.food || []);
+    foodTab(menu.food || [], menu.sections || []);
     renderCart();
     recentDrinks();
   }).catch(function () { menuEl.textContent = 'Could not load the menu. Please refresh.'; });

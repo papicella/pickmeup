@@ -45,6 +45,15 @@ CREATE TABLE IF NOT EXISTS food_items (
     description TEXT NOT NULL DEFAULT '',
     price_cents INTEGER,                  -- NULL = not set (every cafe can add food; only Plus sets prices); 0 = free
     sort_order INTEGER NOT NULL DEFAULT 0,
+    active INTEGER NOT NULL DEFAULT 1,
+    section_id INTEGER REFERENCES menu_sections(id)   -- NULL = the built-in Food pill
+);
+-- Extra menu sections the owner adds (a pill of their own beside Food, e.g. "Cakes"). Their items live in food_items
+-- with section_id set; NULL section_id is the built-in Food pill. Remove = active 0.
+CREATE TABLE IF NOT EXISTS menu_sections (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    name TEXT NOT NULL,
+    sort_order INTEGER NOT NULL DEFAULT 0,
     active INTEGER NOT NULL DEFAULT 1
 );
 CREATE TABLE IF NOT EXISTS sizes (
@@ -209,6 +218,12 @@ def food_price_optional(db):
         DROP TABLE food_items;
         ALTER TABLE food_items_new RENAME TO food_items;
     """)
+
+
+def add_sections(db):
+    """Older databases: give food_items a section_id (NULL = the built-in Food pill). Safe to run every start."""
+    if "section_id" not in {r[1] for r in db.execute("PRAGMA table_info(food_items)")}:
+        db.execute("ALTER TABLE food_items ADD COLUMN section_id INTEGER REFERENCES menu_sections(id)")
 
 
 def seed_menu(db):
@@ -398,9 +413,15 @@ def get_menu(db, prices=False):
         "categories": [],
         # food is shown on its own pill; its price is sent only when prices are showing, like every other price
         "food": rows("SELECT id, name, description" + (", price_cents" if prices else "") +
-                     " FROM food_items WHERE active=1 ORDER BY sort_order, id"),
+                     " FROM food_items WHERE active=1 AND section_id IS NULL ORDER BY sort_order, id"),
+        # the owner's own sections: each is a pill, greyed out on the page while its items list is empty
+        "sections": [],
         "prices_on": bool(prices),
     }
+    for sec in rows("SELECT id, name FROM menu_sections WHERE active=1 ORDER BY sort_order, id"):
+        sec["items"] = rows("SELECT id, name, description" + (", price_cents" if prices else "") +
+                            " FROM food_items WHERE active=1 AND section_id=? ORDER BY sort_order, id", sec["id"])
+        menu["sections"].append(sec)
     for c in rows("SELECT id, name FROM categories WHERE active=1 ORDER BY sort_order"):
         c["products"] = rows("SELECT id, name, description, milk_mode, allow_milk_amount, allow_sugar, allow_flavour "
                              "FROM products WHERE category_id=? AND active=1 ORDER BY sort_order", c["id"])

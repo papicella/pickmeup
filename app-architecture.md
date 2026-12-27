@@ -370,7 +370,7 @@ erDiagram
 ```
 
 Other tables: `settings` (key/value switches and secrets), `login_failures` (rate limiting),
-`suggestions`, the menu tables (`categories`, `products`, `sizes`, `product_sizes`, `product_extras`, `food_items`) and
+`suggestions`, the menu tables (`categories`, `products`, `sizes`, `product_sizes`, `product_extras`, `food_items`, `menu_sections`) and
 lookup tables (`milk_types`, `milk_amounts`, `sugar_options`, `flavour_options`, `extras`), `order_item_extras`,
 `menu_migrations` (which one-off menu changes have been applied) and `owner_numbers` (created, but not used by the
 current code).
@@ -667,6 +667,16 @@ Prices are a **Plus** feature and **off by default** (`prices.py`). They show to
 - `build_order_lines()` works out each line's cents on the server and `save_order()` stores it in `order_items.line_cents`,
   so history keeps the price paid even if the menu price changes later. The browser's idea of a price is never trusted.
 
+### 9.8a Menu sections (extra pills)
+
+Besides **Espresso & Coffee** and **Food**, the owner can add pills of their own (for example Cakes or Lunch) from the
+Menu & Prices page. A section is a row in `menu_sections` (name, order, `active`); its items are ordinary `food_items` rows
+with `section_id` set (NULL is the built-in Food pill), so ordering, favourites, re-order and the popular-food report all
+work with no extra code. Up to 6 sections, names up to 20 characters, and a name can't be Food or Espresso & Coffee. Remove
+hides the section and its items (they return with it). On Place Order and the New favourite sheet each section is a pill that
+stays greyed out while it has no items (`foodSwitch` in `drink_builder.js`). Prices follow the food rules (Plus only; needed
+once prices show). An item can't be ordered if its section is removed. Logic is in `prices.py`; tests in `tests/test_sections.py`.
+
 ### 9.9 Loyalty card
 
 Also Plus and off by default (`loyalty.py`). One **stamp** is one *completed* order containing at least one drink (food-only
@@ -852,7 +862,8 @@ All routes are in `app.py`. "C" = signed-in customer, "A" = admin only, "pub" = 
 | `GET /admin/api/prices`, `POST /admin/api/prices`, `POST /admin/api/prices/enabled` | Read and set prices; the prices switch (Plus) |
 | `POST /admin/api/options/<kind>`, `.../options/<kind>/<id>` | Add / edit / remove milks, flavours and extras (`kind` = `milks`, `flavours`, `extras`) |
 | `POST /admin/api/drinks`, `.../drinks/<id>` | Add / edit / remove / reorder drinks |
-| `POST /admin/api/food`, `.../food/<id>` | Add / edit / remove food items |
+| `POST /admin/api/food`, `.../food/<id>` | Add / edit / remove food items (an item names its section with `section_id`) |
+| `POST /admin/api/sections`, `.../sections/<id>` | Add, rename, remove and bring back the owner's own menu sections |
 | `GET/POST /admin/api/loyalty` | Loyalty card settings (Plus) |
 | `POST /admin/api/theme` | Choose the shop's look |
 | `GET/POST /admin/api/shop-message` | Message shown on Home |
