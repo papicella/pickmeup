@@ -172,7 +172,7 @@
 <script src="{{ url_for('static', filename='install.js') }}"></script>
 {% if g.user and g.user['is_admin'] %}
 <div id="orderPopup" class="order-popup" role="alert" hidden>
-  <div class="op-body"><strong id="opTitle">New order!</strong><div id="opText"></div></div>
+  <div class="op-body"><strong id="opTitle">New order!</strong><div id="opText"></div><div id="opHint" class="op-hint" hidden>Tap anywhere to hear the chime</div></div>
   <a class="btn btn-small" href="{{ url_for('admin') }}">View</a>
   <button class="btn btn-small btn-ghost" id="opDismiss" type="button">Got it</button>
 </div>
@@ -182,7 +182,7 @@
      Sound uses a normal <audio> element (plays even with an iPhone's silent switch on,
      unlike Web Audio) built from an in-page WAV, so no sound file is needed. */
   var ON='pregoAlertsOn', ACK='pregoAcked', POLL_MS=15000, TITLE=document.title;
-  var snd=null, soundOK=false, repeat=null, flashT=null, shown=[], wl=null, CHIMES=3, chimesLeft=0;   // chime 3 times per new order, then stay silent
+  var snd=null, soundOK=false, missed=false, repeat=null, flashT=null, shown=[], wl=null, CHIMES=3, chimesLeft=0;   // chime 3 times per new order, then stay silent
   var acked=[]; try{ acked=JSON.parse(localStorage.getItem(ACK)||'[]'); }catch(e){}
   var chimed=[]; try{ chimed=JSON.parse(sessionStorage.getItem('pregoChimed')||'[]'); }catch(e){}   // orders already chimed for, kept across page changes
   function saveAcked(){ try{ localStorage.setItem(ACK,JSON.stringify(acked.slice(-300))); }catch(e){} }
@@ -215,7 +215,7 @@
   function probe(){ try{ var a=el(); a.muted=false; a.volume=0; var p=a.play();
       if(p&&p.then) p.then(function(){ a.pause(); a.currentTime=0; a.volume=1; soundOK=true; ui(); keepAwake(); },
                            function(){ a.volume=1; }); }catch(e){} }
-  function chime(){ try{ if(navigator.vibrate) navigator.vibrate([300,150,300]); }catch(e){} play(); }
+  function chime(){ try{ if(navigator.vibrate) navigator.vibrate([300,150,300]); }catch(e){} play().then(function(ok){ missed=!ok; ui(); }); }   // missed = the browser blocked this chime, so the next tap plays it
 
   // Alerts on/off is saved on the admin's account (default ON for every admin), so it
   // is the same on every device and is picked up from the server on each check.
@@ -229,7 +229,8 @@
     var on=isEnabled(), ok=on&&soundOK;
     var st=document.getElementById('alertStatus'), b=document.getElementById('enableAlerts'), bar=document.getElementById('soundBar'),
         tg=document.getElementById('alertsToggle'), tl=document.getElementById('alertToggleLabel'), bell=document.getElementById('bellBtn');
-    if(bar) bar.hidden= !on || soundOK;
+    if(bar) bar.hidden=true;   // the old yellow top bar is gone: it pushed the page down and came back on every page. The hint now lives in the pop-up.
+    var hint=document.getElementById('opHint'); if(hint) hint.hidden= !(on && !soundOK && missed);
     if(st) st.textContent= !on ? 'Off \u2013 this device will not show pop-ups or play the chime. Pending orders are not lost: turn alerts back on and you will be told about them.'
       : soundOK ? 'On \u2013 every pending order you haven\u2019t tapped \u201cGot it\u201d on shows a pop-up and plays a chime (checked every 15 seconds). \u201cGot it\u201d only applies to this device. Keep the site open and the screen on \u2013 alerts can pause if the phone locks or the browser is in the background.'
       : 'Pop-ups are on. Your browser needs one tap before it will play the chime \u2013 tap \u201cTurn on sound\u201d (or anywhere on the page).';
@@ -273,7 +274,7 @@
       shown=ids; showPopup(fresh,isNew,loud); }).catch(function(){}); }
 
   // Browsers only allow sound after a tap, and forget that on each page load.
-  function onTap(){ if(soundOK) return; if(shown.length){ play().then(function(ok){ if(ok){ setOn(); keepAwake(); } }); } else { quietUnlock(); } }
+  function onTap(){ if(soundOK) return; if(shown.length && missed){ missed=false; play().then(function(ok){ if(ok){ setOn(); keepAwake(); } }); } else { quietUnlock(); } }   // only a chime that was blocked is played now; any other tap unlocks sound silently, so moving between pages never makes a noise
   document.addEventListener('click',onTap); document.addEventListener('touchend',onTap);
   var en=document.getElementById('enableAlerts'), te=document.getElementById('testAlert');
   if(en) en.addEventListener('click',function(){ play().then(function(ok){ if(ok){ setOn(); keepAwake(); } else { var s=document.getElementById('alertStatus'); if(s) s.textContent='Your browser blocked the sound. Check the device volume / silent mode and site sound permissions, then try again.'; } }); });

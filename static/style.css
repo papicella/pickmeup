@@ -907,3 +907,5 @@ body.counter-mode .free-badge{font-size:1.15rem;padding:12px 14px}
 .loy-target select{flex:none;width:auto;min-width:0;max-width:5.5rem;font:inherit;padding:8px 10px;border-radius:8px;border:1px solid var(--latte);background:var(--card);color:var(--text)}
 .px-plus{font-size:20px;line-height:1;padding:8px 18px;min-width:48px}
 .px-secnew{margin-bottom:14px}
+
+.order-popup .op-hint{font-weight:700;font-size:13px;margin-top:6px}
