@@ -772,6 +772,7 @@ for admins with its inline alert script, and the shared scripts loaded on every 
 | `signed_out.js` | Wraps `fetch` so a JSON `401 signed_out` shows a "please sign in again" notice and stops polling |
 | `ready_alerts.js` | Customer "your order is ready" polling, chime, vibration, pop-up |
 | `push.js` | Admin push subscription |
+| `change_order.js` | "Change and order": `PregoChangeOrder(id)` loads a past order into `sessionStorage` (`pregoCart`, `pregoNote`) and opens `/place-order?review=1`, where `place_order.js` opens the review sheet; the sheet has a −/+ stepper per line (1 to 20) |
 | `notify_ask.js` | Customers only: one-tap offers, never automatic. After an order is placed (`prego:order-placed`) it offers the order-ready alert; on Home (`#remAsk`, only for a customer with a usual and a finished order) it offers the morning reminder. "No thanks" is remembered 30 days in `localStorage`; nothing shows if the phone cannot do notifications or has blocked them; on an iPhone in Safari it points to the Home Screen steps instead |
 | `offline.js` | Wraps `fetch` to show a red "No connection" bar when requests cannot reach the server |
 | `install.js` | The "+" Add to Home Screen button and instructions |
@@ -853,6 +854,7 @@ All routes are in `app.py`. "C" = signed-in customer, "A" = admin only, "pub" = 
 | `GET /api/menu` | Menu (`menu.get_menu`) |
 | `POST /api/orders` | Place an order |
 | `POST /api/orders/<id>/reorder` | Repeat a finished order |
+| `GET /api/orders/<id>/cart` | A finished order of the customer's own as cart lines (Place Order's shape) plus `skipped` and the note; powers "Change and order". Items that left the menu are skipped one at a time |
 | `GET /api/my-orders?page=N` | Order history, 20 per page |
 | `GET /api/home-status` | Home cards: pending, ready, last order |
 | `GET /api/my-updates`, `POST /api/my-updates/seen` | "Ready" notice |

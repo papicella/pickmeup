@@ -42,6 +42,7 @@ Home is your starting point. It shows:
 - A **shop message** when the cafe has something to tell you.
 - **Opening hours**, and whether the shop is open now.
 - A short **first-order guide** the first time you visit.
+- Two small **alert badges** in the top right of the welcome card, **Order ready alert** and **Morning reminder**, each showing **ON** or **OFF**. Tap either one to open **Alerts** and change it (see section 5).
 - Two small badges at the top of the card: **Get directions** opens the cafe in Maps, and **Customer guide** opens this guide.
 
 <img src="manual-images/04-home-first-visit.png" alt="Home, first visit" width="390">
@@ -118,7 +119,8 @@ The bar at the bottom shows what is in your order. Tap it to review.
 ### 2.3 Review and send
 
 1. Check your drinks.
-2. Add an optional **note** for the barista (for example "extra hot").
+2. Use the **−** and **+** buttons next to each line to change how many you want (up to 20 of each), or tap **Remove**.
+   Add an optional **note** for the barista (for example "extra hot").
 3. Optional: tap **★ Save these drinks as a favourite** to keep them for next time (see section 3).
 4. Tap **Place order**.
 
@@ -143,6 +145,8 @@ When the barista marks it done, the card changes to **ready** and shows your **o
 ### 2.5 My Orders
 
 Open **My Orders** from the menu to see everything you have ordered, with the newest first. Finished orders have a **Re-order** button to send the same drinks again.
+
+**Ordering for a group, or the same big order as last time?** Tap **Change and order** on a finished order. The drinks load into your order ready to review, so you can change how many of each, add a note, and send it. If a drink is no longer on the menu, the app tells you and leaves it out. **Change and order** also shows under **Your last order** on Home.
 
 <img src="manual-images/12-my-orders.png" alt="My orders" width="390">
 
