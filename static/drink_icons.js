@@ -1,6 +1,6 @@
 /* Small flat drink icons for the menu rows (Place Order and Favourites).
    Every icon is drawn here as SVG, so there are no image files to load. A drink with no matching icon
-   gets a plain cup, and food gets a plate (make(name, small, true)). The menu works the same without this file.
+   gets a plain cup, and food gets a plate (make(name, small, true)), except juices, smoothies, milkshakes and teas. The menu works the same without this file.
    window.PregoIcons.make(name) -> element */
 (function () {
   var INK = (getComputedStyle(document.documentElement).getPropertyValue('--espresso').trim() || '#3b2a20'), n = 0;   // outline colour follows the theme
@@ -75,6 +75,24 @@
       '<path d="M42 9c-3.2 2.6-3.6 9-2 14h2zM42 23v16"/>');
   }
 
+  // Items in the shop's own sections are "food" and get the plate, unless the name says it is a drink:
+  // a juice (coloured by its fruit), a smoothie or milkshake (a glass with a straw), or a tea (a mug). null = use the plate.
+  function foodDrink(name, hint) {
+    var s = (name || '').toLowerCase(), h = (hint || '').toLowerCase();
+    if (/\bjuices?\b/.test(s) || /\bjuices?\b/.test(h)) {
+      var c = s.indexOf('watermelon') >= 0 ? '#ef6f7e' : (s.indexOf('green') >= 0 || s.indexOf('kale') >= 0) ? '#7fb069' :
+              /\bapple\b/.test(s) ? '#d8c35a' : '#f2a03d';                    // orange unless the name says otherwise
+      return glass([c, c], { ice: false, straw: false });
+    }
+    if (/\b(smoothies?|milkshakes?|shakes?)\b/.test(s + ' ' + h)) {
+      var m = /berry|strawberry|acai/.test(s) ? ['#b3478a', '#d97fb0'] : /mango|banana|bahamas|tropic|pineapple/.test(s) ? ['#f0b13c', '#f7d27a'] :
+              /green|amazon|spinach|kale/.test(s) ? ['#7fb069', '#a9cf8f'] : ['#d98fb5', '#f2c4dc'];
+      return glass(m, { ice: false, straw: '#c24b3a', cream: true });
+    }
+    if (/\btea\b/.test(s)) return mug('#b9783f');
+    return null;
+  }
+
   function pick(name) {
     var s = (name || '').toLowerCase();
     if (s.indexOf('matcha') >= 0) return glass([C.matchaMilk, C.matcha], { straw: '#6b8a3a' });
@@ -100,9 +118,9 @@
   }
   window.PregoIcons = {
     // make(name) is the menu size; make(name, true) is the small one used in order lists
-    make: function (name, small, isFood) {      // isFood: a food item gets the plate, whatever it is called
+    make: function (name, small, isFood, hint) {      // isFood: a food item gets the plate, whatever it is called
       var s = document.createElement('span'); s.className = 'prod-ico' + (small ? ' sm' : ''); s.setAttribute('aria-hidden', 'true');
-      try { s.innerHTML = isFood ? food() : pick(name); } catch (e) { s.innerHTML = cup(C.coffee); }
+      try { s.innerHTML = isFood ? (foodDrink(name, hint) || food()) : pick(name); } catch (e) { s.innerHTML = cup(C.coffee); }
       return s;
     }
   };

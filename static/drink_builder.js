@@ -236,11 +236,11 @@
   }
   // A food item looks and behaves like a drink: a row with the icon, name and price that opens to show the
   // description, the quantity buttons and the Add button.
-  function foodCard(f, pricesOn, onAdd, addText) {
+  function foodCard(f, pricesOn, onAdd, addText, hint) {
     var money = pricesOn && f.price_cents != null, n = 1;
     var body = h('div', { class: 'opt-body', hidden: '' }), root = h('div', { class: 'prod' });
     var head = h('button', { class: 'prod-head', type: 'button', 'aria-expanded': 'false' }, [
-      window.PregoIcons ? window.PregoIcons.make(f.name, false, true) : null,
+      window.PregoIcons ? window.PregoIcons.make(f.name, false, true, hint) : null,
       h('span', { class: 'prod-name', text: f.name }),
       money ? h('span', { class: 'prod-from', text: fmt(f.price_cents) }) : null,
       h('span', { class: 'chev', text: '\u25be' })]);
@@ -280,11 +280,11 @@
       last.tab.parentNode.insertBefore(li, last.tab.nextSibling);
       var list = h('div', { class: 'menu-list', hidden: '' });
       last.list.parentNode.insertBefore(list, last.list.nextSibling);
-      panes.push({ tab: li, list: list, items: sec.items || [] });
+      panes.push({ tab: li, list: list, items: sec.items || [], name: sec.name });
     });
     var live = panes.filter(function (p) { return p.items.length; });
     if (!live.length) return;                             // nothing to show anywhere: every extra pill stays greyed out
-    live.forEach(function (p) { p.items.forEach(function (f) { p.list.appendChild(foodCard(f, o.pricesOn, o.onAdd, o.addText)); }); });
+    live.forEach(function (p) { p.items.forEach(function (f) { p.list.appendChild(foodCard(f, o.pricesOn, o.onAdd, o.addText, p.name)); }); });
     function show(which) {                                // 'coffee' or one of the live panes
       var foodOn = which !== 'coffee';
       o.tabC.classList.toggle('current', !foodOn); o.tabC.setAttribute('aria-pressed', String(!foodOn));
