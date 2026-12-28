@@ -688,6 +688,17 @@ hides the section and its items (they return with it). On Place Order and the Ne
 stays greyed out while it has no items (`foodSwitch` in `drink_builder.js`). Prices follow the food rules (Plus only; needed
 once prices show). An item can't be ordered if its section is removed. Logic is in `prices.py`; tests in `tests/test_sections.py`.
 
+### 9.8b Loading a new shop's menu from a file
+
+`menu_loader.py` replaces a brand-new shop's starting drinks with its own list (a draft written from a POS export,
+spreadsheet or photo of the counter menu). `shops/<shop>.load-menu.json` is loaded once at first start by `init_db`
+(`menu_loader.load_shop_file`, remembered by the `menu_file_loaded` setting), or by hand with
+`scripts/load_menu.py <file> --data-dir <folder> [--check|--dry-run]`. It checks the whole file first and lists every
+problem, runs in one transaction, never switches prices on, and refuses a shop that has orders or saved favourites (a shop
+that is already live skips the file quietly). Drinks go in the one Espresso & Coffee pill; simple items become menu
+sections (up to 6). The file name ends `.load-menu.json` so it is never mistaken for a shop or for the reference
+`<shop>.menu.json`. The module is copied into the container in the Dockerfile. Tests: `tests/test_menu_loader.py`.
+
 ### 9.9 Loyalty card
 
 Also Plus and off by default (`loyalty.py`). One **stamp** is one *completed* order containing at least one drink (food-only

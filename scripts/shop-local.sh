@@ -9,7 +9,7 @@ local_shop() {
   SHOP="${1:-pregocafe}"
   [[ "$SHOP" =~ ^[a-z0-9][a-z0-9_-]*$ ]] || { echo "'$SHOP' is not a valid shop name (lower-case letters, numbers, - and _)." >&2; return 1; }
   [ -f "shops/$SHOP.json" ] || { echo "There is no shops/$SHOP.json, so '$SHOP' is not a shop here." >&2
-    echo "Shops: $(cd shops && ls *.json 2>/dev/null | grep -v '\.menu\.json$' | sed 's/\.json$//' | tr '\n' ' ')" >&2; return 1; }
+    echo "Shops: $(cd shops && ls *.json 2>/dev/null | grep -v '\.menu\.json$' | grep -v '\.load-menu\.json$' | sed 's/\.json$//' | tr '\n' ' ')" >&2; return 1; }
   if [ "$SHOP" = "pregocafe" ]; then
     SHOP_DATA="data"; DEFAULT_PORT=8006
   else

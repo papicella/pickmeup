@@ -37,6 +37,8 @@ month starts (set-up day or first order) is not decided yet.
 - The plan (Starter or Plus) they continue on after the trial. Price is TBC until a full month of Prego data is in.
 - The free trial (see "Free trial" below): the clock starts at go-live (QR poster up and the counter screen running), not at deploy.
 
+*Menu for a new shop (the easy way, agreed 2026-12-28):* the owner or you send **two or three clear screenshots or photos of the menu** (one per section; straight on, good light, prices in the same shot). I read them, write `shops/<shop>.load-menu.json`, and show you a draft table plus my guesses to check with the owner (see the menu notes under "The two things that had to be done first"). Then I load it, using the loader that is already built and tested. If a photo is cut off or blurry I'll say which part is missing. Nothing else is needed from the shop for the menu.
+
 *Ask on the visit:* which POS they use (only matters if they ask for POS), and whether their customers would sign up. Also:
 1. Which POS and plan do they use?
 2. Do they run their own back office, or does someone else manage it?
@@ -50,6 +52,20 @@ Tip: one WhatsApp message with the logo attached and answers to the must-haves, 
   Extra shot, Weak, Piccolo). The owner then adds, removes, renames and reorders drinks, and edits the milks,
   flavours, extras and prices, on the **Menu & Prices** page (built 2026-12-23). `shops/pregocafe.menu.json` stays a
   reference only. If a shop's menu is very different, remove drinks they don't have on that page after the deploy.
+- **Menu from the shop's own list: BUILT 2026-12-28 (`menu_loader.py`, `scripts/load_menu.py`, tested on a scratch shop).** How to use it: write `shops/<shop>.load-menu.json` (format at the top of `menu_loader.py`), run `.venv/bin/python scripts/load_menu.py shops/<shop>.load-menu.json --data-dir <scratch folder> --check` and then `--dry-run` to see it, and deploy: the shop's first start loads the file by itself (once, only while it has no orders or favourites; a log line says `menu loaded from ...`). Details of the plan:
+  Instead of starting from Prego's drinks, a new shop can send its list (POS export, CSV or JSON, a spreadsheet, a
+  PDF or a phone photo of the counter menu). I turn it into `shops/<shop>.menu.json` and check the draft with the owner.
+  A one-time loader then reads it at setup, before go-live:
+  - It **replaces** the default drinks. No menu file means the default is used, so a shop is never empty.
+  - It runs once on a brand-new shop and **refuses if the shop already has orders**, so a live menu is never overwritten.
+  - **Simple items** (cakes, sandwiches, snacks, bottled drinks, anything with no options) become **menu sections
+    (pills)**, one per category in the list, up to the limit of 6, each filled with its items.
+  - **Drinks with options** (sizes, milk, flavour, extras) go in the one **Espresso & Coffee** pill (the Hot and Iced
+    buttons split it). Several drink pills, each with the full drink builder, are NOT supported today (Place Order and
+    Favourites show only the first category). Plan that feature only if a real shop needs it (tea house, juice bar).
+  - A list does not carry how a drink is built, so I set each drink's sizes and allowed options myself. Milks, flavours,
+    sugars and extras keep the defaults unless the file gives its own, and the owner edits them in Menu & Prices.
+  - Prices only show if the shop is on Plus and switches them on.
 - **Deploy guard: DONE 2026-12-23** (see step 4). Each shop's service account, secrets, bucket and reminder job name
   are now set per shop in `shops/<shop>.deploy.env`.
 

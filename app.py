@@ -21,6 +21,7 @@ from py_vapid import Vapid
 from pywebpush import WebPushException, webpush
 import menu
 import loyalty
+import menu_loader
 import prices
 import trial
 import segno
@@ -349,6 +350,11 @@ def init_db():
             CREATE INDEX IF NOT EXISTS idx_items_order ON order_items (order_id);
             CREATE INDEX IF NOT EXISTS idx_extras_item ON order_item_extras (order_item_id);
         """)
+        # A brand-new shop can ship its own menu (shops/<shop>.load-menu.json): loaded once, only while it has no orders
+        loaded = menu_loader.load_shop_file(db, os.path.join(BASE_DIR, "shops", f"{SHOP}.load-menu.json"))
+        if loaded:
+            print(f"[prego] menu loaded from shops/{SHOP}.load-menu.json: {loaded['drinks']} drinks, "
+                  f"{loaded['sections']} sections", flush=True)
 
 
 def login_required(view):
