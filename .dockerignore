@@ -13,3 +13,7 @@ deploy/deploy.sh
 deploy/backup-db.sh
 deploy/undeploy.sh
 notes.txt
+
+# Local-only demo shops for prospects (never committed, never deployed)
+shops/demo-*
+static/demo-*

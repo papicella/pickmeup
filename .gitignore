@@ -26,3 +26,7 @@ start-postgres.sh
 
 # personal deploy notes (may contain secrets)
 deployments.txt
+
+# Local-only demo shops for prospects (never committed, never deployed)
+shops/demo-*
+static/demo-*

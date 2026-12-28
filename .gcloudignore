@@ -16,3 +16,7 @@ notes.txt
 tests/
 pytest.ini
 requirements-dev.txt
+
+# Local-only demo shops for prospects (never committed, never deployed)
+shops/demo-*
+static/demo-*

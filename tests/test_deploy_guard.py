@@ -152,3 +152,12 @@ def test_undeploy_never_deletes_the_shared_image_repository():
     text = open(os.path.join(ROOT, "deploy", "undeploy.sh"), encoding="utf-8").read()
     assert "repositories delete" not in text
     assert 'packages delete "$SERVICE" --repository=cloud-run-source-deploy' in text      # only this shop's images
+
+
+def test_local_demo_shops_are_kept_out_of_git_and_out_of_every_deploy_upload():
+    """A prospect's demo shop (shops/demo-<name>.*, static/demo-<name>/) is for this computer only: it must never be
+    committed to the public repo or uploaded with a deploy."""
+    root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    for name in (".gitignore", ".gcloudignore", ".dockerignore"):
+        lines = open(os.path.join(root, name)).read().split()
+        assert "shops/demo-*" in lines and "static/demo-*" in lines, name
