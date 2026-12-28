@@ -18,18 +18,18 @@ If the owner is not in: leave the flyer, ask for the best time to come back and 
 ## The 2-minute demo (live Prego, on your phone)
 1. **Customer side:** open Prego, tap a drink, pick size and milk, tap Submit. "That's all the customer does. No app to download, no card."
 2. **Staff side:** show the order arriving, on the Counter screen if you have it, with the chime. "Your team sees it here, next to the machine. One tap on Ready."
-3. **My usual:** "Regulars reorder in one tap from the home page."
+3. **My usual:** "Regulars reorder in one tap from the home page." Then the alerts: tap "buzz me" on an order and let your phone chime when you mark it ready.
 4. **What it isn't:** "Customers pay at pick up as normal, so there are no card fees, and nothing changes in your till."
 
 Say less than you want to. Let them tap it themselves.
 
 ## The offer
-"First month free. I set it up for you with your menu and logo, I print your QR poster, and there's no contract. At the end of the month you decide whether to carry on."
+"First month free. I set it up for you with your menu and logo, I print your QR poster, and there's no contract. At the end of the month you decide whether to carry on." (Always say "first month free", it is in every message too. See `post-visit-messages.md`.)
 
 If they ask about the price (they will): "Starter is $50 a month, Plus is $70 and adds prices and loyalty. One flat price per cafe, no per-order fees, first month free, and I'll confirm it in writing before anything is charged." Then stop talking and watch their reaction, and write it down after. Don't negotiate on the spot; if they hesitate, say "that's useful to know" and move on. Founding-cafe price (first 2 or 3 cafes only, offer it only if they hesitate): $40 a month locked for the first year, in return for a testimonial or an introduction.
 
 ## The ask
-"Can I set it up for you? I'd need your logo, your menu and your opening hours. I can do that from a photo of the menu on WhatsApp." If yes, note the contact and book the go-live date. If not yet: "Can I email you the one-pager and check back next week?"
+"Can I set it up for you? I'd need your logo, your menu and your opening hours. I can do that from a photo of the menu on WhatsApp." If yes, note the contact and book the go-live date. Also ask: "Which POS do you use?" and "Is Regular your smallest size?" (see `docs/new-shop-plan.md`). If not yet: "Can I email you the one-pager and check back next week?"
 
 ## Likely questions
 | They ask | You say |
@@ -44,6 +44,9 @@ If they ask about the price (they will): "Starter is $50 a month, Plus is $70 an
 | "Is it safe for my customers' details?" | "We keep a name, username and, if they choose, a mobile number so you can contact them. No card details are ever stored." |
 | "What happens to my data if I stop?" | "Decide and write this down before you are asked (see plan, open questions)." |
 | "I'll think about it." | "Of course. I'll leave the flyer. Can I send you the 18-second video so you can see it moving?" |
+
+## If they said "not now" or you only have their Instagram
+Use the messages in `docs/outreach/post-visit-messages.md`: section 5 (Instagram DM), section 6 (asking for menu photos on WhatsApp), section 7 (a cafe you've already set a demo up for). Never put the price in a message, quote it out loud.
 
 ## After the visit (same day)
 1. Record in your tracker: visited date, demo date, what they said, what they said about price, next step and date.
