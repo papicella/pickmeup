@@ -92,6 +92,8 @@ Tap it. A panel opens with the steps for your phone.
 
 Tap **Start an order** (or **Menu** in the top-left menu). Drinks are grouped by type. Each drink has a small picture icon beside its name. Use the search box to find a drink fast.
 
+If the cafe also sells food or snacks, you will see more pills next to the drinks, such as **Food**, **Cakes** or **Sandwiches**. Tap one to see what is in it and add it to the same order as your coffee. A pill that is greyed out has nothing in it right now.
+
 Once you have ordered before, a **Your recent drinks** row appears above the menu with the last few drinks you had. Tap one to jump straight to it.
 
 <img src="manual-images/36-recent-drinks.png" alt="Your recent drinks" width="390">

@@ -117,7 +117,7 @@ Tip: one WhatsApp message with the logo attached and answers to the must-haves, 
    Keep `deploy/deploy.sh pregocafe` behaving exactly as today. Test against the new project before relying on it.
 
 ## Steps when the new shop starts
-1. Shop owner supplies: shop name, logo, address, phone, menu (drinks, flavours, milks, sizes), opening details.
+1. Shop owner supplies: shop name, logo, address, phone, menu (drinks, flavours, milks, sizes), opening details, and what else they sell for take away (they can add pills such as Food, Cakes or Sandwiches themselves under Menu & Prices; custom sections are on both plans).
 2. Create a new Google Cloud project for the shop (billing linked), enable the same APIs as Prego.
 3. In the repo: add `shops/<shop>.json`, `shops/<shop>.menu.json`, and `static/<shop>/` with logo and icons.
 4. Test locally: `SHOP=<shop>` with a throwaway data folder (never export `PREGO_DATA_DIR` in a shared shell);

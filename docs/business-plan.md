@@ -60,6 +60,7 @@ Honest limits (say these before a shop finds them): no online payment (a deliber
 | Customer ordering, your menu, logo and colours | Yes | Yes |
 | Staff alerts, Orders page, Counter screen | Yes | Yes |
 | Food as well as drinks, favourites and "my usual" | Yes | Yes |
+| Your own menu sections (Cakes, Sandwiches, Snacks...) beside Food, up to 6, each with simple items | Yes | Yes |
 | Pause ordering, opening hours, QR poster | Yes | Yes |
 | Prices shown to customers | No | Yes |
 | Loyalty card (free drink after 5, 8, 10 or 15) | No | Yes |

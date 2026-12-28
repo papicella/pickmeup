@@ -235,7 +235,7 @@ Open **Settings**, then the **QR Poster** tab, to print the page that customers 
 
 ## 8. Menu & Prices
 
-Open **Menu & Prices** from the menu. Everything about your drinks, your food and what they cost is on this one page. At the top there are two tabs: **Espresso & Coffee** (your drinks, milks, flavours and extras) and **Food**.
+Open **Menu & Prices** from the menu. Everything about your drinks, your food and what they cost is on this one page. At the top there are tabs: **Espresso & Coffee** (your drinks, milks, flavours and extras) and **Food**, then any sections you add yourself (see "Your own menu sections" below) and a **+** to add one.
 
 ### Your drinks (every cafe)
 
@@ -285,6 +285,21 @@ Each food item has these buttons:
 - **Remove** takes it off the order page. It always asks "Are you sure?" first. Past orders keep it, and you can bring it back from **Removed food** at the bottom of the card. A name can't be used twice, including a removed one: bring that one back instead.
 
 **What customers see:** as soon as you have at least one food item, a **Food** pill lights up next to **Espresso & Coffee** on **Place Order** and when they save a favourite. With no food it stays greyed out. Tapping a food item opens it with its description, a quantity and **Add to order**. Food and coffee go in one order, and your **Orders** screen shows the food lines in that order too, with a plate icon instead of a cup. Food can be saved in a favourite and ordered again like a drink.
+
+### Your own menu sections (every cafe)
+
+Sell more than coffee and toasties? Add a section of your own, for example **Cakes**, **Sandwiches** or **Snacks**, and it gets its own pill on **Place Order**, next to **Food**.
+
+**To add a section:** tap the **+** at the end of the tabs on **Menu & Prices**, type a name (up to 20 letters) and tap **Add section**. You can have up to 6. The names **Food**, **Espresso & Coffee**, **Coffee** and **Drinks** are taken, and two sections can't share a name.
+
+**To add items:** open the section's tab and use **+ Add** the same way as for Food: a name, an optional description and, on Plus, an optional price. Customers order these in the same order as their coffee and food. Items in your own sections are simple: no sizes, milks or flavours.
+
+**What customers see:** the pill is greyed out until the section has at least one item, then it lights up.
+
+**Changing or removing a section:**
+- **Rename** it any time.
+- **Remove** hides the section and its items from customers. Bring it back and the items return with it.
+- **Delete** only appears when a section has no items at all, and it always asks "Are you sure?" first.
 
 ### Prices (Plus plan only)
 
@@ -349,6 +364,7 @@ If your badge on Home says **Starter plan**, the price boxes and the switch are 
 | The price boxes are greyed out. | Prices need the **Plus plan** (check the badge on Home). Contact us to upgrade. |
 | I can't turn prices on. | Some prices are still to set. Open **Menu & Prices**, tap the "still to set" line to see which, fill them in (use `0.00` for free) and tap **Save prices**. Food prices are set with **Edit** on the **Food** tab. |
 | The Food pill is greyed out on Place Order. | You have no food yet. Add an item on **Menu & Prices**, **Food** tab, and it lights up. |
+| I want a pill for cakes (or sandwiches, snacks...). | **Menu & Prices**, tap the **+** at the end of the tabs, name it and add items. See "Your own menu sections" in section 8. |
 | I want to change a food item. | **Menu & Prices**, **Food** tab, then **Edit** next to it. |
 | Customers can see no prices. | Check the switch on **Menu & Prices** is on. Clearing a price while prices are on switches them off. |
 | I want to change the colours of the app. | **Settings**, then **Look of your ordering app**, and tap a look. It changes straight away. |
