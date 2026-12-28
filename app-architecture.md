@@ -102,7 +102,7 @@ Python dependencies (`requirements.txt`): `Flask`, `gunicorn`, `tzdata`, `segno`
 │   ├── deploy.sh <shop>   One-command deploy to Cloud Run (also backs up first); every deploy/ script needs a shop name
 │   ├── shop-env.sh        Sourced by the others: loads shops/<shop>.deploy.env and refuses a missing or clashing shop
 │   ├── container-start.sh Container entry point: restore DB, then run the app under Litestream
-│   ├── backup-db.sh, trim-generations.sh, check-db.sh, reminder-job.sh, undeploy.sh
+│   ├── backup-db.sh, trim-generations.sh, check-db.sh, reminder-job.sh, repeat-alerts-job.sh, undeploy.sh
 ├── scripts/               Local helpers: start.sh / stop.sh, create-admin.sh, make_admin.sh, demo.sh (a separate demo shop on port 8010), ...
 ├── tests/                 pytest suite (about 330 tests); run it with ./run-tests.sh
 ├── docs/                  User guides (customers, staff), business plan, new-shop plan, leave-behind flyer, social images, videos
@@ -263,7 +263,7 @@ Environment variables read by the app:
 | `PREGO_DATA_DIR` | Where the database and local key live (`/app/data` in the container) | Dockerfile; override locally for tests |
 | `SECRET_KEY` | Signs session cookies | Secret Manager (locally: generated once into `data/secret.key`) |
 | `ADMIN_PASSWORD` | Creates the first `admin` account on a brand-new database | Secret Manager |
-| `REMINDER_TOKEN` | Shared secret protecting `/internal/send-reminders` | Secret Manager |
+| `REMINDER_TOKEN` | Shared secret protecting `/internal/send-reminders` and `/internal/repeat-alerts` | Secret Manager |
 | `PLAN` | One-off override of the shop file's `plan` | Optional, at deploy |
 | `TRIAL_ENDS` | Free-trial last day (`YYYY-MM-DD`); wins over `trial_ends` in the shop file | Optional, at deploy |
 | `COOKIE_SECURE` | Mark the session cookie HTTPS-only | `deploy.sh` (`1`) |
@@ -638,6 +638,17 @@ sequenceDiagram
 The job is created from the shop's `reminders` settings by `deploy/reminder-job.sh` (Cloud Scheduler lives in Sydney
 because it is not offered in Melbourne; it still calls the Melbourne app).
 
+### 9.6a "Still waiting" re-alerts (admin phones only)
+
+A staff phone that is asleep, or whose notification is quiet, can miss the first new-order alert. While an order is still
+`new`, the **admin** phones are alerted again **2 and 5 minutes** after it was placed (then it stops; it also stops the
+moment the order is marked done, and ignores an order older than 30 minutes). Customers never receive these. `orders.repeat_alerts`
+counts how many have gone, and is bumped *before* the push is sent so a failure can never cause a double send. The same
+`order-N` tag plus `renotify` in `sw.js` makes each repeat ring and buzz again instead of silently replacing the first.
+Cloud Run freezes background timers between requests, so a Cloud Scheduler job (`deploy/repeat-alerts-job.sh`, every minute
+during the shop's opening hours, same `X-Reminder-Token` secret) calls `POST /internal/repeat-alerts`. Logic: `run_repeat_alerts()`
+in `app.py`; tests: `tests/test_repeat_alerts.py`. After deploying, run `deploy/repeat-alerts-job.sh <shop>` once to create the job.
+
 ### 9.7 Deploy
 
 ```mermaid
@@ -906,6 +917,7 @@ only** and check the `[prego] ... database:` line printed at start-up (never exp
 ```bash
 deploy/deploy.sh pregocafe  # asks first; --yes to skip (the shop name is required)
 deploy/reminder-job.sh pregocafe  # one-off: create the morning-reminder Cloud Scheduler job
+deploy/repeat-alerts-job.sh pregocafe  # one-off: create the 'order still waiting' re-alert job (admin phones)
 deploy/backup-db.sh pregocafe   # take a manual copy of the live database
 TRIAL_ENDS=2027-02-12 deploy/deploy.sh <shop>   # optional: a free trial for a new shop (see 9.10)
 ```

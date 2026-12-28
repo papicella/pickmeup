@@ -309,6 +309,8 @@ def init_db():
         cols = {r[1] for r in db.execute("PRAGMA table_info(orders)")}
         if "completed_at" not in cols:
             db.execute("ALTER TABLE orders ADD COLUMN completed_at TEXT")
+        if "repeat_alerts" not in cols:     # how many "still waiting" re-alerts have gone to the staff phones for this order
+            db.execute("ALTER TABLE orders ADD COLUMN repeat_alerts INTEGER NOT NULL DEFAULT 0")
         ucols = {r[1] for r in db.execute("PRAGMA table_info(users)")}
         if "alerts_enabled" not in ucols:   # order alerts default ON for every account
             db.execute("ALTER TABLE users ADD COLUMN alerts_enabled INTEGER NOT NULL DEFAULT 1")
@@ -2184,6 +2186,50 @@ def internal_send_reminders():
     res = run_reminders(force=request.args.get("force") == "1", dry=request.args.get("dry") == "1")
     print(f"[prego] reminders: {res['sent']} sent, {res['failed']} failed, {res['eligible']} eligible"
           + (f" ({res['skipped']})" if res["skipped"] else ""), flush=True)
+    return res
+
+
+# ---------------------------------------------------------------------------
+# "Still waiting" re-alerts. A staff phone that is asleep or has a quiet notification can miss the first alert, so while
+# an order is still pending the phones are alerted again after 2 and after 5 minutes (then it stops), and it stops at once
+# when the order is marked done. Google Cloud Scheduler calls /internal/repeat-alerts every minute during opening hours
+# (a timer inside the app would freeze whenever Cloud Run has no request to serve).
+# ---------------------------------------------------------------------------
+REPEAT_ALERT_MINUTES = (2, 5)         # how long after the order was placed each re-alert is due
+REPEAT_ALERT_GIVE_UP_MIN = 30         # an order older than this is left alone (for example one forgotten overnight)
+
+
+def run_repeat_alerts(db, now=None, dry=False):
+    """Send the re-alerts that are due. Returns {"due": n, "sent": n}. Each order is counted before it is sent, so a
+    slow or failed push can never make the same re-alert go out twice."""
+    now = now or datetime.now(timezone.utc)
+    rows = db.execute("SELECT o.id, o.items, o.created_at, o.repeat_alerts, u.name FROM orders o JOIN users u ON u.id = o.user_id "
+                      "WHERE o.status = 'new' AND o.repeat_alerts < ?", (len(REPEAT_ALERT_MINUTES),)).fetchall()
+    due = []
+    for r in rows:
+        age = (now - datetime.strptime(r["created_at"], "%Y-%m-%d %H:%M:%S").replace(tzinfo=timezone.utc)).total_seconds() / 60
+        if age <= REPEAT_ALERT_GIVE_UP_MIN and age >= REPEAT_ALERT_MINUTES[r["repeat_alerts"]]:
+            due.append((r, int(age)))
+    if not dry:
+        for r, age in due:
+            db.execute("UPDATE orders SET repeat_alerts = repeat_alerts + 1 WHERE id = ? AND status = 'new'", (r["id"],))
+            db.commit()
+            body = f"{r['name']}: {r['items']}"[:150] + f" (waiting {age} min)"
+            _notify_admins(f"Order #{r['id']} is still waiting", body, f"order-{r['id']}")
+    return {"due": len(due), "sent": 0 if dry else len(due)}
+
+
+@app.route("/internal/repeat-alerts", methods=["POST"])
+def internal_repeat_alerts():
+    """Called every minute by Cloud Scheduler (same shared secret as the morning reminders). ?dry=1 only counts."""
+    got = request.headers.get("X-Reminder-Token", "")
+    if not REMINDER_TOKEN:
+        abort(404)                              # not switched on (no secret configured)
+    if not secrets.compare_digest(got.encode(), REMINDER_TOKEN.encode()):
+        abort(403)
+    res = run_repeat_alerts(get_db(), dry=request.args.get("dry") == "1")
+    if res["due"]:
+        print(f"[prego] repeat alerts: {res['sent']} sent", flush=True)
     return res
 
 

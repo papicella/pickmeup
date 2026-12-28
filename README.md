@@ -217,6 +217,12 @@ deploy/reminder-job.sh pregocafe            # create the job, or update it after
 deploy/reminder-job.sh pregocafe --pause    # stop sending reminders (customers' settings are kept)
 deploy/reminder-job.sh pregocafe --resume   # start sending again
 deploy/reminder-job.sh pregocafe --delete   # remove the job completely (run it without options to create it again)
+
+# 'Order still waiting' re-alerts to the ADMIN phones (2 and 5 minutes after an order, while it is pending). One-off after deploy:
+deploy/repeat-alerts-job.sh pregocafe            # create/update the job (every minute during opening hours)
+deploy/repeat-alerts-job.sh pregocafe --pause    # stop the re-alerts
+deploy/repeat-alerts-job.sh pregocafe --resume
+deploy/repeat-alerts-job.sh pregocafe --delete
 ```
 
 Check it or run it now (a run only sends inside the reminder window after the set time, and nobody gets
