@@ -65,6 +65,9 @@ Tip: one WhatsApp message with the logo attached and answers to the must-haves, 
     Favourites show only the first category). Plan that feature only if a real shop needs it (tea house, juice bar).
   - A list does not carry how a drink is built, so I set each drink's sizes and allowed options myself. Milks, flavours,
     sugars and extras keep the defaults unless the file gives its own, and the owner edits them in Menu & Prices.
+  - **Sizes: ask the owner.** A menu often says only "Regular" and "Large". Check with the owner whether Regular is their
+    smallest size or whether they also sell a Small, and what Regular means for iced drinks. The loader lists sizes
+    Small, Regular, Medium, Large (built 2026-12-28), so Regular shows before Large.
   - Prices only show if the shop is on Plus and switches them on.
 - **Deploy guard: DONE 2026-12-23** (see step 4). Each shop's service account, secrets, bucket and reminder job name
   are now set per shop in `shops/<shop>.deploy.env`.

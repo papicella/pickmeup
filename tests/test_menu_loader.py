@@ -247,3 +247,11 @@ def test_cli_loads_into_a_scratch_folder(tmp_path):
     assert r.returncode == 0 and "Loaded: 3 drinks, 1 sections" in r.stdout, r.stdout + r.stderr
     again = run_cli(str(good), "--data-dir", str(tmp_path / "scratch"), "--dry-run")
     assert again.returncode == 0 and "DRY RUN" in again.stdout
+
+
+def test_sizes_are_listed_smallest_to_largest_with_regular_before_large(db):
+    sp = spec()
+    sp["categories"][0]["products"][0].update(sizes=["L", "R"], price_cents={"R": 500, "L": 600}, default_size="R")
+    menu_loader.load_menu(db, sp)
+    order = [r[0] for r in db.execute("SELECT code FROM sizes ORDER BY sort_order")]
+    assert order.index("S") < order.index("R") < order.index("M") < order.index("L")

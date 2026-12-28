@@ -192,6 +192,8 @@ def _replace(db, spec):
         for i, (n, c) in enumerate(fl.items(), 1):
             db.execute("INSERT INTO flavour_options (name, add_on_cents, is_default, sort_order) VALUES (?,?,?,?)", (n, c, int(n == "None"), i))
     size_id = {code: db.execute("SELECT id FROM sizes WHERE code=?", (code,)).fetchone()[0] for code in SIZE_CODES}
+    for pos, code in enumerate(("S", "R", "M", "L")):      # smallest to largest: Regular sits between Small and Medium
+        db.execute("UPDATE sizes SET sort_order=? WHERE code=?", (pos, code))
     extra_id = {r[0]: r[1] for r in db.execute("SELECT name, id FROM extras")}
     n_drinks = 0
     for ci, cat in enumerate(spec["categories"], 1):
