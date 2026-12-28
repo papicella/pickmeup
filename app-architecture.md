@@ -696,6 +696,10 @@ on count (`loyalty_since`). Stamps are counted from the orders themselves, so th
 picks the target (5, 8, 10 or 15). A customer who has earned a free drink places an order with `orders.free_drink = 1`; its first
 drink is free, and redeeming counts straight away so the same reward cannot be used twice. The customer sees their card on Home
 (`/api/loyalty`); the owner configures it in Settings (`loyalty_admin.js`, `/admin/api/loyalty`).
+A customer with no counted drink yet (`status()["fresh"]`) sees an explainer card on Home instead of the empty dots: "Every Nth
+drink is on us", with the dots filling in one by one (CSS only, off for `prefers-reduced-motion`) and an order button. The sign-in
+and register pages show the same offer through `templates/_loyalty_promo.html` (`loy_promo` comes from a context processor that
+runs only on those two pages and is `None` when the card is off).
 
 ### 9.10 Free trial
 

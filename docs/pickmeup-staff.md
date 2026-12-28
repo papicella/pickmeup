@@ -176,6 +176,7 @@ How it works:
 - When a customer has earned a free drink, their Home page says so, and a tick box "Use my free drink" appears when they send an order.
 - A free-drink order shows a green **FREE DRINK** tag on the Counter screen and the Orders page. It names the drink: one cup of the first drink in the order. Don't charge for that one cup. Everything else in the order is paid for as normal.
 - A free-drink order does not earn a stamp.
+- Customers who haven't earned a stamp yet see a short "Every 10th drink is on us" card on their Home page, and the same offer on the sign-up and sign-in pages. You don't need to do anything. It disappears from the sign-up and sign-in pages if you turn the card off.
 - Turn the switch off at any time. Stamps are kept, so nothing is lost if you turn it back on.
 
 ---
