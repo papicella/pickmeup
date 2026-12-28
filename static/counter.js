@@ -65,7 +65,7 @@
     var ul = h('ul', 'ct-items');
     o.items.forEach(function (it) {
       var li = h('li', 'ct-item');
-      if (window.PregoIcons) li.appendChild(window.PregoIcons.make(it.name, true, it.food));
+      if (window.PregoIcons) li.appendChild(window.PregoIcons.make(it.name, true, it.food, it.section));
       var txt = h('div', 'ct-txt');
       txt.appendChild(h('div', 'ct-name', it.qty + ' × ' + it.name));
       if (it.options && it.options.length) txt.appendChild(h('div', 'ct-opts', it.options.join(' · ')));

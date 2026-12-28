@@ -71,7 +71,7 @@
       fewer.disabled = l.qty <= 1; more.disabled = l.qty >= 20;
       sBody.appendChild(h('div', { class: 'line' }, [
         h('div', { class: 'line-txt oi-row' }, [
-          window.PregoIcons ? window.PregoIcons.make(l.name, true, l.food) : null,
+          window.PregoIcons ? window.PregoIcons.make(l.name, true, l.food, l.section) : null,
           h('div', { class: 'oi-txt' }, [h('strong', { text: l.qty + ' × ' + l.name }), h('div', { class: 'muted', text: l.food ? '' : describe(l) })]),
           pricesOn && typeof l.cents === 'number' ? h('div', { class: 'oi-price', text: fmt(l.cents) }) : null]),
         h('div', { class: 'line-act' }, [

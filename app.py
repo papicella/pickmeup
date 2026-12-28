@@ -915,7 +915,7 @@ def build_order_lines(db, raw_items):
                 return None, "Invalid item in order."
             if not 1 <= qty <= 20:
                 return None, "Quantity must be between 1 and 20."
-            food = db.execute("SELECT f.* FROM food_items f LEFT JOIN menu_sections s ON s.id=f.section_id "
+            food = db.execute("SELECT f.*, s.name AS section_name FROM food_items f LEFT JOIN menu_sections s ON s.id=f.section_id "
                               "WHERE f.id=? AND f.active=1 AND (f.section_id IS NULL OR s.active=1)", (food_id,)).fetchone()
             if not food:
                 return None, "That item is no longer available."
@@ -1150,7 +1150,7 @@ def api_order_as_cart(order_id):
     for l in lines:
         cents = line_cents_for(db, l) if show_money else None
         if l.get("food"):
-            line = {"food": True, "foodId": l["food"]["id"], "name": l["food"]["name"], "qty": l["qty"]}
+            line = {"food": True, "foodId": l["food"]["id"], "name": l["food"]["name"], "qty": l["qty"], "section": l["food"]["section_name"] or ""}
             if cents is not None:
                 line["unit"], line["cents"] = cents // l["qty"], cents
         else:
@@ -1212,7 +1212,7 @@ def api_favorites_list():
                         (g.user["id"],)):
         lines, err = build_order_lines(db, json.loads(f["items_json"]))
         item = {"id": f["id"], "name": f["name"], "usual": bool(f["is_usual"]), "available": err is None,
-                "items": [{"qty": l["qty"], "name": l["p"]["name"], "options": line_options(l), **({"food": True} if l.get("food") else {})}
+                "items": [{"qty": l["qty"], "name": l["p"]["name"], "options": line_options(l), **({"food": True, "section": l["food"]["section_name"] or ""} if l.get("food") else {})}
                           for l in lines] if lines else []}
         if show_prices and lines and err is None:       # priced on today's list; absent entirely while prices are off
             cents, total = priced_lines(db, lines)
@@ -1462,6 +1462,8 @@ def order_item_rows(db, order):
         line = {"qty": it["quantity"], "name": it["product_name"], "options": opts}
         if it["food_id"]:
             line["food"] = True          # the page draws a plate icon instead of a cup
+            sec = db.execute("SELECT s.name FROM food_items f JOIN menu_sections s ON s.id=f.section_id WHERE f.id=?", (it["food_id"],)).fetchone()
+            line["section"] = sec["name"] if sec else ""      # lets the icon be a smoothie or juice glass
         free_line = free_left and not it["food_id"]
         if free_line:
             free_left = False
@@ -1803,7 +1805,7 @@ def api_user_detail(user_id):
     if f:
         lines, err = build_order_lines(db, json.loads(f["items_json"]))
         usual = {"name": f["name"], "available": err is None,
-                 "items": [{"qty": l["qty"], "name": l["p"]["name"], "options": line_options(l), **({"food": True} if l.get("food") else {})} for l in lines] if lines else []}
+                 "items": [{"qty": l["qty"], "name": l["p"]["name"], "options": line_options(l), **({"food": True, "section": l["food"]["section_name"] or ""} if l.get("food") else {})} for l in lines] if lines else []}
     total = db.execute("SELECT COUNT(*) FROM orders WHERE user_id=?", (user_id,)).fetchone()[0]
     rows = db.execute("SELECT * FROM orders WHERE user_id=? ORDER BY created_at DESC, id DESC LIMIT 15", (user_id,)).fetchall()
     top = db.execute("SELECT oi.product_name AS n, SUM(oi.quantity) AS q FROM order_items oi JOIN orders o ON o.id = oi.order_id "

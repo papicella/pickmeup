@@ -260,7 +260,7 @@
       qtyN,
       h('button', { type: 'button', class: 'qty-b', text: '+', 'aria-label': 'More', onclick: function () { setQty(n + 1); } })]);
     add.addEventListener('click', function () {
-      onAdd({ food: true, foodId: f.id, name: f.name, qty: n, unit: money ? f.price_cents : null });
+      onAdd({ food: true, foodId: f.id, name: f.name, section: hint || '', qty: n, unit: money ? f.price_cents : null });
       body.setAttribute('hidden', ''); head.setAttribute('aria-expanded', 'false'); setQty(1);
     });
     body.appendChild(h('div', { class: 'add-row' }, [qty, add]));

@@ -296,7 +296,7 @@
       var r = h('div', 'px-row px-food');
       var info = h('div', 'px-foodinfo'); info.appendChild(h('div', 'px-name', f.name));
       if (f.description) info.appendChild(h('div', 'muted px-fooddesc', f.description));
-      if (window.PregoIcons) r.appendChild(window.PregoIcons.make(f.name, true, true));
+      if (window.PregoIcons) r.appendChild(window.PregoIcons.make(f.name, true, true, cfg.title));
       r.appendChild(info);
       if (snap.plus) r.appendChild(h('div', f.price_cents == null ? 'px-foodprice muted' : 'px-foodprice', f.price_cents == null ? 'No price set' : '$' + toDollars(f.price_cents)));
       var tools = h('div', 'px-tools');

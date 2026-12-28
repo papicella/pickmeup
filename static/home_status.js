@@ -10,7 +10,7 @@
     var box = h('div', 'hs-items');
     items.forEach(function (it) {
       var row = h('div', 'hs-item');
-      if (window.PregoIcons) row.appendChild(window.PregoIcons.make(it.name, true, it.food));
+      if (window.PregoIcons) row.appendChild(window.PregoIcons.make(it.name, true, it.food, it.section));
       var txt = h('div', 'hs-txt');
       txt.appendChild(h('span', null, (it.qty > 1 ? it.qty + ' \u00d7 ' : '') + it.name));
       if (it.options && it.options.length) txt.appendChild(h('div', 'hs-opts', it.options.join(' \u00b7 ')));   // size, milk, extras

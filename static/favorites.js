@@ -36,7 +36,7 @@
         var ul = h('ul', { class: 'order-items' });
         f.items.forEach(function (it) {
           var li = h('li', { class: 'oi-row' });
-          if (window.PregoIcons) li.appendChild(window.PregoIcons.make(it.name, true, it.food));
+          if (window.PregoIcons) li.appendChild(window.PregoIcons.make(it.name, true, it.food, it.section));
           var txt = h('div', { class: 'oi-txt' }, [h('strong', { text: it.qty + ' × ' + it.name })]);
           if (it.options.length) txt.appendChild(h('div', { class: 'opts', text: it.options.join(' · ') }));
           li.appendChild(txt);
@@ -97,7 +97,7 @@
     if (!draft.length) { draftEl.appendChild(h('div', { class: 'muted', text: 'Nothing added yet – pick a drink or some food below.' })); return; }
     draft.forEach(function (l, i) {
       draftEl.appendChild(h('div', { class: 'line' }, [
-        h('div', { class: 'line-txt oi-row' }, [window.PregoIcons ? window.PregoIcons.make(l.name, true, l.food) : null, h('div', { class: 'oi-txt' }, [h('strong', { text: l.qty + ' × ' + l.name }), h('div', { class: 'muted', text: l.food ? '' : B.describe(l) })]),
+        h('div', { class: 'line-txt oi-row' }, [window.PregoIcons ? window.PregoIcons.make(l.name, true, l.food, l.section) : null, h('div', { class: 'oi-txt' }, [h('strong', { text: l.qty + ' × ' + l.name }), h('div', { class: 'muted', text: l.food ? '' : B.describe(l) })]),
           typeof l.cents === 'number' ? h('div', { class: 'oi-price', text: B.fmt(l.cents) }) : null]),
         h('button', { type: 'button', class: 'btn btn-small btn-ghost', text: 'Remove', onclick: function () { draft.splice(i, 1); renderDraft(); } })]));
     });
