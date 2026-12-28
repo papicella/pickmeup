@@ -573,7 +573,8 @@ html.text-large .ts-sample.ts-lg{zoom:1}
 
 /* Home: usual button shows what it orders */
 .usual-row .btn{display:flex;flex-direction:column;gap:2px}
-.u-sub{font-weight:400;font-size:.85rem;opacity:.9}
+.u-main{display:block}
+.u-sub{display:block;margin-top:3px;font-weight:400;font-size:.85rem;opacity:.9}
 /* Ready card: big order number */
 .hs-bignum{font-size:3.2rem;font-weight:800;line-height:1;margin-bottom:4px;color:#1f6b34;letter-spacing:1px}
 /* Orders: undo bar after Mark as done, and the back-to-pending row */
