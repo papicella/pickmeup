@@ -56,6 +56,10 @@
           .catch(function () { rb.disabled = false; rb.textContent = 'Re-order'; flash('Network error \u2013 please try again'); });
       });
       c.appendChild(rb);
+      var cb = h('button', 'btn btn-ghost reorder-change needs-ordering', 'Change and order');
+      cb.type = 'button';
+      cb.addEventListener('click', function () { if (Prego.blocked) { Prego.say(Prego.message); return; } window.PregoChangeOrder(o.id, cb); });
+      c.appendChild(cb);
     }
     return c;
   }

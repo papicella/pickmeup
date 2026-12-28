@@ -63,6 +63,7 @@ a{color:var(--coffee)}
 .order-popup{position:fixed;left:12px;right:12px;bottom:max(12px,env(safe-area-inset-bottom));z-index:50;display:flex;gap:10px;align-items:center;background:var(--accent);color:var(--espresso);padding:14px;border-radius:14px;box-shadow:0 8px 24px rgba(0,0,0,.3)}
 .order-popup[hidden]{display:none}
 body:has(.cart-bar:not([hidden])) .order-popup{bottom:92px}   /* sits at the bottom so it never covers the buttons at the top of a page; above the cart bar when there is one */
+body:has(.undo-bar:not([hidden])) .order-popup{bottom:96px}   /* the Undo bar (after Mark as done) sits at the very bottom: lift the new-order popup above it so neither hides the other */
 .order-popup .op-body{flex:1;min-width:0;font-size:15px}
 .order-popup .btn-small{text-decoration:none;background:var(--espresso);color:var(--white);display:inline-block}
 .order-popup .btn-ghost{background:transparent;color:var(--espresso);border-color:var(--espresso)}
@@ -931,4 +932,20 @@ body.counter-mode .free-badge{font-size:1.15rem;padding:12px 14px}
 .ask-title{display:block;font-size:1.05rem}
 .ask-text{margin:6px 0 0}
 .ask-btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
-.welcome:has(.cust-corner){padding-top:66px}
+/* customer welcome box: the two alert badges sit side by side in one top row, and the spacing is tightened (as the admin box already is) */
+.cust-corner{flex-direction:row;flex-wrap:wrap;justify-content:flex-end;left:10px;gap:5px}
+.welcome:has(.cust-corner){padding:38px 16px 14px}
+.welcome:has(.cust-corner) .hi{font-size:.95rem}
+.welcome:has(.cust-corner) h1{margin:0 0 10px;font-size:1.4rem}
+.welcome:has(.cust-corner) .home-links{margin-top:6px}
+.welcome:has(.cust-corner) .home-links a{padding:4px}
+.welcome:has(.cust-corner) .welcome-small{margin-top:4px}
+
+/* ---- change how many of a line in the review sheet; "Change and order" button ---- */
+.line-act{display:flex;align-items:center;gap:10px;flex:none}
+.qty-step{display:inline-flex;align-items:center;border:1px solid var(--latte);border-radius:999px;background:var(--card)}
+.qty-btn{width:36px;height:36px;border:0;background:transparent;font-size:20px;line-height:1;color:var(--espresso);cursor:pointer;border-radius:999px}
+.qty-btn:disabled{opacity:.35;cursor:default}
+.qty-num{min-width:24px;text-align:center;font-weight:700}
+.reorder-change{margin-left:8px}
+@media(max-width:370px){.welcome:has(.cust-corner){padding-top:62px}}

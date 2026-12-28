@@ -1080,6 +1080,30 @@ def api_place_order():
     return {"order_id": order_id, "summary": summary, "comments": comments, "free_drink": free, **placed_total(db, order_id)}, 201
 
 
+def old_order_items(db, order_id):
+    """(items, error): one of this customer's own orders turned back into cart items the menu can re-check."""
+    old = db.execute("SELECT * FROM orders WHERE id=? AND user_id=?", (order_id, g.user["id"])).fetchone()
+    if not old:
+        return None, ("Order not found.", 404)
+    if old["status"] != "done":
+        return None, ("Only completed orders can be re-ordered.", 400)
+    items = []
+    for it in db.execute("SELECT * FROM order_items WHERE order_id=?", (order_id,)):
+        if it["food_id"]:
+            items.append({"food_id": it["food_id"], "quantity": it["quantity"]})
+            continue
+        if not it["product_id"] or not it["size_id"]:
+            return None, ("This older order can't be re-ordered.", 400)
+        extra_ids = [r["extra_id"] for r in db.execute(
+            "SELECT extra_id FROM order_item_extras WHERE order_item_id=? AND extra_id IS NOT NULL",
+            (it["id"],))]
+        items.append({"product_id": it["product_id"], "size_id": it["size_id"],
+                      "milk_type_id": it["milk_type_id"], "milk_amount_id": it["milk_amount_id"],
+                      "sugar_id": it["sugar_id"], "flavour_id": it["flavour_id"],
+                      "quantity": it["quantity"], "extra_ids": extra_ids})
+    return items, None
+
+
 @app.route("/api/orders/<int:order_id>/reorder", methods=["POST"])
 @login_required
 def api_reorder(order_id):
@@ -1088,31 +1112,56 @@ def api_reorder(order_id):
     paused = ordering_blocked(db)
     if paused:
         return paused
-    old = db.execute("SELECT * FROM orders WHERE id=? AND user_id=?",
-                     (order_id, g.user["id"])).fetchone()
-    if not old:
-        return {"error": "Order not found."}, 404
-    if old["status"] != "done":
-        return {"error": "Only completed orders can be re-ordered."}, 400
-    items = []
-    for it in db.execute("SELECT * FROM order_items WHERE order_id=?", (order_id,)):
-        if it["food_id"]:
-            items.append({"food_id": it["food_id"], "quantity": it["quantity"]})
-            continue
-        if not it["product_id"] or not it["size_id"]:
-            return {"error": "This older order can't be re-ordered."}, 400
-        extra_ids = [r["extra_id"] for r in db.execute(
-            "SELECT extra_id FROM order_item_extras WHERE order_item_id=? AND extra_id IS NOT NULL",
-            (it["id"],))]
-        items.append({"product_id": it["product_id"], "size_id": it["size_id"],
-                      "milk_type_id": it["milk_type_id"], "milk_amount_id": it["milk_amount_id"],
-                      "sugar_id": it["sugar_id"], "flavour_id": it["flavour_id"],
-                      "quantity": it["quantity"], "extra_ids": extra_ids})
+    items, bad = old_order_items(db, order_id)
+    if bad:
+        return {"error": bad[0]}, bad[1]
     lines, err = build_order_lines(db, items)
     if err:
         return {"error": "Some items are no longer available, so this order can't be repeated."}, 400
     new_id, summary = save_order(db, g.user["id"], lines)
     return {"order_id": new_id, "summary": summary, **placed_total(db, new_id)}, 201
+
+
+@app.route("/api/orders/<int:order_id>/cart")
+@login_required
+def api_order_as_cart(order_id):
+    """A past order of this customer's as cart lines (the Place Order page's own shape), so "Change and order" can
+    load it into the cart. Items that are no longer on the menu are left out and counted in `skipped`."""
+    db = get_db()
+    items, bad = old_order_items(db, order_id)
+    if bad:
+        return {"error": bad[0]}, bad[1]
+    lines, kept = [], []
+    for item in items:                       # check one at a time so a single retired item doesn't lose the lot
+        one, err = build_order_lines(db, [item])
+        if not err and one:
+            lines.append(one[0])
+            kept.append(item)
+    if not lines:
+        return {"error": "None of the items in this order are on the menu any more."}, 400
+    show_money = prices.prices_visible(db, SHOP_SETTINGS)
+    cart = []
+    for l in lines:
+        cents = line_cents_for(db, l) if show_money else None
+        if l.get("food"):
+            line = {"food": True, "foodId": l["food"]["id"], "name": l["food"]["name"], "qty": l["qty"]}
+            if cents is not None:
+                line["unit"], line["cents"] = cents // l["qty"], cents
+        else:
+            line = {"productId": l["p"]["id"], "name": l["p"]["name"], "sizeId": l["size"]["id"], "sizeName": l["size"]["name"],
+                    "milkId": l["milk"]["id"] if l["milk"] else None, "milkName": l["milk"]["name"] if l["milk"] else None,
+                    "amountId": l["amt"]["id"] if l["amt"] else None, "amountName": l["amt"]["name"] if l["amt"] else None,
+                    "sugarId": l["sugar"]["id"] if l["sugar"] else None, "sugarName": l["sugar"]["name"] if l["sugar"] else None,
+                    "sugarIsDefault": bool(l["sugar"] and l["sugar"]["is_default"]),
+                    "flavourId": l["flavour"]["id"] if l["flavour"] else None, "flavourName": l["flavour"]["name"] if l["flavour"] else None,
+                    "flavourIsDefault": bool(l["flavour"] and l["flavour"]["is_default"]),
+                    "extras": [{"id": e["id"], "name": e["name"]} for e in l["extras"]], "qty": l["qty"],
+                    "cents": cents}
+            if cents is None:
+                line.pop("cents")
+        cart.append(line)
+    comments = db.execute("SELECT comments FROM orders WHERE id=?", (order_id,)).fetchone()["comments"] or ""
+    return {"lines": cart, "skipped": len(items) - len(lines), "comments": comments}
 
 
 # ---------- favourites (internal names keep the American spelling: table, API paths, functions) ----------

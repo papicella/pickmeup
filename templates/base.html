@@ -143,6 +143,7 @@
     b.onclick=t; s.onclick=t;}
 </script>
 {% if g.user %}<script src="{{ url_for('static', filename='ready_alerts.js') }}"></script>{% endif %}
+{% if g.user %}<script src="{{ url_for('static', filename='change_order.js') }}"></script>{% endif %}
 {% if g.user and g.user['is_admin'] %}<script src="{{ url_for('static', filename='push.js') }}"></script>{% endif %}
 {% if g.user and not g.user['is_admin'] %}<script src="{{ url_for('static', filename='notify_ask.js') }}"></script>{% endif %}
 <div id="installSheet" class="sheet" hidden>

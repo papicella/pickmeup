@@ -74,7 +74,9 @@
         })
         .catch(function () { b.disabled = false; b.textContent = 'Order again'; flash('Network error \u2013 please try again'); });
     });
-    c.appendChild(b); openOrder(c, d.last.id); lastEl.appendChild(c);
+    var ch = h('button', 'btn btn-ghost needs-ordering', 'Change and order'); ch.type = 'button';
+    ch.addEventListener('click', function () { if (Prego.blocked) { Prego.say(Prego.message); return; } window.PregoChangeOrder(d.last.id, ch); });
+    c.appendChild(b); c.appendChild(ch); openOrder(c, d.last.id); lastEl.appendChild(c);
   }
 
   function load() {

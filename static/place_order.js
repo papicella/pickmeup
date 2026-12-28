@@ -66,19 +66,29 @@
   function renderSheet() {
     sBody.textContent = '';
     cart.forEach(function (l, i) {
+      var fewer = h('button', { type: 'button', class: 'qty-btn', 'aria-label': 'One fewer', text: '\u2212', onclick: function () { setLineQty(i, l.qty - 1); } });
+      var more = h('button', { type: 'button', class: 'qty-btn', 'aria-label': 'One more', text: '+', onclick: function () { setLineQty(i, l.qty + 1); } });
+      fewer.disabled = l.qty <= 1; more.disabled = l.qty >= 20;
       sBody.appendChild(h('div', { class: 'line' }, [
         h('div', { class: 'line-txt oi-row' }, [
           window.PregoIcons ? window.PregoIcons.make(l.name, true, l.food) : null,
           h('div', { class: 'oi-txt' }, [h('strong', { text: l.qty + ' × ' + l.name }), h('div', { class: 'muted', text: l.food ? '' : describe(l) })]),
           pricesOn && typeof l.cents === 'number' ? h('div', { class: 'oi-price', text: fmt(l.cents) }) : null]),
-        h('button', { type: 'button', class: 'btn btn-small btn-ghost', text: 'Remove',
-          onclick: function () { cart.splice(i, 1); save(); renderCart(); if (!cart.length) closeSheet(); else renderSheet(); } })]));
+        h('div', { class: 'line-act' }, [
+          h('div', { class: 'qty-step', role: 'group', 'aria-label': 'How many ' + l.name }, [fewer, h('span', { class: 'qty-num', text: String(l.qty) }), more]),
+          h('button', { type: 'button', class: 'btn btn-small btn-ghost', text: 'Remove',
+            onclick: function () { cart.splice(i, 1); save(); renderCart(); if (!cart.length) closeSheet(); else renderSheet(); } })])]));
     });
     var tc = cartCents();
     if (tc != null) sBody.appendChild(h('div', { class: 'order-total', text: 'Total ' + fmt(tc) + ' \u00b7 pay at pick up' }));
     if (loyalty && cart.some(function (l) { return !l.food; })) sBody.appendChild(freeBox());
     sBody.appendChild(noteBox()); syncNote();
     sBody.appendChild(h('button', { type: 'button', class: 'btn btn-ghost fav-save', text: '\u2605 Save this order as a favourite', onclick: saveAsFavorite }));
+  }
+  function setLineQty(i, n) {          // 1 to 20 a line (the server's limit); the price follows the count
+    var l = cart[i]; if (!l || n < 1 || n > 20) return;
+    if (typeof l.cents === 'number' && l.qty > 0) l.cents = Math.round(l.cents / l.qty) * n;
+    l.qty = n; save(); renderCart(); renderSheet();
   }
   function saveAsFavorite() {
     var name = window.prompt('Name this favourite (for example: My usual)');
@@ -219,5 +229,6 @@
     foodTab(menu.food || [], menu.sections || []);
     renderCart();
     recentDrinks();
+    if (/[?&]review=1/.test(location.search) && cart.length) { openSheet(); history.replaceState(null, '', location.pathname); }   // from "Change and order"
   }).catch(function () { menuEl.textContent = 'Could not load the menu. Please refresh.'; });
 })();
