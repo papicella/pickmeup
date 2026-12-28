@@ -12,6 +12,11 @@
     <a id="stOrdering" class="pill {{ 'off' if ordering.paused else ('warn' if ordering.closed else 'on') }}" data-short="1" href="{{ url_for('settings') }}" title="Customer ordering. Change in Settings">{{ 'Ordering paused' if ordering.paused else ('Closed' if ordering.closed else 'Ordering open') }}</a>
   </div>
   <script src="{{ url_for('static', filename='admin_status.js') }}"></script>
+  {% else %}
+  <div class="admin-corner cust-corner" id="custPills" aria-label="Your phone alerts">
+    <a class="pill off" id="pillReady" href="{{ url_for('alerts') }}" title="Order ready alert. Tap to change">Order ready alert&hellip;</a>
+    <a class="pill off" id="pillRem" href="{{ url_for('alerts') }}" title="Morning reminder. Tap to change">Morning reminder&hellip;</a>
+  </div>
   {% endif %}
   <p class="hi">{{ shop.welcome.greeting|replace('{first_name}', g.user['name'].split()[0]) }}</p>
   <h1>{{ shop.welcome.title }}</h1>

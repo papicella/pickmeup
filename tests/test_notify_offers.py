@@ -38,3 +38,9 @@ def test_no_usual_means_no_reminder_offer(customer, admin, menu):
 def test_the_offers_script_loads_for_customers_and_never_for_staff(customer, admin):
     assert b"notify_ask.js" in customer[0].get("/home").data
     assert b"notify_ask.js" not in admin[0].get("/home").data
+
+
+def test_customers_get_the_two_alert_badges_and_staff_do_not(customer, admin):
+    page = customer[0].get("/home").get_data(as_text=True)
+    assert 'id="pillReady"' in page and 'id="pillRem"' in page and "/alerts" in page
+    assert 'id="pillReady"' not in admin[0].get("/home").get_data(as_text=True)

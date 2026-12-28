@@ -59,7 +59,7 @@
     yes.addEventListener('click', function () {
       yes.disabled = true; yes.textContent = 'Setting up…';
       o.onYes().then(function (done) {
-        msg.textContent = done; row.hidden = true; setTimeout(close, 3500);
+        msg.textContent = done; row.hidden = true; setTimeout(close, 3500); paintPills();
       }).catch(function () {
         yes.disabled = false; yes.textContent = o.yes;
         msg.textContent = 'That did not go through. You can turn it on any time under Alerts in the menu.';
@@ -69,6 +69,23 @@
     host(box);
     return box;
   }
+
+  // ---- the two status badges on Home: what is on right now (this phone must also allow notifications) ----
+  function paintPills() {
+    var pr = document.getElementById('pillReady'), pm = document.getElementById('pillRem');
+    if (!pr || !pm) return;
+    function paint(el, name, url) {
+      var allowed = supported && Notification.permission === 'granted';
+      return api('GET', url).then(function (r) {
+        var on = !!(r.ok && r.d.on) && allowed;
+        el.className = 'pill ' + (on ? 'on' : 'off');
+        el.textContent = name + (on ? ' ON' : ' OFF');
+      }).catch(function () { el.textContent = name; });
+    }
+    paint(pr, 'Order ready alert', '/api/ready-push');
+    paint(pm, 'Morning reminder', '/api/reminders');
+  }
+  paintPills();
 
   // ---- 1. after an order is placed: the "order ready" buzz ----
   var readyShown = false;

@@ -931,3 +931,4 @@ body.counter-mode .free-badge{font-size:1.15rem;padding:12px 14px}
 .ask-title{display:block;font-size:1.05rem}
 .ask-text{margin:6px 0 0}
 .ask-btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.welcome:has(.cust-corner){padding-top:66px}
