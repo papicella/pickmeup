@@ -99,8 +99,53 @@ I'll have it ready for you to look at within [X days], and we'll pick a go-live 
 
 ---
 
+## 5. Instagram DM: first message to a cafe you haven't met (added 2026-12-29)
+
+You mostly use Instagram DMs and WhatsApp. Keep it short and give them an easy way to say no (this is also what the Spam Act expects for a message to a business you haven't dealt with).
+
+```
+Hi [Name]! I'm [Your name] from Pick Me Up. We help independent cafes take orders ahead: customers order from their phone, your phone chimes, and they pay at pick up. First month free, no contract. Happy to show you in 2 minutes if you're in this week? ☕ (And no worries if it's not for you, just say and I won't message again.)
+```
+
+### Follow-up if they haven't replied (3 or 4 days later, once only)
+
+```
+Hi [Name], no worries if it's not for you. If you're curious, send me a photo of your menu and I'll set it up so you can see your own cafe in the app. First month free. 🙂
+```
+
+---
+
+## 6. Asking for the menu photos (WhatsApp, after they say they're keen)
+
+```
+Hi [Name], it's [Your name] from Pick Me Up. Thanks for letting me show you the ordering app at [Cafe]. If you send me 2 or 3 clear photos of your menu (straight on, good light, prices in the shot), I'll set it up with your menu and logo so you can try it on your own phone. First month is free, no contract. pickmeup.cafe
+```
+
+Follow-up 3 or 4 days later if no reply:
+
+```
+Hi [Name], just checking in. When you have a moment, a couple of menu photos is all I need and I'll have [Cafe] set up for you to try, free for the first month. No pressure either way. 👍
+```
+
+When the photos arrive, I read them, write the load file and show you a table of my guesses to check (see `docs/new-shop-plan.md`). Their menu and logo stay on your computer as a `demo-` shop until they sign up.
+
+---
+
+## 7. A cafe you've already loaded a demo for (regular spot, you come back later)
+
+For a cafe you visit as a customer and have already set up a local demo shop for (a `demo-` shop, see `docs/new-shop-plan.md`): `scripts/start.sh demo-<name>`. Keep their name, menu and logo out of the repo and out of this file.
+
+```
+Hi [Name], it's [Your name], I pop in for coffee. 😊 I've put your menu and logo into the Pick Me Up ordering app so you can see how [Cafe] would look on a customer's phone. Customers order ahead, your phone chimes, and they pay at pick up. First month is free, no contract. Could I show you for 5 minutes when I'm in after [date]?
+```
+
+Tell them in person that you've set up their menu before you send this, so it isn't a surprise.
+
+---
+
 ## Before you send
 
 - Only write "within [X days]" once you've decided your turnaround and support promise.
 - Don't add promises the flyer doesn't make (for example "no cancellation fee") until the terms are written.
-- Send these only to people you've met. Cold emails to cafes you haven't visited need the Spam Act checks first (say who you are, include a way to opt out).
+- Send messages 1 to 4 and 6 to 7 only to people you've met. Cold messages (emails, and the Instagram DM in section 5) need the Spam Act basics: say who you are, say what it is, and include a way to opt out.
+- The free first month is in every message on purpose: nobody will test it otherwise. Never put the price in a message, quote it out loud.
