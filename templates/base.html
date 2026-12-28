@@ -34,7 +34,7 @@
   <link rel="stylesheet" id="themeCss" href="{{ url_for('static', filename='themes/' ~ theme_name ~ '.css') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 </head>
-<body class="{% block bodyclass %}{% endblock %}">
+<body class="{% block bodyclass %}{% endblock %}" data-shop="{{ shop.name }}">
 <header class="topbar">
   {% if g.user %}
   <button class="menu-btn" id="menuBtn" aria-label="Menu" aria-expanded="false">&#9776;</button>
@@ -144,6 +144,7 @@
 </script>
 {% if g.user %}<script src="{{ url_for('static', filename='ready_alerts.js') }}"></script>{% endif %}
 {% if g.user and g.user['is_admin'] %}<script src="{{ url_for('static', filename='push.js') }}"></script>{% endif %}
+{% if g.user and not g.user['is_admin'] %}<script src="{{ url_for('static', filename='notify_ask.js') }}"></script>{% endif %}
 <div id="installSheet" class="sheet" hidden>
   <div class="sheet-card" role="dialog" aria-labelledby="installTitle">
     <h2 id="installTitle">Add {{ shop.name }} to your Home Screen</h2>

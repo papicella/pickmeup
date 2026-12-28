@@ -772,6 +772,7 @@ for admins with its inline alert script, and the shared scripts loaded on every 
 | `signed_out.js` | Wraps `fetch` so a JSON `401 signed_out` shows a "please sign in again" notice and stops polling |
 | `ready_alerts.js` | Customer "your order is ready" polling, chime, vibration, pop-up |
 | `push.js` | Admin push subscription |
+| `notify_ask.js` | Customers only: one-tap offers, never automatic. After an order is placed (`prego:order-placed`) it offers the order-ready alert; on Home (`#remAsk`, only for a customer with a usual and a finished order) it offers the morning reminder. "No thanks" is remembered 30 days in `localStorage`; nothing shows if the phone cannot do notifications or has blocked them; on an iPhone in Safari it points to the Home Screen steps instead |
 | `offline.js` | Wraps `fetch` to show a red "No connection" bar when requests cannot reach the server |
 | `install.js` | The "+" Add to Home Screen button and instructions |
 | `theme_picker.js` | Settings > Look: shows the looks and saves the choice (loaded on Settings) |

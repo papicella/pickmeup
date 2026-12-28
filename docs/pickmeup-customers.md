@@ -214,6 +214,8 @@ Turn alerts on to get a notification on your phone when your order is ready.
 
 > On iPhone, alerts only work after you have added the app to your Home Screen (see section 1.5).
 
+You don't have to hunt for it. The app also asks at the right moment: just after you place an order it offers **Yes, buzz me** for the order-ready alert, and on Home, once you have had an order and set a usual, it offers a **morning reminder**. Nothing is switched on unless you tap yes, and **No thanks** stops it asking again for a month.
+
 ---
 
 ## 6. Settings

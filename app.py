@@ -881,7 +881,10 @@ def home():
             usual_text = "; ".join((f"{l['qty']} \u00d7 " if l["qty"] > 1 else "") + " \u00b7 ".join([l["p"]["name"]] + line_options(l))
                                    for l in lines)
     msg = db.execute("SELECT value FROM settings WHERE key='shop_message'").fetchone()
-    return render_template("home.html", active="home", usual=usual, usual_text=usual_text, usual_total=usual_total,
+    # offer the morning reminder only to a customer who has had an order and has a usual to be reminded about
+    offer_reminder = bool(usual) and not g.user["is_admin"] and db.execute(
+        "SELECT 1 FROM orders WHERE user_id=? AND status='done' LIMIT 1", (g.user["id"],)).fetchone() is not None
+    return render_template("home.html", active="home", usual=usual, offer_reminder=offer_reminder, usual_text=usual_text, usual_total=usual_total,
                            hours_line=hours_note(), shop_message=(msg["value"] if msg else ""),
                            loyalty=loyalty.status(db, SHOP_SETTINGS, g.user["id"]))
 
