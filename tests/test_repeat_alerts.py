@@ -90,3 +90,28 @@ def test_the_scheduler_endpoint_needs_the_secret(anon, db, customer, monkeypatch
     assert r.status_code == 200 and r.get_json()["due"] == 0
     monkeypatch.setattr(appmod, "REMINDER_TOKEN", "")
     assert anon.post("/internal/repeat-alerts").status_code == 404
+
+
+def test_two_overlapping_runs_never_send_the_same_alert_twice(db, customer, monkeypatch):
+    """Run A reads the order as due; before it can count the alert, run B (on its own connection) has already counted
+    and sent it. A must then send nothing."""
+    import sqlite3
+    sent = capture(monkeypatch)
+    oid = make_order(db, customer[1], 3)
+    rival = sqlite3.connect(appmod.DB_PATH)
+
+    class RunA:
+        """The connection run A uses: just before its claim, run B's claim lands."""
+        def execute(self, sql, *args):
+            if sql.startswith("UPDATE orders SET repeat_alerts"):
+                rival.execute("UPDATE orders SET repeat_alerts = repeat_alerts + 1 WHERE id = ?", (oid,))
+                rival.commit()
+            return db.execute(sql, *args)
+
+        def commit(self):
+            db.commit()
+
+    assert appmod.run_repeat_alerts(RunA(), now=T0)["sent"] == 0
+    assert sent == []
+    assert db.execute("SELECT repeat_alerts FROM orders WHERE id=?", (oid,)).fetchone()[0] == 1   # counted once, not twice
+    rival.close()

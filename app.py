@@ -2210,13 +2210,20 @@ def run_repeat_alerts(db, now=None, dry=False):
         age = (now - datetime.strptime(r["created_at"], "%Y-%m-%d %H:%M:%S").replace(tzinfo=timezone.utc)).total_seconds() / 60
         if age <= REPEAT_ALERT_GIVE_UP_MIN and age >= REPEAT_ALERT_MINUTES[r["repeat_alerts"]]:
             due.append((r, int(age)))
+    sent = 0
     if not dry:
         for r, age in due:
-            db.execute("UPDATE orders SET repeat_alerts = repeat_alerts + 1 WHERE id = ? AND status = 'new'", (r["id"],))
+            # claim this re-alert: only the call that moves the counter from the value it read may send it, so two calls
+            # that overlap (a retry, a slow minute) can never both send the same one
+            claimed = db.execute("UPDATE orders SET repeat_alerts = repeat_alerts + 1 "
+                                 "WHERE id = ? AND status = 'new' AND repeat_alerts = ?", (r["id"], r["repeat_alerts"])).rowcount
             db.commit()
+            if not claimed:
+                continue
             body = f"{r['name']}: {r['items']}"[:150] + f" (waiting {age} min)"
+            sent += 1
             _notify_admins(f"Order #{r['id']} is still waiting", body, f"order-{r['id']}")
-    return {"due": len(due), "sent": 0 if dry else len(due)}
+    return {"due": len(due), "sent": 0 if dry else sent}
 
 
 @app.route("/internal/repeat-alerts", methods=["POST"])
