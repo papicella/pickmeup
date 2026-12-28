@@ -77,6 +77,16 @@ Tip: one WhatsApp message with the logo attached and answers to the must-haves, 
 
 **5. After the deploy**
 - Check login, place an order, push alerts on the owner's phone, Add to Home Screen.
+- **Staff phone alerts check (do this AT the cafe, before go-live).** Sign in as admin on the staff phone, turn alerts on, then
+  make sure the phone can ring when it is locked: **Do Not Disturb must allow Chrome** (or the installed app; this was the
+  cause of silent alerts at Prego: Chrome was in the list set to off), the site's notification category is **Alerting /
+  Urgent** with sound, vibration, pop on screen and "override Do Not Disturb", Chrome's battery is **Unrestricted** and not
+  in any sleeping-apps list, and the notification volume is up. Then lock the phone for a few minutes, place a test order
+  from another phone, and check it rings, buzzes and wakes the screen. Full steps: Staff Guide section 6
+  (`docs/pickmeup-staff.md`, "Make sure alerts can ring when the phone is locked").
+- Create the "order still waiting" re-alert job for the shop (admin phones are alerted again 2 and 5 minutes after an order
+  that is still pending): `deploy/repeat-alerts-job.sh <shop>` (run once after the deploy; the morning-reminder job is
+  separate: `deploy/reminder-job.sh <shop>`).
 - Print the QR poster.
 - Add the project to the monthly cost check (`scripts/PregoCafe/monthly_cost.py`).
 - Review the logs after the first week, and do a Litestream restore test once real orders exist.
@@ -114,7 +124,7 @@ Tip: one WhatsApp message with the logo attached and answers to the must-haves, 
    check the `[prego] shop: ...` start-up line, the menu, and the Home Screen name/icons.
 5. First deploy: `SHOP=<shop> PROJECT_ID=<project> SERVICE=<service> deploy/deploy.sh`. Note the admin password
    from the script output and make the admin change it.
-6. Check the live site: login, place an order, admin push alerts on the owner's phone, Add to Home Screen.
+6. Check the live site: login, place an order, admin push alerts on the owner's phone (do the **staff phone alerts check** in section 5 above: Do Not Disturb, notification category, battery), Add to Home Screen.
 7. Print the QR poster for the shop.
    Go-live is also when the free month starts: set `TRIAL_ENDS` (see below) to go-live plus one month and redeploy.
 8. Add the shop to the routine checks: cost (`scripts/PregoCafe/monthly_cost.py` needs the project/service),
