@@ -44,6 +44,7 @@ month starts (set-up day or first order) is not decided yet.
 2. Do they run their own back office, or does someone else manage it?
 3. **Can they send us their item list when we set them up?** A POS export, an Excel or Google sheet they keep, a PDF or a photo of the menu all work. We load it once into the starting menu (names, categories, prices). Milks, flavours, sizes and extras are set up in Menu & Prices, because a list doesn't carry how a drink is built.
 4. Would they be happy to authorise a limited connection to the POS later? (Only matters if they ask for POS integration; it needs the POS to accept an unpaid order, see the POS notes.)
+5. Do they run prepaid tabs for regular customers (a customer hands over cash, the cafe keeps a running balance on paper)? Not built. Prego asked for it, but their prices are off. If a few shops with prices on say yes, we build it as a Plus feature (see the saved plan). Just note who says yes.
 Tip: one WhatsApp message with the logo attached and answers to the must-haves, then drinks and prices on a second visit.
 
 **2. The two things that had to be done first: both DONE 2026-12-23**
