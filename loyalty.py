@@ -71,7 +71,13 @@ def status(db, shop_settings, user_id):
     left = max(0, earned - used * n)
     available = left // n
     stamps = 0 if available else left % n
-    return {"target": n, "stamps": stamps, "available": available, "to_go": n - stamps if not available else 0}
+    return {"target": n, "stamps": stamps, "available": available, "to_go": n - stamps if not available else 0,
+            "fresh": earned == 0 and used == 0}      # fresh = no counted drink yet: the Home card then explains the offer
+
+
+def promo_target(db, shop_settings):
+    """The 'every Nth drink is free' number for the sign-in and register pages, or None when the card is off."""
+    return target(db) if enabled(db, shop_settings) else None
 
 
 def redeem_error(db, shop_settings, user_id, lines):

@@ -894,6 +894,21 @@ body.counter-mode .sound-bar{position:fixed;left:0;right:0;bottom:0;top:auto;z-i
 .loy-dot{width:22px;height:22px;border-radius:50%;border:2px solid var(--mocha);background:transparent;box-sizing:border-box}
 .loy-dot.on{background:var(--espresso);border-color:var(--espresso)}
 .loyalty.is-ready{background:var(--ok-4);border-color:var(--ok-1);border-left:8px solid var(--ok-1)}
+/* "fresh" card (no stamp yet): the dots fill one by one, ending on a gift, to show what a full card means */
+.loy-demo{align-items:center}
+.loy-demo .loy-dot{animation:loyFill 6s ease-in-out infinite}
+.loy-gift{font-size:24px;line-height:22px;animation:loyGift 6s ease-in-out infinite}
+@keyframes loyFill{0%,6%{background:transparent;border-color:var(--mocha);transform:scale(1)}
+  12%{transform:scale(1.3)}16%,84%{background:var(--espresso);border-color:var(--espresso);transform:scale(1)}
+  94%,100%{background:transparent;border-color:var(--mocha);transform:scale(1)}}
+@keyframes loyGift{0%,6%{opacity:.3;transform:scale(.8)}14%{opacity:1;transform:scale(1.5) rotate(-12deg)}20%,84%{opacity:1;transform:scale(1) rotate(0)}
+  94%,100%{opacity:.3;transform:scale(.8)}}
+@media(prefers-reduced-motion:reduce){.loy-demo .loy-dot{animation:none;background:var(--espresso);border-color:var(--espresso)}.loy-gift{animation:none}}
+.loy-promo{display:flex;gap:12px;align-items:center;margin:0 0 14px;padding:12px 14px;border-radius:12px;background:var(--ok-4);border:1px solid var(--ok-1)}
+.loy-promo-ic{font-size:30px;line-height:1;animation:loyGift 6s ease-in-out infinite}
+.loy-promo b{display:block}
+.loy-promo span:not(.loy-promo-ic){display:block;margin-top:2px;font-size:.92rem}
+@media(prefers-reduced-motion:reduce){.loy-promo-ic{animation:none}}
 .loy-btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
 .free-box{display:flex;gap:10px;align-items:flex-start;margin:12px 0 4px;padding:10px 12px;border-radius:12px;background:var(--ok-4);border:1px solid var(--ok-1);cursor:pointer}
 .free-box input{width:22px;height:22px;margin-top:2px;flex:none}

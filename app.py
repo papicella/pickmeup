@@ -463,6 +463,14 @@ def inject_shop():
 
 
 @app.context_processor
+def inject_loyalty_promo():
+    """'Every 10th drink is free' for the sign-in and register pages (only those two, so other pages cost no query)."""
+    if request.endpoint in ("login", "register") and not g.get("user"):
+        return {"loy_promo": loyalty.promo_target(get_db(), SHOP_SETTINGS)}
+    return {}
+
+
+@app.context_processor
 def inject_trial_notice():
     """The free-trial countdown, for staff only."""
     if not (g.get("user") and g.user["is_admin"]):
