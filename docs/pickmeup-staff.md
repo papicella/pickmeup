@@ -193,6 +193,33 @@ Open **Settings**, then the **Alerts** tab, and turn alerts on for each staff de
 - On Android, set the browser's battery use to **Unrestricted** (not "Optimised"), or the phone may delay alerts when it sleeps.
 - Keep the phone charged. An iPad on a stand near the counter is the most reliable option.
 
+### Make sure alerts can ring when the phone is locked (do this once on every staff phone)
+
+> **For admin (staff) phones only.** These settings are for the phones that receive new-order alerts. Customers don't need to change anything on their phones.
+
+A new-order alert can arrive on time and still be silent, with a black screen, if the phone is set to hold it back. The most common cause is **Do Not Disturb** (or a Focus mode) quietly blocking the browser. Check **all** of these once, on each staff phone.
+
+**Android (Chrome)**
+
+1. **Do Not Disturb.** Go to **Settings, then Notifications, then Do Not Disturb** (on some phones it is under Sounds). Open the list of **apps that can interrupt** (it may be called "App notifications" or "Exceptions"). Make sure **Chrome is on that list and allowed**, and that if you installed the app to the Home screen, it is allowed too. If Chrome is listed as blocked, change it to **allow all notifications at all times**. (If you don't use Do Not Disturb at all, still check that Chrome isn't listed.)
+2. **Notifications.** Go to **Settings, then Apps, then Chrome, then Notifications**. Notifications must be **On**. Open the category for the site (it may be called **Sites** or show the cafe's name, or press and hold the notification when one arrives and tap **Settings**) and set it to **Alerting / Urgent**, with **Sound**, **Vibration** and **Pop on screen** all on, **Override Do Not Disturb** on, and **Show on lock screen** showing the content. Check that the sound is a real sound and not "None".
+3. **Battery.** Go to **Settings, then Apps, then Chrome, then Battery** and choose **Unrestricted**. On Samsung phones, also open **Battery, then Background usage limits** and make sure Chrome is **not** in "Sleeping apps" or "Deep sleeping apps" (add it to **Never sleeping apps**).
+4. **Volume.** Go to **Settings, then Sounds, then Volume** and check the **Notifications** slider is turned up. On many phones it is separate from the ringer.
+
+**iPhone and iPad (app saved to the Home screen)**
+
+1. **Focus and Do Not Disturb.** Go to **Settings, then Focus**. For each Focus that might be on (Do Not Disturb, Sleep, Work and so on), open **Apps** under "Allowed notifications" and make sure the cafe app is **allowed**.
+2. **Notifications.** Go to **Settings, then Notifications**, find the cafe app and turn on **Allow Notifications**, **Lock Screen**, **Banners** and **Sounds**.
+3. **Silent switch.** Make sure the side switch is not on silent, and the volume is up.
+
+**Then test it properly**
+
+1. Lock the phone and leave it alone for **at least 30 minutes**.
+2. Place a test order from another phone.
+3. The staff phone should **ring, buzz and light up** straight away, without being touched.
+
+If the notification only shows when you pick the phone up, one of the settings above is still holding it back. Check Do Not Disturb first, then battery.
+
 ---
 
 ## 7. QR code poster
