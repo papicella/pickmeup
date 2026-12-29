@@ -40,9 +40,11 @@ Honest limits (say these before a shop finds them): no online payment (a deliber
 
 **Primary target:** owner-operated cafes that are busy at peak times and do not already use a paid ordering platform. The owner is usually the decision maker and is on the floor, so visits in person beat email.
 
-**Good first prospects:** cafes in your own area that you already visit; cafes with a visible morning queue or a rush where people walk out; stations, universities, offices, school runs and busy strips. Ask the queue question first ("Do you get a rush where people walk out because of the line?"); if the answer is no, do not spend a visit on it. Loyal regulars who like a chat, or who text their order, are a poor fit: they have no reason to sign up.
+**Good first prospects:** cafes in your own area that you already visit; cafes with a visible morning queue or a rush where people walk out; stations, universities, offices, school runs and busy strips. Ask the queue question first ("Do you get a rush where people walk out because of the line?"); if the answer is no, do not spend a visit on it. Loyal regulars who like a chat, or who text their order, have little reason to sign up on their own, so those cafes need the staff to nudge customers.
 
-**Poor fits (for now):** quiet cafes with no rush (Prego's situation); chains or franchises with head-office systems; venues needing table service or online payment; shops that want POS integration before they will try anything.
+**Lower priority:** quiet cafes with no rush (Prego's situation). Still worth a visit, but pitch the counter and loyalty benefits and expect slow sign-ups.
+
+**Poor fits (for now):** chains or franchises with head-office systems; venues needing table service or online payment; shops that want POS integration before they will try anything.
 
 **[YOU]** Fill in during the visits: how many cafes are within a 20 minute drive, which POS each uses, whether they already take online orders, and what they said about price. This list is the real market research; keep it in a simple sheet (shop, owner, date visited, POS, answer, next step).
 

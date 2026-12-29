@@ -13,7 +13,7 @@ One page for walking into a cafe. Everything here matches the business plan (`do
 ## Ask the queue question first
 Before you demo, ask: **"Do you get a rush where people walk out because of the line?"** (or "Is there a time of day the queue is out the door?")
 - **Yes:** the app solves a real problem for them. Go ahead with the demo.
-- **No / "we're quiet" / "our regulars like to chat":** don't push. Thank them, leave the flyer, and move on. Customers sign up only when the queue (or the walk-outs) hurts, and a cafe without that pain will not get sign-ups however good the app is. (Lesson from Prego, 2026-12-29: regulars who text their order have no reason to switch.)
+- **No / "we're quiet" / "our regulars like to chat":** still worth showing, but pitch it differently. Skip the queue and talk about the counter and the regulars: fewer mistakes from mishearing orders, less time spent taking orders, "my usual" in one tap, and the loyalty card. Be honest that customer sign-ups will build slowly, and that it works best when the staff mention it at the counter and sign people up while the coffee is made. (Lesson from Prego, 2026-12-29: regulars who text their order have no reason to switch unless the cafe gives them one.)
 - Best fits: stations, universities, offices, school runs, busy strips, anywhere with a real morning rush.
 
 ## Who to visit (best fits first)
@@ -26,7 +26,9 @@ Go at 7:30 to 8:30am on a weekday. A line out the door or people walking off is 
 6. **Independent drive-through coffee places.** The queue of cars is the problem. Pitch it as "order before you leave home or work", never while driving. Skip chain and franchise drive-throughs.
 7. **Owner-run cafes that are short-staffed at peak.** Ask whether they struggle to cover the counter.
 
-**Skip:** chains and franchises, sit-down brunch places with table service, quiet cafes where regulars chat (Prego's situation), and anyone who wants a POS link or online payment before trying it.
+**Lower priority:** quiet cafes where regulars chat (Prego's situation). Visit them, but pitch the counter and loyalty benefits and expect slow sign-ups.
+
+**Skip:** chains and franchises, sit-down brunch places with table service, and anyone who wants a POS link or online payment before trying it.
 
 ## The opening (15 seconds)
 "Hi, I run a small app called Pick Me Up. Cafes use it so customers order ahead from their phone and skip the queue. Prego in Bundoora has been using it for a while. Is the owner or manager around for five minutes? I'm not selling anything today, I'd just like to show them."
