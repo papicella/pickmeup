@@ -10,6 +10,12 @@ One page for walking into a cafe. Everything here matches the business plan (`do
 - Follow the cafe on Instagram a few days before, so the name rings a bell.
 - Order a coffee while you are there. Be a customer first.
 
+## Ask the queue question first
+Before you demo, ask: **"Do you get a rush where people walk out because of the line?"** (or "Is there a time of day the queue is out the door?")
+- **Yes:** the app solves a real problem for them. Go ahead with the demo.
+- **No / "we're quiet" / "our regulars like to chat":** don't push. Thank them, leave the flyer, and move on. Customers sign up only when the queue (or the walk-outs) hurts, and a cafe without that pain will not get sign-ups however good the app is. (Lesson from Prego, 2026-12-29: regulars who text their order have no reason to switch.)
+- Best fits: stations, universities, offices, school runs, busy strips, anywhere with a real morning rush.
+
 ## The opening (15 seconds)
 "Hi, I run a small app called Pick Me Up. Cafes use it so customers order ahead from their phone and skip the queue. Prego in Bundoora has been using it for a while. Is the owner or manager around for five minutes? I'm not selling anything today, I'd just like to show them."
 
