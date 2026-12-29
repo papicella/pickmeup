@@ -54,9 +54,10 @@ Honest limits (say these before a shop finds them): no online payment (a deliber
 |---|---|---|
 | Large ordering platforms and POS-linked apps (Square, Mr Yum and similar) | Brand, payments, POS integration | Simpler, cheaper, no card fees, no commission, set up for the shop by you |
 | Phone, text or "just queue" | Free, no change needed | Faster for regulars, fewer errors, less queue |
+| PickiMenu (pickimenu.com.au, Melbourne-made, checked 2026-12-29 from their own site) | Online card, Apple Pay and Google Pay payments, delivery, table QR ordering, scheduled pickup, guest checkout (no account), SMS updates, receipts; 0% commission | Much cheaper and a free first month (theirs: $139, $169 or $199 a month incl. GST plus a $199 setup fee, no free plan, no POS link, loyalty on the top plan only); set up for the shop by you; built for pickup queues, counter screen and push alerts, with "my usual" and the loyalty card for regulars. Their strength is online payment and delivery, which we deliberately do not offer |
 | Doing nothing | No effort | Free first month removes the risk of trying |
 
-**[YOU]** Before pricing is final, look up three competitors' current prices and fees and note them here. I have not looked them up, so no figures are quoted.
+**[YOU]** Before pricing is final, look up two more competitors' current prices and fees (one is done: PickiMenu, above, from their own site and unverified) and note them here. Their figures are the vendor's published prices, not independently checked.
 
 ## 5. Product and plans
 
