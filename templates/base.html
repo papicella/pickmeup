@@ -212,9 +212,11 @@
   function quietUnlock(){ try{ var a=el(); a.muted=true; var p=a.play();
       if(p&&p.then) p.then(function(){ a.pause(); a.currentTime=0; a.muted=false; soundOK=true; ui(); },
                            function(){ a.muted=false; }); }catch(e){} }
-  // On every page load, try to switch the sound on by itself (silently, volume 0).
+  // On every page load, try to switch the sound on by itself (silently, volume 0). Not on iPad / iPhone: see below.
   // Desktop browsers usually allow this once you have used the site; phones usually need one tap.
-  function probe(){ try{ var a=el(); a.muted=false; a.volume=0; var p=a.play();
+  function probe(){ try{ var a=el(); a.muted=false; a.volume=0;
+      if(a.volume!==0){ a.volume=1; return; }   // iPad / iPhone ignore the volume setting, so this "silent" test would be a real beep on every page: skip it there (those need one tap anyway)
+      var p=a.play();
       if(p&&p.then) p.then(function(){ a.pause(); a.currentTime=0; a.volume=1; soundOK=true; ui(); keepAwake(); },
                            function(){ a.volume=1; }); }catch(e){} }
   function chime(){ try{ if(navigator.vibrate) navigator.vibrate([300,150,300]); }catch(e){} play().then(function(ok){ missed=!ok; ui(); }); }   // missed = the browser blocked this chime, so the next tap plays it

@@ -757,6 +757,12 @@ html.text-large .ts-sample.ts-lg{zoom:1}
 
 /* the plan badge sits at the left, just under "Get directions" (admins only) */
 .plan-left{position:absolute;top:44px;left:10px}
+/* Home (admins): the plan badge, Admin badge and the Alerts / Ordering pills sit in one row at the top of the welcome box,
+   in the normal flow, so they can never cover the greeting or the title (iPad upright, small phones) */
+.welcome.is-admin{padding-top:14px}
+.admin-bar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 10px;margin:0 0 14px}
+.admin-bar .plan-left{position:static}
+.admin-bar .admin-corner{position:static;flex-direction:row;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:5px}
 
 /* Add a drink (Menu & Prices) */
 .px-newdrink{margin-top:14px;border-top:1px solid var(--latte);padding-top:12px}
@@ -788,7 +794,6 @@ html.text-large .ts-sample.ts-lg{zoom:1}
 
 /* Home page simplified: one hero action, quiet links, one small info line */
 .welcome{padding:22px 16px 16px}
-.welcome.is-admin{padding-top:44px}
 .welcome h1{margin:.1em 0 14px}
 .welcome-actions.hero-row .btn{flex:1 1 100%;max-width:340px;padding:15px 18px;font-size:1.1rem}
 .home-links{margin:12px 0 0;display:flex;gap:10px;justify-content:center;align-items:center;flex-wrap:wrap}
