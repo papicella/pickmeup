@@ -16,6 +16,18 @@ Before you demo, ask: **"Do you get a rush where people walk out because of the 
 - **No / "we're quiet" / "our regulars like to chat":** don't push. Thank them, leave the flyer, and move on. Customers sign up only when the queue (or the walk-outs) hurts, and a cafe without that pain will not get sign-ups however good the app is. (Lesson from Prego, 2026-12-29: regulars who text their order have no reason to switch.)
 - Best fits: stations, universities, offices, school runs, busy strips, anywhere with a real morning rush.
 
+## Who to visit (best fits first)
+Go at 7:30 to 8:30am on a weekday. A line out the door or people walking off is your cafe. Then ask the queue question, and come back mid-morning for the demo.
+1. **Takeaway-heavy cafes near stations and tram stops.** Commuters, a rush, and orders from the platform.
+2. **Near hospitals, universities, TAFEs and big workplaces.** Fixed breaks, so a long queue means a walk-out.
+3. **Office clusters and business parks.** A morning rush and a lunch rush, with repeat customers.
+4. **School-run strips.** Parents want a quick coffee before or after drop-off.
+5. **Kiosks, coffee carts and walk-up windows.** All takeaway, one person on the counter.
+6. **Independent drive-through coffee places.** The queue of cars is the problem. Pitch it as "order before you leave home or work", never while driving. Skip chain and franchise drive-throughs.
+7. **Owner-run cafes that are short-staffed at peak.** Ask whether they struggle to cover the counter.
+
+**Skip:** chains and franchises, sit-down brunch places with table service, quiet cafes where regulars chat (Prego's situation), and anyone who wants a POS link or online payment before trying it.
+
 ## The opening (15 seconds)
 "Hi, I run a small app called Pick Me Up. Cafes use it so customers order ahead from their phone and skip the queue. Prego in Bundoora has been using it for a while. Is the owner or manager around for five minutes? I'm not selling anything today, I'd just like to show them."
 
