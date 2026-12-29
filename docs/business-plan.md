@@ -30,6 +30,7 @@ Drafted 2026-12-25. Short on purpose: no investors or lender, so this plan exist
 | Wrong or forgotten orders | Every drink, size, milk and note is on a big card; one tap to mark Ready, with Undo |
 | Regulars want speed | "Order my usual" is one tap on the home page; optional loyalty card (Plus) |
 | Staff miss orders | Chime, push notification, and the Counter screen kept in view |
+| Someone at the counter spends the rush taking orders | Orders arrive on the Counter screen, so the person at the till just takes payment and hands out coffee. This only shows when enough customers order ahead, which is why it suits cafes with a real rush |
 
 Why customers like it, in one line for marketing: **"Coffee ordered. Queue skipped."**
 

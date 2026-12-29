@@ -23,7 +23,7 @@ If the owner is not in: leave the flyer, ask for the best time to come back and 
 
 ## The 2-minute demo (live Prego, on your phone)
 1. **Customer side:** open Prego, tap a drink, pick size and milk, tap Submit. "That's all the customer does. No app to download, no card."
-2. **Staff side:** show the order arriving, on the Counter screen if you have it, with the chime. "Your team sees it here, next to the machine. One tap on Ready."
+2. **Staff side:** show the order arriving, on the Counter screen if you have it, with the chime. "Your team sees it here, next to the machine. One tap on Ready." Then the owner benefit: "Your person on the counter just takes payment and hands out coffee, instead of taking orders." (It saves most when there's a rush, which is why we asked the queue question first.)
 3. **My usual:** "Regulars reorder in one tap from the home page." Then the alerts: tap "buzz me" on an order and let your phone chime when you mark it ready.
 4. **What it isn't:** "Customers pay at pick up as normal, so there are no card fees, and nothing changes in your till."
 
