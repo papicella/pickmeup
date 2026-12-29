@@ -51,6 +51,8 @@ If they ask about the price (they will): "Starter is $50 a month, Plus is $70 an
 ## The ask
 "Can I set it up for you? I'd need your logo, your menu and your opening hours. I can do that from a photo of the menu on WhatsApp." If yes, note the contact and book the go-live date. Also ask: "Which POS do you use?" and "Is Regular your smallest size?" (see `docs/new-shop-plan.md`). If not yet: "Can I email you the one-pager and check back next week?"
 
+**Payments question (ask every owner, same words, and write down the answer):** "Would your customers want to pay in the app, or is paying at the counter fine?" We don't need a POS link to start; this question decides whether online payment is worth building. Tally it after each visit (wants in-app payment / counter is fine / doesn't matter). If most of the first 10 owners say they want in-app payment, revisit it after the Prego decision on 2027-03-03.
+
 ## Likely questions
 | They ask | You say |
 |---|---|
