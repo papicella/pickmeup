@@ -55,9 +55,10 @@ Honest limits (say these before a shop finds them): no online payment (a deliber
 | Large ordering platforms and POS-linked apps (Square, Mr Yum and similar) | Brand, payments, POS integration | Simpler, cheaper, no card fees, no commission, set up for the shop by you |
 | Phone, text or "just queue" | Free, no change needed | Faster for regulars, fewer errors, less queue |
 | PickiMenu (pickimenu.com.au, Melbourne-made, checked 2026-12-29 from their own site) | Online card, Apple Pay and Google Pay payments, delivery, table QR ordering, scheduled pickup, guest checkout (no account), SMS updates, receipts; 0% commission | Much cheaper and a free first month (theirs: $139, $169 or $199 a month incl. GST plus a $199 setup fee, no free plan, no POS link, loyalty on the top plan only); set up for the shop by you; built for pickup queues, counter screen and push alerts, with "my usual" and the loyalty card for regulars. Their strength is online payment and delivery, which we deliberately do not offer |
+| pickmeup.menu (Australian-owned, checked 2026-12-29 from their own site; no prices published, so unverified) | Customers order and pay online by card, Apple Pay or Google Pay and get a text or phone notification when ready; "industry's lowest merchant fees" | They earn from merchant fees on card payments and publish no price, trial or contract terms, and owners fill in a form to be contacted. We charge a flat monthly price with no card fees, a free first month, a counter screen and push alerts, and set it up for the shop. Their name is very close to ours (see section 9, trade mark), so owners could confuse the two |
 | Doing nothing | No effort | Free first month removes the risk of trying |
 
-**[YOU]** Before pricing is final, look up two more competitors' current prices and fees (one is done: PickiMenu, above, from their own site and unverified) and note them here. Their figures are the vendor's published prices, not independently checked.
+**[YOU]** Before pricing is final, look up one or two more competitors' current prices and fees (PickiMenu is done, above; pickmeup.menu publishes no prices, so ask an owner who uses it, or contact them as a prospective merchant, to get their figures) and note them here. Their figures are the vendor's published prices, not independently checked.
 
 ## 5. Product and plans
 
@@ -141,7 +142,7 @@ Track each stage in the same sheet as the prospect list. If visits are not turni
 - **Terms of service** for shops (what is provided, uptime promise or none, cancellation, who owns the data, what happens to data when a shop leaves) and a **privacy policy** (you store customer names, phone numbers and order history for shops). Needs to exist before the first paying shop.
 - **Insurance:** ask a broker about professional indemnity and cyber cover for a software service.
 - **Billing method:** shops pay by direct deposit or PayID (decided 2026-12-26). No card payments. **[YOU]** still decide how often (monthly in advance or arrears) and the payment terms (for example 7 or 14 days). After the ABN is issued, Claude builds a simple invoice template with both payment options (see the ABN checklist).
-- **Trade mark and domain:** check the name "Pick Me Up" is clear to use for this service; pickmeup.cafe is registered.
+- **Trade mark and domain:** check the name "Pick Me Up" is clear to use for this service; pickmeup.cafe is registered. Note that pickmeup.menu is a similarly named Australian ordering service (see section 4), which raises the confusion risk; include it when you search IP Australia's trade mark database.
 - **Business Victoria:** the guide, one-page action plan and marketing plan templates, and their free advisory and course options are a good check that nothing is missed.
 
 ## 10. Risks and what to do about them
