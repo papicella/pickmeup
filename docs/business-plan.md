@@ -14,6 +14,8 @@ Drafted 2026-12-25. Short on purpose: no investors or lender, so this plan exist
 
 **Proof:** it has run live at Prego Cafe since December 2026 with real customers and orders (15 registered users and 23 orders at the last check). Prego is the pilot and the demo.
 
+**Honest caveat (2026-12-29):** customer sign-ups at Prego have stalled, even after the cafe pushed them. The feedback is "why do I need to do that, I'd rather just turn up and queue or send a text". The form and privacy are not the issue; Prego's regulars simply do not feel the pain the app solves. So Prego proves the app works, not that customers will adopt it. Adoption needs a cafe with a real queue.
+
 **Price: to be confirmed (decided 2026-12-26).** The landing page and flyer show "TBC". The price will be set after a full month of real data from Prego Cafe (hosting cost per shop, support time, how orders and usage grow). Earlier working figures were Starter $50 and Plus $70, which are used below only to illustrate the numbers. Not registered for GST, so no GST is added. First month free. No setup fee, no contract.
 
 **Goal (proposed):** a small, steady recurring income that runs with a few hours a week of support, not a second full-time job. See section 11 for the numbers: at the illustrative $50 and $70 a month each shop leaves roughly $11 to $36 after hosting, so the income grows slowly with the number of shops. The real price is still to be decided.
@@ -37,9 +39,9 @@ Honest limits (say these before a shop finds them): no online payment (a deliber
 
 **Primary target:** owner-operated cafes that are busy at peak times and do not already use a paid ordering platform. The owner is usually the decision maker and is on the floor, so visits in person beat email.
 
-**Good first prospects:** cafes in your own area that you already visit; cafes with a visible morning queue; places where regulars are loyal.
+**Good first prospects:** cafes in your own area that you already visit; cafes with a visible morning queue or a rush where people walk out; stations, universities, offices, school runs and busy strips. Ask the queue question first ("Do you get a rush where people walk out because of the line?"); if the answer is no, do not spend a visit on it. Loyal regulars who like a chat, or who text their order, are a poor fit: they have no reason to sign up.
 
-**Poor fits (for now):** chains or franchises with head-office systems; venues needing table service or online payment; shops that want POS integration before they will try anything.
+**Poor fits (for now):** quiet cafes with no rush (Prego's situation); chains or franchises with head-office systems; venues needing table service or online payment; shops that want POS integration before they will try anything.
 
 **[YOU]** Fill in during the visits: how many cafes are within a 20 minute drive, which POS each uses, whether they already take online orders, and what they said about price. This list is the real market research; keep it in a simple sheet (shop, owner, date visited, POS, answer, next step).
 
@@ -71,7 +73,7 @@ On the roadmap, not sold yet: POS integration (Plus), estimated wait time. Do no
 ## 6. Strengths, weaknesses, opportunities, threats
 
 - **Strengths:** works in the real world already (Prego); low running cost; no app, no card fees; you can customise and set up each shop yourself; fast to change.
-- **Weaknesses:** one person does everything (build, sell, support, deploys); only one live shop so far; no POS link; each shop is a separate deployment, which costs time per shop; no payment option.
+- **Weaknesses:** one person does everything (build, sell, support, deploys); only one live shop so far, and its customers have been slow to sign up; no POS link; each shop is a separate deployment, which costs time per shop; no payment option.
 - **Opportunities:** many independent cafes with the same queue problem; the Counter screen and loyalty card are easy to demonstrate; Prego as a local reference; word of mouth between cafe owners.
 - **Threats:** established platforms with brand and payments; a shop that wants POS integration first; you being the only support person (an outage on a busy morning damages the reference); the free Google credit ending on 2027-03-03.
 
@@ -144,6 +146,7 @@ Track each stage in the same sheet as the prospect list. If visits are not turni
 |---|---|---|
 | Hosting eats most of the margin (section 11) | Unknown / medium | Measure real cost per shop from a full month of Prego data, then set the price (TBC), setup fee or cost before many shops sign |
 | Single point of failure (you) | High / medium | Keep docs current; simple runbooks; set expectations on support hours |
+| Customers will not sign up (seen at Prego: regulars prefer to queue or text) | High / high | Target cafes with a real rush, ask the queue question before demoing, and have the cafe give a reason to sign up (loyalty free coffee, staff set it up at the counter). Measure sign-ups per trial shop |
 | Prego leaves or does not want it | Medium / medium | Still usable as demo until 2027-03-03; keep a second reference shop in view |
 | A shop needs POS integration or online payment | Medium / medium | Say up front it is pay at pick up; capture which POS they use and how many ask |
 | Outage on a busy morning | Low / high | Backups, week-one checks, uptime alert, fast reply, apology and credit policy |
