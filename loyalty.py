@@ -1,11 +1,12 @@
 """Loyalty card: "buy 10 drinks, the next one is free". A Plus feature, OFF by default.
 
 * It is on only when the shop has the Plus plan AND the owner has switched it on (settings key 'loyalty_enabled' = '1').
-* A stamp is one COMPLETED order that has at least one drink in it (food-only orders, orders still waiting and free-drink
-  orders earn nothing). Stamps are counted from the orders themselves, so there is no separate counter that could drift.
-  Only orders completed after the owner first switched it on count.
-* A free drink is used by placing an order with orders.free_drink = 1. Its first drink (one cup of it) is the free one.
-  Redeeming counts straight away, so a customer cannot use the same reward twice before the first order is made.
+* A stamp is one DRINK (one cup) in a COMPLETED order: an order of three coffees earns three stamps. Food, orders still
+  waiting and the free cup itself earn nothing. Stamps are counted from the orders themselves, so there is no separate
+  counter that could drift. Only orders completed after the owner first switched it on count.
+* A free drink is used by placing an order with orders.free_drink = 1. Its first drink (one cup of it) is the free one;
+  any other cups in that order still earn stamps. Redeeming counts straight away, so a customer cannot use the same
+  reward twice before the first order is made.
 """
 
 import trial
@@ -64,8 +65,10 @@ def status(db, shop_settings, user_id):
     n = target(db)
     since = _get(db, "loyalty_since") or "1970-01-01 00:00:00"
     earned = db.execute(
-        "SELECT COUNT(*) FROM orders o WHERE o.user_id=? AND o.status='done' AND o.free_drink=0 AND o.completed_at >= ? "
-        "AND EXISTS (SELECT 1 FROM order_items i WHERE i.order_id=o.id AND i.food_id IS NULL)",
+        "SELECT COALESCE(SUM(MAX(cups - free_drink, 0)), 0) FROM ("
+        " SELECT o.free_drink AS free_drink,"
+        "  (SELECT COALESCE(SUM(i.quantity), 0) FROM order_items i WHERE i.order_id=o.id AND i.food_id IS NULL) AS cups"
+        " FROM orders o WHERE o.user_id=? AND o.status='done' AND o.completed_at >= ?)",
         (user_id, since)).fetchone()[0]
     used = db.execute("SELECT COUNT(*) FROM orders WHERE user_id=? AND free_drink=1", (user_id,)).fetchone()[0]
     left = max(0, earned - used * n)
@@ -76,7 +79,7 @@ def status(db, shop_settings, user_id):
 
 
 def promo_target(db, shop_settings):
-    """The 'every Nth drink is free' number for the sign-in and register pages, or None when the card is off."""
+    """The 'every Nth coffee is free' number for the sign-in and register pages, or None when the card is off."""
     return target(db) if enabled(db, shop_settings) else None
 
 

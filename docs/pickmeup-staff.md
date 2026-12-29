@@ -164,7 +164,7 @@ You can change it as often as you like. Your logo, menu and orders are not affec
 
 ### Reward regulars with a loyalty card (Plus plan only)
 
-After a set number of coffee drink orders, a customer's next drink is free. Each completed order with a drink in it earns one stamp, however many drinks are in it; food-only orders earn none. It is off until you switch it on, and it works whether or not you show prices.
+After a set number of coffees, a customer's next drink is free. Each coffee (every drink on your menu, not food) in a completed order earns one stamp, so an order of three coffees earns three; food earns none. The free drink itself earns no stamp. It is off until you switch it on, and it works whether or not you show prices.
 
 1. Open **Settings**, then the **General** tab, and find **Loyalty card**.
 2. Choose how many drinks earn a free one (10 is usual), then turn the switch **on**.
@@ -176,7 +176,7 @@ How it works:
 - When a customer has earned a free drink, their Home page says so, and a tick box "Use my free drink" appears when they send an order.
 - A free-drink order shows a green **FREE DRINK** tag on the Counter screen and the Orders page. It names the drink: one cup of the first drink in the order. Don't charge for that one cup. Everything else in the order is paid for as normal.
 - A free-drink order does not earn a stamp.
-- Customers who haven't earned a stamp yet see a short "A free drink every 10 coffee drink orders" card on their Home page, and the same offer on the sign-up and sign-in pages. You don't need to do anything. It disappears from the sign-up and sign-in pages if you turn the card off.
+- Customers who haven't earned a stamp yet see a short "A free drink every 10 coffees" card on their Home page, and the same offer on the sign-up and sign-in pages. You don't need to do anything. It disappears from the sign-up and sign-in pages if you turn the card off.
 - Turn the switch off at any time. Stamps are kept, so nothing is lost if you turn it back on.
 
 ---

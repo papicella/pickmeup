@@ -1,4 +1,4 @@
-"""Loyalty card: off by default, Plus only, stamps from completed drink orders, free drink redeemed on an order."""
+"""Loyalty card: off by default, Plus only, one stamp per coffee in a completed order, free drink redeemed on an order."""
 import pytest
 
 import app as appmod
@@ -158,15 +158,45 @@ def test_it_cannot_be_used_before_it_is_earned(plus, admin, customer, menu):
     assert free_order(sam, menu).status_code == 400
 
 
-def test_a_free_drink_order_does_not_earn_a_stamp(plus, admin, customer, menu):
+def test_the_free_cup_earns_no_stamp_but_the_other_cup_in_that_order_does(plus, admin, customer, menu):
     boss, _ = admin
     sam, _ = customer
     switch(boss)
     earn(boss, sam, menu, 5)
-    complete(boss, free_order(sam, menu).get_json()["order_id"])
-    assert card(sam)["stamps"] == 0
-    earn(boss, sam, menu, 4)
+    complete(boss, free_order(sam, menu).get_json()["order_id"])   # a latte (free) plus a cappuccino (earns a stamp)
+    assert card(sam)["stamps"] == 1
+    earn(boss, sam, menu, 3)
     assert card(sam)["stamps"] == 4
+
+
+def test_every_coffee_earns_a_stamp_so_three_coffees_are_three_stamps(plus, admin, customer, menu):
+    boss, _ = admin
+    sam, _ = customer
+    switch(boss)
+    complete(boss, place(sam, menu, quantity=3).get_json()["order_id"])
+    c = card(sam)
+    assert (c["stamps"], c["to_go"], c["available"]) == (3, 2, 0)
+    assert "3 of 5" in sam.get("/home").get_data(as_text=True)
+
+
+def test_two_different_drinks_in_one_order_count_one_stamp_each(plus, admin, customer, menu):
+    boss, _ = admin
+    sam, _ = customer
+    switch(boss)
+    r = sam.post("/api/orders", json={"items": [drink(menu), drink(menu, "Cappuccino", quantity=2)]})
+    complete(boss, r.get_json()["order_id"])
+    assert card(sam)["stamps"] == 3
+
+
+def test_one_big_order_can_earn_a_free_drink_with_stamps_left_over(plus, admin, customer, menu):
+    boss, _ = admin
+    sam, _ = customer
+    switch(boss)                                     # target 5
+    complete(boss, place(sam, menu, quantity=7).get_json()["order_id"])
+    c = card(sam)
+    assert c["available"] == 1 and c["stamps"] == 0  # the free drink is ready; the 2 left over show once it is used
+    complete(boss, free_order(sam, menu).get_json()["order_id"])
+    assert card(sam)["stamps"] == 3                  # 2 left over + the cappuccino in the free order
 
 
 def test_it_needs_a_drink_in_the_order(plus, admin, customer, menu):
@@ -244,7 +274,7 @@ def test_a_new_customer_sees_what_the_card_is_for(plus, admin, customer):
     sam, _ = customer
     switch(boss, target=10)
     page = sam.get("/home").get_data(as_text=True)
-    assert "A free drink every 10 coffee drink orders" in page and "loy-demo" in page
+    assert "A free drink every 10 coffees" in page and "loy-demo" in page
     assert "Order and start my card" in page
 
 
@@ -260,14 +290,14 @@ def test_the_explainer_goes_once_they_have_a_stamp(plus, admin, customer, menu):
 def test_the_explainer_follows_the_shops_target(plus, admin, customer):
     boss, _ = admin
     switch(boss, target=8)
-    assert "A free drink every 8 coffee drink orders" in customer[0].get("/home").get_data(as_text=True)
+    assert "A free drink every 8 coffees" in customer[0].get("/home").get_data(as_text=True)
 
 
 def test_sign_in_and_register_show_the_offer_when_the_card_is_on(plus, admin, anon):
     boss, _ = admin
     switch(boss, target=10)
     for path in ("/register", "/login"):
-        assert "A free drink every 10 coffee drink orders" in anon.get(path).get_data(as_text=True)
+        assert "A free drink every 10 coffees" in anon.get(path).get_data(as_text=True)
 
 
 def test_sign_in_and_register_say_nothing_when_the_card_is_off(plus, anon):
