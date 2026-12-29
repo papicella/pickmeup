@@ -10,6 +10,13 @@ One page for walking into a cafe. Everything here matches the business plan (`do
 - Follow the cafe on Instagram a few days before, so the name rings a bell.
 - Order a coffee while you are there. Be a customer first.
 
+## Ask about phone and text orders (every owner, same words, write down the answers)
+This is the core of the pitch: staff should make coffee, not take orders. Ask, then listen:
+1. "How many orders do you take by phone or text on a normal morning?"
+2. "How much time does that take your staff?"
+3. "What would it be worth to stop?"
+Write the numbers and their exact words in your tracker. Then say: "That's what this is for. Customers order from their phone, your staff just make the coffee, and regulars grab their usual in one tap." If they take no phone or text orders, move on to the queue question below.
+
 ## Ask the queue question first
 Before you demo, ask: **"Do you get a rush where people walk out because of the line?"** (or "Is there a time of day the queue is out the door?")
 - **Yes:** the app solves a real problem for them. Go ahead with the demo.
