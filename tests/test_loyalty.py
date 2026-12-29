@@ -244,7 +244,7 @@ def test_a_new_customer_sees_what_the_card_is_for(plus, admin, customer):
     sam, _ = customer
     switch(boss, target=10)
     page = sam.get("/home").get_data(as_text=True)
-    assert "Every 10th drink is on us" in page and "loy-demo" in page
+    assert "A free drink every 10 coffee drink orders" in page and "loy-demo" in page
     assert "Order and start my card" in page
 
 
@@ -260,14 +260,14 @@ def test_the_explainer_goes_once_they_have_a_stamp(plus, admin, customer, menu):
 def test_the_explainer_follows_the_shops_target(plus, admin, customer):
     boss, _ = admin
     switch(boss, target=8)
-    assert "Every 8th drink is on us" in customer[0].get("/home").get_data(as_text=True)
+    assert "A free drink every 8 coffee drink orders" in customer[0].get("/home").get_data(as_text=True)
 
 
 def test_sign_in_and_register_show_the_offer_when_the_card_is_on(plus, admin, anon):
     boss, _ = admin
     switch(boss, target=10)
     for path in ("/register", "/login"):
-        assert "Every 10th drink is free" in anon.get(path).get_data(as_text=True)
+        assert "A free drink every 10 coffee drink orders" in anon.get(path).get_data(as_text=True)
 
 
 def test_sign_in_and_register_say_nothing_when_the_card_is_off(plus, anon):

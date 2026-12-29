@@ -166,7 +166,7 @@ Outside opening hours the app tells you when the shop next opens, for example *"
 
 If the cafe has a loyalty card, you see it on your Home page: a row of dots that fills as you order, with a line such as *"4 of 10. 6 more drinks and your next one is free."*
 
-- **Before your first stamp,** Home shows **Every 10th drink is on us** (the number depends on the cafe), with a row of dots that fills in and ends on a gift. The sign-up and sign-in pages show the same offer. Every drink you order earns a stamp automatically, and after the last one your next drink is free. Then it starts again.
+- **Before your first stamp,** Home shows **A free drink every 10 coffee drink orders** (the number depends on the cafe), with a row of dots that fills in and ends on a gift. The sign-up and sign-in pages show the same offer. Every coffee drink order earns a stamp automatically (food-only orders don't count), and after the last one your next drink is free. Then it starts again.
 - **How you earn a stamp:** each drink order counts once the cafe has marked it **Ready**. Orders still waiting, and food-only orders, don't count.
 - **When you have earned a free drink,** Home says **Your next drink is free!** Tap **Use it on my usual**, or **Choose a drink** to pick something else.
 - **Using it on a normal order:** when you review your order, tick **Use my free drink**. It covers one cup, the first drink in your order. Anything else in the order is paid for as usual at pick up.

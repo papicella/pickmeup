@@ -45,14 +45,14 @@
     <a class="btn{{ ' btn-ghost' if usual }}" href="{{ url_for('place_order') }}">Choose a drink</a>
   </div>
   {% elif loyalty.fresh %}
-  <h2>&#127873; Every {{ loyalty.target }}th drink is on us</h2>
-  <div class="loy-dots loy-demo" role="img" aria-label="Order {{ loyalty.target }} drinks and your next one is free">{% for i in range(loyalty.target - 1) %}<span class="loy-dot" style="animation-delay:{{ (i * 0.22)|round(2) }}s"></span>{% endfor %}<span class="loy-gift" style="animation-delay:{{ ((loyalty.target - 1) * 0.22)|round(2) }}s">&#127873;</span></div>
-  <p class="muted">Every drink you order here earns a stamp, automatically. After {{ loyalty.target }} drinks your next one is free, then it starts again. <strong>Your first stamp is one order away.</strong></p>
+  <h2>&#127873; A free drink every {{ loyalty.target }} coffee drink orders</h2>
+  <div class="loy-dots loy-demo" role="img" aria-label="Make {{ loyalty.target }} coffee drink orders and your next drink is free">{% for i in range(loyalty.target - 1) %}<span class="loy-dot" style="animation-delay:{{ (i * 0.22)|round(2) }}s"></span>{% endfor %}<span class="loy-gift" style="animation-delay:{{ ((loyalty.target - 1) * 0.22)|round(2) }}s">&#127873;</span></div>
+  <p class="muted">Every coffee drink order earns a stamp, automatically (food-only orders don't count). After {{ loyalty.target }} coffee drink orders your next drink is free, then it starts again. <strong>Your first stamp is one order away.</strong></p>
   <div class="loy-btns"><a class="btn" href="{{ url_for('place_order') }}">Order and start my card</a></div>
   {% else %}
   <h2>Loyalty card</h2>
-  <div class="loy-dots" role="img" aria-label="{{ loyalty.stamps }} of {{ loyalty.target }} drinks">{% for i in range(loyalty.target) %}<span class="loy-dot{{ ' on' if i < loyalty.stamps }}"></span>{% endfor %}</div>
-  <p class="muted">{{ loyalty.stamps }} of {{ loyalty.target }}. {{ loyalty.to_go }} more {{ 'drink' if loyalty.to_go == 1 else 'drinks' }} and your next one is free.</p>
+  <div class="loy-dots" role="img" aria-label="{{ loyalty.stamps }} of {{ loyalty.target }} coffee drink orders">{% for i in range(loyalty.target) %}<span class="loy-dot{{ ' on' if i < loyalty.stamps }}"></span>{% endfor %}</div>
+  <p class="muted">{{ loyalty.stamps }} of {{ loyalty.target }}. {{ loyalty.to_go }} more coffee drink {{ 'order' if loyalty.to_go == 1 else 'orders' }} and your next drink is free.</p>
   {% endif %}
 </section>
 {% endif %}
