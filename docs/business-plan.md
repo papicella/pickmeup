@@ -10,7 +10,7 @@ Drafted 2026-12-25. Short on purpose: no investors or lender, so this plan exist
 
 **What it is:** Pick Me Up is mobile ordering for independent cafes. Customers scan a QR code, order and customise a drink on their phone (no app to download), and pay at the counter. The cafe sees each order on a phone or a big Counter screen by the coffee machine, with a chime, and taps Ready. The customer is told it is ready.
 
-**Who it is for:** independent cafes, roughly one to three sites, where the queue at the counter is the problem.
+**Who it is for:** independent cafes, roughly one to three sites, where the queue at the counter is the problem. The same app also suits other takeaway shops (fish and chips, chicken shops and similar), see section 3. Cafes stay the focus for now.
 
 **Proof:** it has run live at Prego Cafe since December 2026 with real customers and orders (15 registered users and 23 orders at the last check). Prego is the pilot and the demo.
 
@@ -43,6 +43,13 @@ Honest limits (say these before a shop finds them): no online payment (a deliber
 **Good first prospects:** cafes in your own area that you already visit; cafes with a visible morning queue or a rush where people walk out; stations, universities, offices, school runs and busy strips. Ask the queue question first ("Do you get a rush where people walk out because of the line?"); if the answer is no, do not spend a visit on it. Loyal regulars who like a chat, or who text their order, have little reason to sign up on their own, so those cafes need the staff to nudge customers.
 
 **Lower priority:** quiet cafes with no rush (Prego's situation). Still worth a visit, but pitch the counter and loyalty benefits and expect slow sign-ups.
+
+**Other takeaway shops (an opportunity, not the focus yet; added 2026-12-30):** the app is not limited to coffee. Each shop has its own menu, loaded from a simple file, so a fish and chip shop, a chicken shop or any pickup takeaway can run on the same code with its own items, prices and sections. A local demo with a made-up fish and chips menu (Fish, Chips, Burgers, Extras and a Food pill) loaded without any code changes and looked right on the pages (checked 2026-12-30, then deleted; nothing is live). There are many such shops, and they have the same problem as a busy cafe: phone orders and a queue at the rush.
+- **What to expect:** the pitch is the same (no app, no card fees, pay at the counter). Regulars suit "my usual", but that is untested for food items.
+- **Known gaps (small, not built):** the menu loader needs at least one drink, so a food-only shop needs one drink item or a small change; the home page's loyalty wording talks about coffees. The decided fix is a **shop type** setting in the shop's file: for non-coffee shops loyalty is not an option (greyed out) and the coffee-stamp wording is hidden, and wording that says "drinks" is adjusted. Do this when a non-cafe shop actually signs, not before.
+- **Competition:** many takeaways already use an online ordering platform (for example a local fish and chip shop uses TuckerFox with card payment and service fees). Look for shops with no system, and for owners unhappy with fees.
+- **How to load their menu:** ask for a photo or screenshot of the real menu and load the items and prices from it, not from guesses.
+- **Still the priority:** keep one clear message ("independent cafes") in the bio, flyer and visits until cafes are signing. Widen the pitch only after that.
 
 **Poor fits (for now):** chains or franchises with head-office systems; venues needing table service or online payment; shops that want POS integration before they will try anything.
 
@@ -81,7 +88,7 @@ On the roadmap, not sold yet: POS integration (Plus), estimated wait time. Do no
 
 - **Strengths:** works in the real world already (Prego); low running cost; no app, no card fees; you can customise and set up each shop yourself; fast to change.
 - **Weaknesses:** one person does everything (build, sell, support, deploys); only one live shop so far, and its customers have been slow to sign up; no POS link; each shop is a separate deployment, which costs time per shop; no payment option.
-- **Opportunities:** many independent cafes with the same queue problem; the Counter screen and loyalty card are easy to demonstrate; Prego as a local reference; word of mouth between cafe owners.
+- **Opportunities:** many independent cafes with the same queue problem; many other takeaway shops (fish and chips, chicken and so on), since each shop has its own menu (section 3); the Counter screen and loyalty card are easy to demonstrate; Prego as a local reference; word of mouth between cafe owners.
 - **Threats:** established platforms with brand and payments; a shop that wants POS integration first; you being the only support person (an outage on a busy morning damages the reference); the free Google credit ending on 2027-03-03.
 
 ## 7. Marketing plan (the part this document drives)
