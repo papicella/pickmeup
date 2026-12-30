@@ -33,3 +33,6 @@ static/demo-*
 
 # The demo shop borrows a prospect's menu: keep it out of the public repo (it is still uploaded by a deploy)
 shops/democafe.load-menu.json
+
+# Private cafe visit notes (names, owners, answers): never committed, never uploaded
+visit-tracker.md

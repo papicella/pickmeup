@@ -17,3 +17,6 @@ notes.txt
 # Local-only demo shops for prospects (never committed, never deployed)
 shops/demo-*
 static/demo-*
+
+# Private cafe visit notes (names, owners, answers): never committed, never uploaded
+visit-tracker.md

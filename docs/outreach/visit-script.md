@@ -16,7 +16,7 @@ This is the core of the pitch: staff should make coffee, not take orders. Ask, t
 2. "How much time does that take your staff?"
 3. "What would it be worth to stop?"
 4. "When customers phone or text, do they pay when they collect?" (At Prego they all do.) If yes: "Nothing changes about how you get paid. Your phone orders just arrive on a screen instead of on the phone."
-Write the numbers and their exact words in your tracker. Then say: "That's what this is for. Customers order from their phone, your staff just make the coffee, and regulars grab their usual in one tap." If they take no phone or text orders, move on to the queue question below.
+Write the numbers and their exact words in your tracker (`visit-tracker.md`, git-ignored). Then say: "That's what this is for. Customers order from their phone, your staff just make the coffee, and regulars grab their usual in one tap." If they take no phone or text orders, move on to the queue question below.
 
 ## Ask the queue question first
 Before you demo, ask: **"Do you get a rush where people walk out because of the line?"** (or "Is there a time of day the queue is out the door?")
