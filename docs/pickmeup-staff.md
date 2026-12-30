@@ -193,6 +193,7 @@ Open **Settings**, then the **Alerts** tab, and turn alerts on for each staff de
 - Allow notifications for the browser or app.
 - On Android, set the browser's battery use to **Unrestricted** (not "Optimised"), or the phone may delay alerts when it sleeps.
 - Keep the phone charged. An iPad on a stand near the counter is the most reliable option.
+- It is fine to let the screen lock when the shop is quiet. Most phones and tablets lock on their own after a while by default anyway, and alerts still arrive on a locked phone once the steps above are done.
 
 ### Make sure alerts can ring when the phone is locked (do this once on every staff phone)
 
