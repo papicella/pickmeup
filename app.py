@@ -112,6 +112,11 @@ THEMES = {
     "plum":        {"browser_color": "#2e1f3d", "label": "Plum",         "swatches": ["#2e1f3d", "#6b4a8a", "#ece7f0"]},
     "ocean":       {"browser_color": "#123c63", "label": "Ocean",        "swatches": ["#123c63", "#1f6aa5", "#e3eef7"]},
     "darkroast":   {"browser_color": "#1e1410", "label": "Dark roast",   "swatches": ["#1e1410", "#a3622f", "#e6dcd2"]},
+    "royal":       {"browser_color": "#120a70", "label": "Royal blue",   "swatches": ["#120a70", "#17099a", "#e3e0fa"]},
+    "ruby":        {"browser_color": "#4a0c12", "label": "Ruby red",     "swatches": ["#4a0c12", "#a3151f", "#f8eaeb"]},
+    "terracotta":  {"browser_color": "#43210f", "label": "Terracotta",   "swatches": ["#43210f", "#b5502f", "#f6e9df"]},
+    "forest":      {"browser_color": "#10301c", "label": "Forest",       "swatches": ["#10301c", "#1f6035", "#e6efe7"]},
+    "charcoal":    {"browser_color": "#1b1b1f", "label": "Charcoal and gold", "swatches": ["#1b1b1f", "#d9a62e", "#ececee"]},
 }
 
 

@@ -94,7 +94,7 @@ Python dependencies (`requirements.txt`): `Flask`, `gunicorn`, `tzdata`, `segno`
 ├── templates/             Jinja pages: base.html (layout + shared scripts) and one file per page
 ├── static/
 │   ├── style.css          All styling; colour variables at the top
-│   ├── themes/            One colour file per look (lightcoffee, sage, midnight, teal, gunmetal, plum, ocean, darkroast)
+│   ├── themes/            One colour file per look (lightcoffee, sage, midnight, teal, gunmetal, plum, ocean, darkroast, royal, ruby, terracotta, forest, charcoal)
 │   ├── *.js               One script per page, plus shared helpers (see section 11)
 │   ├── sw.js              Service worker (push notifications)
 │   └── pregocafe/         This shop's logo and Home Screen icons

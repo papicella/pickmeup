@@ -1,0 +1,38 @@
+/* Theme "charcoal": near-black charcoal with a gold call-to-action, a premium modern look.
+   Made from the Ocean theme by moving its blues to this hue; greens, reds and warning yellows are unchanged.
+   A theme is only this list of colours. To add one, copy this file to static/themes/<name>.css, change the values,
+   register the name in THEMES in app.py, and set "theme": "<name>" in shops/<shop>.json. Everything else follows. */
+:root{
+  --cream:#ececee;      /* page background */
+  --latte:#d3d3d7;      /* borders, soft panels, light text on dark */
+  --mocha:#acadb4;
+  --card:#f7f7f8;       /* cards and the side menu */
+  --coffee:#34343a;     /* buttons, active items */
+  --espresso:#1b1b1f;   /* top bar, dark panels, body text */
+  --white:#fff;
+  --text:#1b1b1f;
+  --err:#b3392b; --ok:#3d7a4a;
+  --accent:#d9a62e;     /* gold: the main call-to-action buttons, highlights, notices */
+  --muted:#5e5f66;      /* secondary text */
+  --muted-2:#5c5c66;    /* tertiary text */
+  --text-soft:#4d4f57;
+  --hero-1:#34343a;     /* the welcome box on Home: gradient start ... */
+  --hero-2:#1b1b1f;     /* ... and end */
+
+  /* Status and warning colours (green = done/ok, red = problem/remove, yellow/orange = notice), then a few brown tints.
+     A new theme should set the whole family so a notice or an error still looks right on its palette. */
+  /* greens: ready / saved / on */
+  --ok-1:#3d9a54; --ok-2:#2b6f3e; --ok-3:#2f6b3a; --ok-4:#dff1e2; --ok-5:#b9d8bd;
+  /* reds: errors, removing, off */
+  --bad-2:#a3281b; --bad-3:#d9534f; --bad-4:#c9605b; --bad-5:#b3261e; --bad-6:#c0603a; --bad-7:#a8322e; --bad-8:#8a3a33;
+  /* yellows and oranges: notices, warnings */
+  --warn-1:#e0a02a; --warn-2:#fff3cd; --warn-3:#e0a800; --warn-4:#4a3a00; --warn-5:#fff1cf; --warn-6:#5a4410; --warn-7:#3b2a1d; --warn-8:#fff1d6; --warn-9:#e6d9c6; --warn-14:#fff6d6; --warn-15:#8a5a00; --warn-16:#e0b25a; --warn-17:#fff8e6; --warn-18:#ecd49a; --warn-19:#fff7e0;
+  /* analytics chart bars: brown, gold and dark (each from top to bottom of the bar) */
+  --chart-b1:#a5a7b0; --chart-b2:#5a5d6a; --chart-n1:#f4c75f; --chart-n2:#dc9a2c; --chart-h1:#4c4f5b; --chart-h2:#36373f;
+
+  /* Neutral tints that used to be hard-coded browns: chart lines and labels, bar tracks, icon circles, the poster, small text. */
+  --line-1:#b4b5bb; --line-2:#c2c3c8; --dim-1:#a1a2a7; --dim-2:#84858a;
+  --dim-3:#7b7c7f; --dim-4:#7a7b7f; --track:#dadbdf; --ink-2:#3a3a3e;
+  --switch-off:#c3c4c9; --ico-bg:#e4e4e8; --ico-line:#cecfd5; --on-dark-soft:#cecfd4;
+  --poster-bg:#f3f3f5; --poster-ink:#1e1f22; --plan-ink:#34343a;
+}

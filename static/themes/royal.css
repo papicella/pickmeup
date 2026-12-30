@@ -1,0 +1,38 @@
+/* Theme "royal": deep royal blue (#17099a, the blue in the Macleod Village Fish and Chips logo) with white and a gold
+   call-to-action. Made from the Ocean theme by moving its blues to this hue; greens, reds and warning yellows are unchanged.
+   A theme is only this list of colours. To add one, copy this file to static/themes/<name>.css, change the values,
+   register the name in THEMES in app.py, and set "theme": "<name>" in shops/<shop>.json. Everything else follows. */
+:root{
+  --cream:#e3e0fa;      /* page background */
+  --latte:#c1bbef;      /* borders, soft panels, light text on dark */
+  --mocha:#8e83dd;
+  --card:#f5f4fd;       /* cards and the side menu */
+  --coffee:#17099a;     /* buttons, active items */
+  --espresso:#120a70;   /* top bar, dark panels, body text */
+  --white:#fff;
+  --text:#1a1458;
+  --err:#b3392b; --ok:#3d7a4a;
+  --accent:#f2b84b;     /* gold: the main call-to-action buttons, highlights, notices */
+  --muted:#3e3391;      /* secondary text */
+  --muted-2:#5449a6;    /* tertiary text */
+  --text-soft:#2b1f85;
+  --hero-1:#17099a;     /* the welcome box on Home: gradient start ... */
+  --hero-2:#0f0677;     /* ... and end */
+
+  /* Status and warning colours (green = done/ok, red = problem/remove, yellow/orange = notice), then a few brown tints.
+     A new theme should set the whole family so a notice or an error still looks right on its palette. */
+  /* greens: ready / saved / on */
+  --ok-1:#3d9a54; --ok-2:#2b6f3e; --ok-3:#2f6b3a; --ok-4:#dff1e2; --ok-5:#b9d8bd;
+  /* reds: errors, removing, off */
+  --bad-2:#a3281b; --bad-3:#d9534f; --bad-4:#c9605b; --bad-5:#b3261e; --bad-6:#c0603a; --bad-7:#a8322e; --bad-8:#8a3a33;
+  /* yellows and oranges: notices, warnings */
+  --warn-1:#e0a02a; --warn-2:#fff3cd; --warn-3:#e0a800; --warn-4:#4a3a00; --warn-5:#fff1cf; --warn-6:#5a4410; --warn-7:#3b2a1d; --warn-8:#fff1d6; --warn-9:#e6d9c6; --warn-14:#fff6d6; --warn-15:#8a5a00; --warn-16:#e0b25a; --warn-17:#fff8e6; --warn-18:#ecd49a; --warn-19:#fff7e0;
+  /* analytics chart bars: brown, gold and dark (each from top to bottom of the bar) */
+  --chart-b1:#7d70e5; --chart-b2:#1d08bc; --chart-n1:#f4c75f; --chart-n2:#dc9a2c; --chart-h1:#1603a4; --chart-h2:#110471;
+
+  /* Neutral tints that used to be hard-coded browns: chart lines and labels, bar tracks, icon circles, the poster, small text. */
+  --line-1:#988ee1; --line-2:#a9a1e9; --dim-1:#867dcb; --dim-2:#6a61ad;
+  --dim-3:#6a6595; --dim-4:#696495; --track:#c9c4f5; --ink-2:#272157;
+  --switch-off:#aaa2ea; --ico-bg:#d3cdff; --ico-line:#b5acf7; --on-dark-soft:#b7aff3;
+  --poster-bg:#ece9ff; --poster-ink:#100c34; --plan-ink:#17099a;
+}
