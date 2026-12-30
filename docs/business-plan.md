@@ -89,9 +89,11 @@ On the roadmap, not sold yet: POS integration (Plus), estimated wait time. Do no
 **Positioning:** the simplest way to skip the queue: no app, no card fees, set up for you, first month free.
 
 **Three messages to repeat everywhere**
-1. Customers skip the queue. Order from the phone, collect when ready.
-2. Your team never misses an order. Chime, notification, Counter screen next to the machine.
-3. No card fees, no app, no contract. Pay at pick up. First month free.
+1. Your team makes coffee, not takes orders. Orders land on the Counter screen with a chime and a phone notification, every drink, size, milk and note spelled out, so nothing is misheard or missed. Your person at the till just takes payment and hands out coffee.
+2. Faster service, happier regulars. Customers skip the queue and "order my usual" is one tap. In a rush that means more coffees out the door; in a quiet cafe it means regulars feel looked after (loyalty card on Plus).
+3. No card fees, no app, no contract. Customers pay at pick up, so there is no commission, and nothing to install. We set it up for you and the first month is free.
+
+(Rewritten 2026-12-30 to lead with what the owner gets, after Prego showed customers adopt slowly in a quiet cafe. Customer-facing line stays: "Coffee ordered. Queue skipped.")
 
 **Assets already built**
 - Landing page: https://pickmeup.cafe (shop video, features, pricing, FAQ).
