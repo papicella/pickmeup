@@ -1,0 +1,28 @@
+{
+  "name": "Demo Cafe",
+  "full_name": "Demo Cafe",
+  "short_name": "Demo Cafe",
+  "description": "Try the ordering app at Demo Cafe",
+  "plan": "plus",
+  "theme": "midnight",
+  "static_dir": "democafe",
+  "logo": "democafe-header.png",
+  "welcome": {
+    "greeting": "Hi {first_name}, welcome to",
+    "title": "Demo Cafe Order Page",
+    "question": "What are we having today?",
+    "note": "Pay at pick up only"
+  },
+  "hours": {
+    "open": "04:30",
+    "close": "16:30"
+  },
+  "footer": {
+    "address_lines": [
+      "1 Demo Street",
+      "Melbourne VIC 3000"
+    ],
+    "phone": "(03) 5550 0100",
+    "powered_by": true
+  }
+}

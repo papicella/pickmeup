@@ -30,3 +30,6 @@ deployments.txt
 # Local-only demo shops for prospects (never committed, never deployed)
 shops/demo-*
 static/demo-*
+
+# The demo shop borrows a prospect's menu: keep it out of the public repo (it is still uploaded by a deploy)
+shops/democafe.load-menu.json
