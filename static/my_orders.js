@@ -28,7 +28,7 @@
     return t;
   }
   function card(o) {
-    var c = h('article', 'order ' + (o.done ? 'is-done' : 'is-pending')); c.id = 'order-' + o.id;
+    var c = h('article', 'order cust ' + (o.done ? 'is-done' : 'is-pending')); c.id = 'order-' + o.id;
     var top = h('div', 'order-top');
     top.appendChild(h('div', 'order-who', 'Order #' + o.id));
     var pill = h('div', 'status-pill ' + (o.done ? 'ok' : 'wait'), o.done ? '✓ Ready' : 'Pending');

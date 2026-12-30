@@ -984,8 +984,8 @@ h1{font-weight:800;font-size:1.5rem;font-size:clamp(1.45rem,1.25rem + 1vw,1.85re
 .track .dot{width:26px;height:26px;border-radius:50%;border:2px solid currentColor;display:flex;align-items:center;justify-content:center;background:var(--white);font-size:14px;line-height:1}
 .track .step.done{color:var(--ok-2)}
 .track .step.done .dot{background:var(--ok-1);border-color:var(--ok-1);color:#fff}
-.track .step.now{color:var(--bad-7)}
-.track .step.now .dot{border-color:var(--bad-3);box-shadow:0 0 0 0 rgba(217,83,79,.45)}
+.track .step.now{color:var(--warn-15)}
+.track .step.now .dot{border-color:var(--warn-1);box-shadow:0 0 0 0 rgba(224,160,42,.5)}
 .track .bar{flex:1;height:3px;margin:12px 4px 0;border-radius:2px;background:rgba(59,42,32,.18)}
 .track .bar.fill{background:var(--ok-1)}
 
@@ -993,6 +993,8 @@ h1{font-weight:800;font-size:1.5rem;font-size:clamp(1.45rem,1.25rem + 1vw,1.85re
   .btn:active,.seg-btn:active,.crumb:active{transform:scale(.98)}
   .sheet:not([hidden]) .sheet-card{animation:sheetup .26s cubic-bezier(.2,.8,.2,1)}
   .order-popup:not([hidden]),.ready-popup:not([hidden]){animation:popin .3s cubic-bezier(.2,.8,.2,1)}
+  .cart-bar.bump{animation:cartbump .35s cubic-bezier(.2,.8,.2,1)}
+  .toast:not([hidden]){animation:toastin .22s ease-out}
   .sent-tick circle{stroke-dasharray:176;stroke-dashoffset:176;animation:draw .55s ease-out .1s forwards}
   .sent-tick path{stroke-dasharray:44;stroke-dashoffset:44;animation:draw .35s ease-out .55s forwards}
   .track .step.now .dot{animation:pulse 1.8s ease-out infinite}
@@ -1000,6 +1002,14 @@ h1{font-weight:800;font-size:1.5rem;font-size:clamp(1.45rem,1.25rem + 1vw,1.85re
   @keyframes sheetup{from{transform:translateY(24px);opacity:0}to{transform:none;opacity:1}}
   @keyframes popin{from{transform:translateY(10px) scale(.97);opacity:0}to{transform:none;opacity:1}}
   @keyframes draw{to{stroke-dashoffset:0}}
-  @keyframes pulse{0%{box-shadow:0 0 0 0 rgba(217,83,79,.45)}70%,100%{box-shadow:0 0 0 10px rgba(217,83,79,0)}}
+  @keyframes pulse{0%{box-shadow:0 0 0 0 rgba(224,160,42,.5)}70%,100%{box-shadow:0 0 0 10px rgba(224,160,42,0)}}
+  @keyframes cartbump{0%{transform:none}35%{transform:translateY(-6px)}100%{transform:none}}
+  @keyframes toastin{from{opacity:0;transform:translate(-50%,8px)}to{opacity:1;transform:translateX(-50%)}}
   @keyframes pop{0%{transform:scale(.6)}60%{transform:scale(1.25)}100%{transform:scale(1)}}
 }
+
+/* Customers see a calm amber while an order is being made, not alarm red. Staff screens keep their own colours
+   (the .cust class is only added on the customer's My Orders page). */
+.order.cust.is-pending{background:var(--warn-2);border-color:var(--warn-1)}
+.order.cust.is-pending .order-state{color:var(--warn-15)}
+.status-pill.wait{background:var(--warn-1);color:var(--warn-4)}

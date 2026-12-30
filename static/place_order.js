@@ -37,9 +37,12 @@
     for (var i = 0; i < cart.length; i++) { if (typeof cart[i].cents !== 'number') return null; sum += cart[i].cents; }
     return sum;
   }
+  var lastCount = null;     // the cart bar gives a small bump when something is added (not when the page first loads)
   function renderCart() {
     var n = total();
     bar.hidden = n === 0;
+    if (lastCount !== null && n > lastCount) { bar.classList.remove('bump'); void bar.offsetWidth; bar.classList.add('bump'); }
+    lastCount = n;
     count.textContent = '';
     var cc = cartCents();
     count.appendChild(h('strong', { text: n + (n === 1 ? ' item' : ' items') + ' in your order' + (cc == null ? '' : ' \u00b7 ' + fmt(cc)) }));
