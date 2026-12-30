@@ -9,6 +9,15 @@
   var onFood = false;          // the Food pill is showing, so the 'recent drinks' row stays hidden
   var pricesOn = false;        // set from the menu: with prices off, no money is shown anywhere on this page
 
+  // ---------- the animated tick shown with "Order sent!" (plain SVG; the animation is in style.css) ----------
+  function sentTick() {
+    var ns = 'http://www.w3.org/2000/svg', s = document.createElementNS(ns, 'svg');
+    s.setAttribute('viewBox', '0 0 72 72'); s.setAttribute('class', 'sent-tick'); s.setAttribute('aria-hidden', 'true');
+    var c = document.createElementNS(ns, 'circle'); c.setAttribute('cx', '36'); c.setAttribute('cy', '36'); c.setAttribute('r', '28');
+    var p = document.createElementNS(ns, 'path'); p.setAttribute('d', 'M23 37l9 9 17-19');
+    s.appendChild(c); s.appendChild(p); return s;
+  }
+
   // ---------- toast ----------
   var toast = h('div', { class: 'toast', hidden: '' });
   document.body.appendChild(toast);
@@ -138,6 +147,7 @@
         document.dispatchEvent(new CustomEvent('prego:order-placed'));
         sTitle.textContent = 'Order sent!';
         sBody.textContent = '';
+        sBody.appendChild(sentTick());
         sBody.appendChild(h('p', { text: 'Thanks! Order #' + res.d.order_id + ' has been sent to the cafe.' }));
         sBody.appendChild(h('p', { class: 'muted', text: res.d.summary }));
         if (res.d.total) sBody.appendChild(h('p', { class: 'order-total', text: 'Total ' + res.d.total + ' \u00b7 pay at pick up' }));

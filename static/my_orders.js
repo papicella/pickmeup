@@ -11,6 +11,22 @@
   }
   var toast = h('div', 'toast'); toast.hidden = true; document.body.appendChild(toast);
   var tt; function flash(m) { toast.textContent = m; toast.hidden = false; clearTimeout(tt); tt = setTimeout(function () { toast.hidden = true; }, 2500); }
+  // Received -> Making -> Ready. An order is "making" from the moment it is received until staff mark it ready.
+  // The ready step pops once, only when this page sees an order turn ready (not on every 20 second refresh).
+  var wasDone = {};
+  function tracker(o) {
+    var just = o.done && wasDone[o.id] === false;
+    wasDone[o.id] = !!o.done;
+    var t = h('div', 'track'); t.setAttribute('role', 'img');
+    t.setAttribute('aria-label', 'Order status: ' + (o.done ? 'ready' : 'received, being made'));
+    function step(label, cls, mark) { var s = h('div', 'step ' + cls); s.appendChild(h('span', 'dot', mark)); s.appendChild(h('span', null, label)); return s; }
+    t.appendChild(step('Received', 'done', '\u2713'));
+    t.appendChild(h('div', 'bar fill'));
+    t.appendChild(step('Making', o.done ? 'done' : 'now', o.done ? '\u2713' : ''));
+    t.appendChild(h('div', o.done ? 'bar fill' : 'bar'));
+    t.appendChild(step('Ready', o.done ? 'done' + (just ? ' just' : '') : '', o.done ? '\u2713' : ''));
+    return t;
+  }
   function card(o) {
     var c = h('article', 'order ' + (o.done ? 'is-done' : 'is-pending')); c.id = 'order-' + o.id;
     var top = h('div', 'order-top');
@@ -19,6 +35,7 @@
     top.appendChild(pill);
     c.appendChild(top);
     c.appendChild(h('div', 'order-meta', 'Placed ' + o.placed_at + (o.done ? '' : ' (' + ago(o.placed_utc) + ')')));
+    c.appendChild(tracker(o));
     var ul = h('ul', 'order-items');
     o.items.forEach(function (it) {
       var li = h('li', 'oi-row');

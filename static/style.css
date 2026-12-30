@@ -22,7 +22,7 @@ body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;b
 .content{flex:1;min-width:0;padding:16px;width:100%;max-width:760px;margin:0 auto}
 .content.solo{padding-top:24px}
 h1{font-size:1.4rem;margin:.2em 0 .6em}
-.card{background:var(--card);border:1px solid var(--latte);border-radius:14px;padding:18px;box-shadow:0 2px 8px rgba(59,42,32,.06)}
+.card{background:var(--card);border:1px solid var(--latte);border-radius:14px;padding:18px;box-shadow:0 1px 2px rgba(20,20,30,.06),0 6px 18px rgba(20,20,30,.07)}
 .card.empty{min-height:160px}
 .auth{max-width:420px;margin:0 auto}
 label{display:block;font-weight:600;font-size:14px;margin-bottom:14px}
@@ -71,7 +71,7 @@ body:has(.undo-bar:not([hidden])) .order-popup{bottom:96px}   /* the Undo bar (a
 
 /* ---- Place Order ---- */
 .menu-list{display:flex;flex-direction:column;gap:10px}
-.prod{background:var(--card);border:1px solid var(--latte);border-radius:14px;box-shadow:0 2px 8px rgba(59,42,32,.06);overflow:hidden}
+.prod{background:var(--card);border:1px solid var(--latte);border-radius:14px;box-shadow:0 1px 2px rgba(20,20,30,.06),0 6px 18px rgba(20,20,30,.07);overflow:hidden}
 .prod-head{width:100%;display:flex;justify-content:space-between;align-items:center;background:none;border:0;padding:16px;font-size:17px;font-weight:600;color:var(--espresso);text-align:left;min-height:56px}
 .prod-head .chev{color:var(--coffee);transition:transform .15s}
 .prod-head[aria-expanded="true"] .chev{transform:rotate(180deg)}
@@ -155,7 +155,7 @@ body.has-cart .content{padding-bottom:90px}
 .filters{display:flex;gap:12px;margin-bottom:14px}
 .filters label{flex:1;margin:0}
 .tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px}
-.tile{background:var(--card);border:1px solid var(--latte);border-radius:14px;padding:14px;box-shadow:0 2px 8px rgba(59,42,32,.06)}
+.tile{background:var(--card);border:1px solid var(--latte);border-radius:14px;padding:14px;box-shadow:0 1px 2px rgba(20,20,30,.06),0 6px 18px rgba(20,20,30,.07)}
 .tile-num{font-size:1.9rem;font-weight:800;color:var(--coffee);line-height:1.1}
 .tile-lbl{font-weight:700;margin-top:4px}
 .tile-sub{font-size:13px;color:var(--muted-2)}
@@ -250,7 +250,7 @@ body.has-cart .content{padding-bottom:90px}
 .fav-intro{margin:-2px 0 12px}
 .fav-count{margin:8px 2px 12px;font-size:13px}
 .fav-list{display:flex;flex-direction:column;gap:12px;margin-bottom:18px}
-.fav{background:var(--card);border:1px solid var(--latte);border-left:8px solid var(--coffee);border-radius:14px;padding:14px 16px;box-shadow:0 2px 8px rgba(59,42,32,.06)}
+.fav{background:var(--card);border:1px solid var(--latte);border-left:8px solid var(--coffee);border-radius:14px;padding:14px 16px;box-shadow:0 1px 2px rgba(20,20,30,.06),0 6px 18px rgba(20,20,30,.07)}
 .fav-bad{border-left-color:var(--bad-3)}
 .fav-name{font-size:1.2rem;font-weight:700;margin-bottom:6px;word-break:break-word}
 .fav-warn{color:var(--err);font-weight:600;margin:4px 0 12px}
@@ -276,7 +276,7 @@ body.has-cart .content{padding-bottom:90px}
 /* ---- Users ---- */
 .user-search,.search-box{display:block;width:100%;margin:0 0 12px;padding:13px;font-size:16px;border:1px solid var(--mocha);border-radius:10px;background:var(--white);color:var(--text)}
 .user-list{display:flex;flex-direction:column;gap:10px;margin-bottom:18px}
-.member{background:var(--card);border:1px solid var(--latte);border-left:8px solid var(--mocha);border-radius:14px;padding:12px 16px;box-shadow:0 2px 8px rgba(59,42,32,.06)}
+.member{background:var(--card);border:1px solid var(--latte);border-left:8px solid var(--mocha);border-radius:14px;padding:12px 16px;box-shadow:0 1px 2px rgba(20,20,30,.06),0 6px 18px rgba(20,20,30,.07)}
 .member.is-admin{border-left-color:var(--coffee)}
 .user-top{display:flex;justify-content:space-between;align-items:center;gap:10px}
 .user-name{font-size:1.1rem;font-weight:700;word-break:break-word}
@@ -297,7 +297,7 @@ body.has-cart .content{padding-bottom:90px}
 .del-blocked{font-size:13px;color:var(--muted-2)}
 
 /* ---- "Save to your phone" tip (welcome page) ---- */
-.a2hs{margin-top:12px;background:var(--card);border:1px solid var(--latte);border-left:8px solid var(--accent);border-radius:14px;padding:16px;box-shadow:0 2px 8px rgba(59,42,32,.06)}
+.a2hs{margin-top:12px;background:var(--card);border:1px solid var(--latte);border-left:8px solid var(--accent);border-radius:14px;padding:16px;box-shadow:0 1px 2px rgba(20,20,30,.06),0 6px 18px rgba(20,20,30,.07)}
 .a2hs[hidden],.a2hs [hidden]{display:none}
 .a2hs h2{margin:0 0 2px;font-size:1.15rem}
 .a2hs h3{margin:12px 0 4px;font-size:1rem;color:var(--coffee)}
@@ -955,3 +955,51 @@ body.counter-mode .free-badge{font-size:1.15rem;padding:12px 14px}
 .qty-num{min-width:24px;text-align:center;font-weight:700}
 .reorder-change{margin-left:8px}
 @media(max-width:370px){.welcome:has(.cust-corner){padding-top:62px}}
+
+/* ======================================================================================================
+   Polish (2026-12-30): type, spacing, shapes and a little motion. Everything below is additive; nothing here
+   changes layout widths. Animations only run when the device has NOT asked for reduced motion, and use only
+   transform, opacity and stroke-dashoffset (cheap on every phone, tablet and laptop). No fonts or images are
+   downloaded. The counter screen is left exactly as it was.
+   ====================================================================================================== */
+body:not(.counter-mode){line-height:1.45;-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+h1,h2{letter-spacing:-.01em}
+h1{font-weight:800;font-size:1.5rem;font-size:clamp(1.45rem,1.25rem + 1vw,1.85rem)}
+.card,.prod,.tile,.order,.fav,.member,.a2hs{border-radius:16px}
+.card{padding:20px}
+.btn:not(.btn-small){border-radius:12px;font-weight:700;min-height:48px}
+.btn,.seg-btn,.crumb,.prod-head{transition:background .15s,transform .1s,box-shadow .15s}
+.btn:focus-visible,.btn-small:focus-visible,.seg-btn:focus-visible,.prod-head:focus-visible,.crumb:focus-visible,.qty-b:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.sheet-card{border-radius:20px 20px 0 0}
+@media(min-width:768px){.sheet-card{border-radius:20px}}
+
+/* "Order sent!" tick (drawn in place_order.js). Fully visible by default; animated only if motion is allowed. */
+.sent-tick{display:block;width:72px;height:72px;margin:4px auto 12px}
+.sent-tick circle{fill:none;stroke:var(--ok-1);stroke-width:3}
+.sent-tick path{fill:none;stroke:var(--ok-1);stroke-width:4;stroke-linecap:round;stroke-linejoin:round}
+
+/* Order tracker on My Orders: Received, Making, Ready. */
+.track{display:flex;align-items:flex-start;margin:6px 0 12px;padding:0 4px}
+.track .step{display:flex;flex-direction:column;align-items:center;gap:4px;flex:none;min-width:64px;font-size:12px;font-weight:700;color:var(--muted-2)}
+.track .dot{width:26px;height:26px;border-radius:50%;border:2px solid currentColor;display:flex;align-items:center;justify-content:center;background:var(--white);font-size:14px;line-height:1}
+.track .step.done{color:var(--ok-2)}
+.track .step.done .dot{background:var(--ok-1);border-color:var(--ok-1);color:#fff}
+.track .step.now{color:var(--bad-7)}
+.track .step.now .dot{border-color:var(--bad-3);box-shadow:0 0 0 0 rgba(217,83,79,.45)}
+.track .bar{flex:1;height:3px;margin:12px 4px 0;border-radius:2px;background:rgba(59,42,32,.18)}
+.track .bar.fill{background:var(--ok-1)}
+
+@media(prefers-reduced-motion:no-preference){
+  .btn:active,.seg-btn:active,.crumb:active{transform:scale(.98)}
+  .sheet:not([hidden]) .sheet-card{animation:sheetup .26s cubic-bezier(.2,.8,.2,1)}
+  .order-popup:not([hidden]),.ready-popup:not([hidden]){animation:popin .3s cubic-bezier(.2,.8,.2,1)}
+  .sent-tick circle{stroke-dasharray:176;stroke-dashoffset:176;animation:draw .55s ease-out .1s forwards}
+  .sent-tick path{stroke-dasharray:44;stroke-dashoffset:44;animation:draw .35s ease-out .55s forwards}
+  .track .step.now .dot{animation:pulse 1.8s ease-out infinite}
+  .track .step.just .dot{animation:pop .5s cubic-bezier(.2,.9,.3,1.4)}
+  @keyframes sheetup{from{transform:translateY(24px);opacity:0}to{transform:none;opacity:1}}
+  @keyframes popin{from{transform:translateY(10px) scale(.97);opacity:0}to{transform:none;opacity:1}}
+  @keyframes draw{to{stroke-dashoffset:0}}
+  @keyframes pulse{0%{box-shadow:0 0 0 0 rgba(217,83,79,.45)}70%,100%{box-shadow:0 0 0 10px rgba(217,83,79,0)}}
+  @keyframes pop{0%{transform:scale(.6)}60%{transform:scale(1.25)}100%{transform:scale(1)}}
+}
