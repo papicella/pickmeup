@@ -260,3 +260,37 @@ def test_customer_without_a_mobile_shows_no_number_to_staff(db, admin, menu):
     data = admin[0].get("/admin/api/orders?status=new").get_json()
     assert data["orders"][0]["mobile"] == "no number"          # not "admin": that label is for staff accounts
     assert admin[0].get("/admin/api/pending-alerts").get_json()["orders"][0]["mobile"] == "no number"
+
+
+def test_suggestion_decision_notifies_only_the_author_once(customer, admin, db, monkeypatch):
+    c, uid = customer
+    sid = c.post("/api/suggestions", json={"text": "Add milkshakes"}).get_json()["id"]
+    sent = []
+    monkeypatch.setattr(appmod, "notify_suggestion_decision_async", lambda s, st: sent.append((s, st)))
+    boss = admin[0]
+    boss.post(f"/admin/api/suggestions/{sid}/status", json={"status": "implemented"})
+    assert sent == [(sid, "implemented")]
+    boss.post(f"/admin/api/suggestions/{sid}/status", json={"status": "rejected"})     # change of mind: no second push
+    boss.post(f"/admin/api/suggestions/{sid}/status", json={"status": "pending"})
+    assert sent == [(sid, "implemented")]
+    boss.post(f"/admin/api/suggestions/{sid}/status", json={"status": "rejected"})     # pending again, then decided
+    assert sent[-1] == (sid, "rejected")
+
+
+def test_suggestion_push_goes_to_the_author_if_notifications_are_on(customer, db, monkeypatch):
+    c, uid = customer
+    other = make_user(db, "alex")
+    sid = db.execute("INSERT INTO suggestions (user_id, text) VALUES (?, 'Add milkshakes')", (uid,)).lastrowid
+    for u in (uid, other):
+        db.execute("INSERT INTO push_subscriptions (user_id, endpoint, p256dh, auth) VALUES (?, ?, 'k', 'a')", (u, f"https://x/{u}"))
+    db.commit()
+    calls = []
+    monkeypatch.setattr(appmod, "send_push", lambda d, subs, payload: calls.append(([s["user_id"] for s in subs], payload)) or (1, 0, ""))
+    appmod._notify_suggestion_decision(sid, "implemented")
+    assert calls == []                                              # notifications are off for sam: nothing sent
+    db.execute("UPDATE users SET ready_push_on=1 WHERE id=?", (uid,)); db.commit()
+    appmod._notify_suggestion_decision(sid, "implemented")
+    appmod._notify_suggestion_decision(sid, "rejected")
+    assert [c_[0] for c_ in calls] == [[uid], [uid]]                # only the author, never alex
+    assert "has been added" in calls[0][1]["body"] and "Add milkshakes" in calls[0][1]["body"]
+    assert "decided it isn\u2019t something" in calls[1][1]["body"] and calls[1][1]["url"] == "/suggestions"

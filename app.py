@@ -2360,10 +2360,48 @@ def api_suggestion_status(sid):
     if status not in ("pending", "implemented", "rejected"):
         return {"error": "Unknown status."}, 400
     db = get_db()
+    before = db.execute("SELECT status FROM suggestions WHERE id=?", (sid,)).fetchone()
     n = db.execute("UPDATE suggestions SET status=?, decided_at=CASE WHEN ?='pending' THEN NULL ELSE CURRENT_TIMESTAMP END "
                    "WHERE id=?", (status, status, sid)).rowcount
     db.commit()
+    if n and before and before["status"] == "pending" and status in ("implemented", "rejected"):
+        notify_suggestion_decision_async(sid, status)      # only the first decision tells the customer, never a change of mind
     return {"status": status} if n else ({"error": "Suggestion not found."}, 404)
+
+
+def suggestion_payload(sid, text, status):
+    """The phone notification telling the author what happened to their suggestion."""
+    t = " ".join((text or "").split())
+    t = t if len(t) <= 60 else t[:59].rstrip() + "\u2026"
+    if status == "implemented":
+        body = f"Your suggestion \u201c{t}\u201d has been added. Thank you for helping us improve!"
+    else:
+        body = (f"Thanks for your suggestion \u201c{t}\u201d. We considered it, but decided it isn\u2019t something "
+                "we\u2019ll do at this stage.")
+    return {"title": SHOP_SETTINGS["name"], "body": body[:180], "url": "/suggestions",
+            "tag": f"suggestion-{sid}", "icon": push_icon()}
+
+
+def _notify_suggestion_decision(sid, status):
+    try:
+        with closing(sqlite3.connect(DB_PATH)) as db:
+            db.row_factory = sqlite3.Row
+            r = db.execute("SELECT s.user_id, s.text, u.ready_push_on FROM suggestions s JOIN users u ON u.id = s.user_id "
+                           "WHERE s.id=?", (sid,)).fetchone()
+            # only the person who wrote it, and only if they switched phone notifications on
+            if not r or not r["ready_push_on"]:
+                return
+            subs = db.execute("SELECT * FROM push_subscriptions WHERE user_id=?", (r["user_id"],)).fetchall()
+            if subs:
+                sent, failed, err = send_push(db, subs, suggestion_payload(sid, r["text"], status))
+                if failed:
+                    print(f"[prego] suggestion push: {sent} sent, {failed} failed ({err})", flush=True)
+    except Exception as e:
+        print(f"[prego] suggestion push error: {e}", flush=True)
+
+
+def notify_suggestion_decision_async(sid, status):
+    threading.Thread(target=_notify_suggestion_decision, args=(sid, status), daemon=True).start()
 
 
 ADMIN_DONE_PER_PAGE = 20   # Completed tab shows this many orders per page

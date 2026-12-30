@@ -3,7 +3,7 @@
      It only keeps checking the server while the customer has an order still being made (and the
      page is on screen), so tabs left open in the background don't generate traffic. */
   var POLL_MS = 15000, timer = null, shown = [], popup = null, flashT = null, TITLE = document.title;
-  var CHIMED = 'pregoChimedReady', audio = null, soundOK = false;
+  var CHIMED = 'pregoChimedReady', audio = null, soundOK = false, realSrc = '', silentSrc = '';
 
   function readChimed() { try { return JSON.parse(localStorage.getItem(CHIMED) || '[]'); } catch (e) { return []; } }
   function saveChimed(list) { try { localStorage.setItem(CHIMED, JSON.stringify(list.slice(-100))); } catch (e) {} }
@@ -24,13 +24,23 @@
   }
   function chime() {
     try { if (navigator.vibrate) navigator.vibrate([200, 100, 200]); } catch (e) {}
-    try { if (!audio) audio = new Audio(makeWav()); audio.muted = false; audio.currentTime = 0; var p = audio.play(); if (p && p.then) p.then(function () { soundOK = true; }, function () { soundOK = false; }); } catch (e) {}
+    try { if (!audio) { realSrc = makeWav(); audio = new Audio(realSrc); } if (audio.src !== realSrc) audio.src = realSrc; audio.muted = false; audio.currentTime = 0; var p = audio.play(); if (p && p.then) p.then(function () { soundOK = true; }, function () { soundOK = false; }); } catch (e) {}
   }
   // the first tap anywhere lets the browser play sounds on this page
+  function silentWav() {   // 0.2 s of silence, so the unlock tap makes no noise (an iPad plays the real chime even when "muted")
+    var sr = 8000, n = 1600, buf = new ArrayBuffer(44 + n * 2), v = new DataView(buf);
+    function w(o, t) { for (var i = 0; i < t.length; i++) v.setUint8(o + i, t.charCodeAt(i)); }
+    w(0, 'RIFF'); v.setUint32(4, 36 + n * 2, true); w(8, 'WAVE'); w(12, 'fmt '); v.setUint32(16, 16, true);
+    v.setUint16(20, 1, true); v.setUint16(22, 1, true); v.setUint32(24, sr, true); v.setUint32(28, sr * 2, true);
+    v.setUint16(32, 2, true); v.setUint16(34, 16, true); w(36, 'data'); v.setUint32(40, n * 2, true);
+    return URL.createObjectURL(new Blob([buf], { type: 'audio/wav' }));
+  }
   function unlock() {
     if (soundOK) return;
-    try { if (!audio) audio = new Audio(makeWav()); audio.muted = true; var p = audio.play();
-      if (p && p.then) p.then(function () { audio.pause(); audio.currentTime = 0; audio.muted = false; soundOK = true; }, function () { audio.muted = false; }); } catch (e) {}
+    try { if (!audio) { realSrc = makeWav(); audio = new Audio(realSrc); } if (!silentSrc) silentSrc = silentWav();
+      audio.muted = true; audio.src = silentSrc;
+      var done = function (ok) { if (audio.src === silentSrc) { audio.pause(); audio.src = realSrc; audio.currentTime = 0; } audio.muted = false; if (ok) soundOK = true; };
+      var p = audio.play(); if (p && p.then) p.then(function () { done(true); }, function () { done(false); }); else done(false); } catch (e) {}
   }
   document.addEventListener('click', unlock); document.addEventListener('touchend', unlock);
 

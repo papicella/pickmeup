@@ -184,7 +184,7 @@
      Sound uses a normal <audio> element (plays even with an iPhone's silent switch on,
      unlike Web Audio) built from an in-page WAV, so no sound file is needed. */
   var ON='pregoAlertsOn', ACK='pregoAcked', POLL_MS=15000, TITLE=document.title;
-  var snd=null, soundOK=false, missed=false, repeat=null, flashT=null, shown=[], wl=null, CHIMES=3, chimesLeft=0;   // chime 3 times per new order, then stay silent
+  var snd=null, realSrc='', silentSrc='', unlocking=false, soundOK=false, missed=false, repeat=null, flashT=null, shown=[], wl=null, CHIMES=3, chimesLeft=0;   // chime 3 times per new order, then stay silent
   var acked=[]; try{ acked=JSON.parse(localStorage.getItem(ACK)||'[]'); }catch(e){}
   var chimed=[]; try{ chimed=JSON.parse(sessionStorage.getItem('pregoChimed')||'[]'); }catch(e){}   // orders already chimed for, kept across page changes
   function saveAcked(){ try{ localStorage.setItem(ACK,JSON.stringify(acked.slice(-300))); }catch(e){} }
@@ -202,16 +202,26 @@
       v.setInt16(44+i*2,Math.max(-1,Math.min(1,x*.6))*32767,true); }
     return URL.createObjectURL(new Blob([buf],{type:'audio/wav'}));
   }
-  function el(){ if(!snd){ snd=new Audio(makeWav()); snd.preload='auto'; } return snd; }
+  function silentWav(){   // 0.2 s of silence: used only to unlock sound on a tap (iPad plays the real chime even when "muted")
+    var sr=8000, n=1600, buf=new ArrayBuffer(44+n*2), v=new DataView(buf);
+    function w(o,t){ for(var i=0;i<t.length;i++) v.setUint8(o+i,t.charCodeAt(i)); }
+    w(0,'RIFF'); v.setUint32(4,36+n*2,true); w(8,'WAVE'); w(12,'fmt '); v.setUint32(16,16,true);
+    v.setUint16(20,1,true); v.setUint16(22,1,true); v.setUint32(24,sr,true); v.setUint32(28,sr*2,true);
+    v.setUint16(32,2,true); v.setUint16(34,16,true); w(36,'data'); v.setUint32(40,n*2,true);
+    return URL.createObjectURL(new Blob([buf],{type:'audio/wav'}));
+  }
+  function el(){ if(!snd){ realSrc=makeWav(); snd=new Audio(realSrc); snd.preload='auto'; } return snd; }
   // Play the chime. Resolves true if the browser let it play, false if it blocked it.
-  function play(){ try{ var a=el(); a.muted=false; a.currentTime=0; var p=a.play();
+  function play(){ try{ var a=el(); unlocking=false; if(a.src!==realSrc) a.src=realSrc; a.muted=false; a.currentTime=0; var p=a.play();
       return (p&&p.then ? p : Promise.resolve()).then(function(){ soundOK=true; ui(); return true; },
                                                      function(){ soundOK=false; ui(); return false; });
     }catch(e){ soundOK=false; ui(); return Promise.resolve(false); } }
   // Silent unlock on a plain tap (no popup showing): play muted, then rewind.
-  function quietUnlock(){ try{ var a=el(); a.muted=true; var p=a.play();
-      if(p&&p.then) p.then(function(){ a.pause(); a.currentTime=0; a.muted=false; soundOK=true; ui(); },
-                           function(){ a.muted=false; }); }catch(e){} }
+  function quietUnlock(){ try{ var a=el(); if(unlocking) return; unlocking=true; if(!silentSrc) silentSrc=silentWav();
+      a.muted=true; a.src=silentSrc;
+      var done=function(ok){ if(a.src===silentSrc){ a.pause(); a.src=realSrc; a.currentTime=0; } a.muted=false; unlocking=false; if(ok){ soundOK=true; ui(); } };
+      var p=a.play(); if(p&&p.then) p.then(function(){ done(true); }, function(){ done(false); }); else done(false);
+    }catch(e){ unlocking=false; } }
   // On every page load, try to switch the sound on by itself (silently, volume 0). Not on iPad / iPhone: see below.
   // Desktop browsers usually allow this once you have used the site; phones usually need one tap.
   function probe(){ try{ var a=el(); a.muted=false; a.volume=0;
