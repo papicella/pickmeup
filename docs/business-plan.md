@@ -153,7 +153,7 @@ Track each stage in the same sheet as the prospect list. If visits are not turni
 
 | Risk | Likelihood / impact | Plan |
 |---|---|---|
-| Hosting eats most of the margin (section 11) | Unknown / medium | Measure real cost per shop from a full month of Prego data, then set the price (TBC), setup fee or cost before many shops sign |
+| Hosting eats most of the margin (section 11) | Low / medium | Measured: December about $20 a shop with $25 as a buffer (section 11). The margin is now decided mostly by the price, so set the price (TBC), setup fee or both before many shops sign |
 | Single point of failure (you) | High / medium | Keep docs current; simple runbooks; set expectations on support hours |
 | Customers will not sign up (seen at Prego: regulars prefer to queue or text) | High / high | Target cafes with a real rush, ask the queue question before demoing, and have the cafe give a reason to sign up (loyalty free coffee, staff set it up at the counter). Measure sign-ups per trial shop |
 | Prego leaves or does not want it | Medium / medium | Prego is no longer needed for demos (Demo Cafe replaces it); keep a second reference shop in view |
@@ -166,7 +166,19 @@ Track each stage in the same sheet as the prospect list. If visits are not turni
 
 **Price per shop: TBC.** The real price is decided after a full month of Prego data. For illustration only, the tables below use Starter $50 and Plus $70 (no GST, as you are not registered) and a 70/30 Starter/Plus mix, about **$56 per shop per month**. Treat every figure here as a worked example, not a decision.
 
-**Cost per shop (working figure, 2026-12-26): about $25 a month.** December's Google Cloud bill for Prego was about $14 with five days to go, so roughly $16 to $17 for the month, and it includes a lot of deploys and testing. Hosting cost follows the hours the service is awake (Prego opens about 12 hours a day), not the number of orders, so a busy cafe costs about the same as a quiet one with the same hours. A $25 working figure adds a buffer for different opening hours, growth and backups. The free credit means nothing has really been charged yet. **[YOU]** replace it with the final December figure when the month closes, and re-check after the first non-Prego shop.
+**Cost per shop: about $20 a month measured, $25 used as the working figure (December 2026 data, 30 Dec).** Prego's real Google Cloud cost for December comes to about **A$19.60** (A$18.53 by day 29 of 31, list prices, free tiers ignored). Of that, Cloud Run is A$17.99 for 145.6 hours awake (about 5 hours a day), and the rest is A$0.54 (app images A$0.27, secrets A$0.27). The backup bucket, Cloud Build, logging, monitoring and Scheduler cost nothing at this size. Hosting follows the hours the service is awake, not the number of orders, and the service already sleeps when nobody is using it, so scale-to-zero is working.
+
+How cost moves with awake hours (Cloud Run plus A$0.54 other, one shop):
+
+| Awake per day | Cost per month |
+|---|---|
+| 4 hours | about $16 |
+| 5 hours (Prego, December) | about $20 |
+| 10 hours | about $39 |
+| 16 hours | about $62 |
+| Never sleeps | about $93 |
+
+The $25 working figure is kept as a buffer: it covers about 6 hours awake a day, a quarter more than Prego used. The main risk is a staff or customer page left open, which checks for updates every 20 seconds and keeps the service awake, so a phone left on the admin page all day would behave like a much busier shop. The free credit means nothing has really been charged yet (real billing starts after 2027-03-03). This is one shop in one month, so re-check after the first non-Prego shop.
 
 | Shops | Revenue / month | Hosting at $25 each | Left over |
 |---|---|---|---|
@@ -181,7 +193,7 @@ Track each stage in the same sheet as the prospect list. If visits are not turni
 - At the illustrative $50/$70 mix ($56 a shop) hosting at $25 leaves about $31 a shop, so 20 shops leave about $620 a month before your time. That is extra income, not a living, unless the shop count grows well beyond 20.
 - A lower price shrinks this fast: at $25 a shop for hosting, a $35 price would leave only $10.
 - So there are three levers to settle before you push hard on marketing:
-  1. **Cost down:** look for the real cost per shop and whether Cloud Run can scale to zero outside opening hours without hurting the first order of the morning.
+  1. **Cost:** measured in December at about $20 a shop, and the service already scales to zero when idle, so there is little left to squeeze. Watch awake hours when the first non-Prego shop goes live.
   2. **Set the price and structure (decision pending, 2026-12-26):** a setup fee (currently none), annual prepay, a higher Plus, or charging for set-up and menu loading. A small setup fee of a few hundred dollars changes the early numbers more than the monthly price does.
   3. **Volume with low support:** only worthwhile if support stays light.
 
@@ -194,7 +206,7 @@ Track each stage in the same sheet as the prospect list. If visits are not turni
 | $56 (70/30 mix, illustrative) | $31 | 17 | 33 |
 | $70 (Plus, illustrative) | $45 | 12 | 23 |
 
-The price matters far more than the hosting cost now: hosting is roughly settled at about $25, so the margin is decided by what you charge. That is why the price decision (after a full month of Prego data) comes before any push on volume.
+The price matters far more than the hosting cost now: hosting is now measured (about $20, with $25 kept as a buffer), so the margin is decided by what you charge. That is why the price decision (after a full month of Prego data) comes before any push on volume.
 
 - Decide the break-even in your own terms: how many shops make your time worth it? **[YOU]** write that number down; every marketing target flows from it.
 
@@ -202,7 +214,7 @@ The price matters far more than the hosting cost now: hosting is roughly settled
 
 | When | Action |
 |---|---|
-| Week of 28 Dec | End-of-month cost check: confirm the final December figure (working figure is $25 a shop with buffer; section 11). Decide billing frequency and payment terms (payment is by direct deposit or PayID) and the support promise (the trial rule is done). |
+| Week of 28 Dec | End-of-month cost check: DONE 30 Dec (December about A$19.60, $25 kept as a buffer; section 11). Decide billing frequency and payment terms (payment is by direct deposit or PayID) and the support promise (the trial rule is done). |
 | Early Jan | Terms of service and privacy policy drafted. Set up the prospect sheet. Print flyers. Make the "from the shop" video captions if you want muted autoplay. |
 | 5 Jan 2027 | Apply for the sole trader ABN (no GST, no trading name) as soon as the service reopens. |
 | Jan | Shop visits: ask which POS each uses and how they order today. Target 10 visits. Collect answers to the market questions in section 3. |
