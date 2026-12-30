@@ -97,11 +97,11 @@ On the roadmap, not sold yet: POS integration (Plus), estimated wait time. Do no
 - Landing page: https://pickmeup.cafe (shop video, features, pricing, FAQ).
 - One-page flyer (`docs/leave-behind/pickmeup-leave-behind.pdf`) to hand over on a visit.
 - Videos: "for shops" (18 s) and "for customers" (17 s) for social, plus "For your team" and "For your customers" walkthroughs on the landing page.
-- Live Prego demo, plus the laptop demo (`scripts/demo.sh reset`, admin and customer tabs).
+- **Demo Cafe**, our own deployed demo shop (live 2026-12-30): iPad as the counter, phone as the customer, URLs in `docs/outreach/visit-script.md`. Live Prego and the laptop demo (`scripts/demo.sh reset`) are backups.
 - Staff guide and customer guide in `docs/`.
 
 **Channels, in order of expected payback**
-1. **Walk-in visits with the flyer and a live demo** (main channel). Ask for 10 minutes off-peak; order a coffee on Prego from your phone as a customer, show the Counter screen on the laptop. Leave the flyer. Follow up by message within two days.
+1. **Walk-in visits with the flyer and a live demo** (main channel). Ask for 10 minutes off-peak; order a coffee on Demo Cafe from your phone as a customer and show it arriving on the Counter screen on the iPad. Leave the flyer. Follow up by message within two days.
 2. **Prego as a reference:** ask the owner for a short quote and, if they are happy, a photo of the Counter screen in use. A testimonial from a real cafe is worth more than any ad. **[YOU]** decide how to ask, given Prego's own decision is due on 2027-03-03.
 3. **Direct messages to local owners** on Instagram or Facebook, linking the 18-second shop video.
 4. **Social posts** with the two videos (burned-in captions would help muted autoplay; not made yet).
@@ -154,7 +154,7 @@ Track each stage in the same sheet as the prospect list. If visits are not turni
 | Hosting eats most of the margin (section 11) | Unknown / medium | Measure real cost per shop from a full month of Prego data, then set the price (TBC), setup fee or cost before many shops sign |
 | Single point of failure (you) | High / medium | Keep docs current; simple runbooks; set expectations on support hours |
 | Customers will not sign up (seen at Prego: regulars prefer to queue or text) | High / high | Target cafes with a real rush, ask the queue question before demoing, and have the cafe give a reason to sign up (loyalty free coffee, staff set it up at the counter). Measure sign-ups per trial shop |
-| Prego leaves or does not want it | Medium / medium | Still usable as demo until 2027-03-03; keep a second reference shop in view |
+| Prego leaves or does not want it | Medium / medium | Prego is no longer needed for demos (Demo Cafe replaces it); keep a second reference shop in view |
 | A shop needs POS integration or online payment | Medium / medium | Say up front it is pay at pick up; capture which POS they use and how many ask |
 | Outage on a busy morning | Low / high | Backups, week-one checks, uptime alert, fast reply, apology and credit policy |
 | Free Google credit ends 2027-03-03 | Certain / medium | Real billing starts then; re-run the cost numbers in section 11 |

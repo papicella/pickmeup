@@ -6,7 +6,7 @@ One page for walking into a cafe. Everything here matches the business plan (`do
 
 ## Before you go
 - Pick a quiet time (mid-morning after the rush, or mid-afternoon). Never the morning rush.
-- Phone charged, signed in to live Prego as a customer. Flyer printed. Laptop demo only if invited to sit down (`scripts/demo.sh reset`).
+- **Demo Cafe set up (see "The demo" below):** iPad charged, signed in as admin on the Counter screen, Auto-Lock set to Never; phone charged, Demo Cafe installed and signed in as the customer. Delete leftover test orders on the iPad. Open both a minute before you walk in (the first load after a quiet spell is slow). Flyer printed.
 - Follow the cafe on Instagram a few days before, so the name rings a bell.
 - Order a coffee while you are there. Be a customer first.
 
@@ -43,10 +43,17 @@ Go at 7:30 to 8:30am on a weekday. A line out the door or people walking off is 
 
 If the owner is not in: leave the flyer, ask for the best time to come back and an email. Write it in the sheet.
 
-## The 2-minute demo (live Prego, on your phone)
-1. **Customer side:** open Prego, tap a drink, pick size and milk, tap Submit. "That's all the customer does. No app to download, no card."
-2. **Staff side:** show the order arriving, on the Counter screen if you have it, with the chime. "Your team sees it here, next to the machine. One tap on Ready." Then the owner benefit: "Your person on the counter just takes payment and hands out coffee, instead of taking orders." (It saves most when there's a rush, which is why we asked the queue question first.)
-3. **My usual:** "Regulars reorder in one tap from the home page." Then the alerts: tap "buzz me" on an order and let your phone chime when you mark it ready.
+## The 2-minute demo (Demo Cafe: iPad as the counter, your phone as the customer)
+Demo Cafe is our own demo shop, deployed to Google Cloud (set up 2026-12-30). It has prices, loyalty and a full menu switched on, so you can show everything without touching Prego's live shop.
+- **Customer app (phone):** https://democafe-cdhr4bh5uq-km.a.run.app (installed on the Home Screen, signed in as your demo customer)
+- **Counter screen (iPad):** https://democafe-cdhr4bh5uq-km.a.run.app/counter (signed in as `admin`, installed on the Home Screen)
+- Admin password: `gcloud secrets versions access latest --secret=democafe-admin-password --project my-project-for-pas` (never write it in the repo).
+
+1. **Customer side (phone):** open Demo Cafe, tap a drink, pick size and milk, tap Submit. "That's all the customer does. No app to download, no card."
+2. **Staff side (iPad):** the order arrives on the Counter screen with the chime, even if the iPad was asleep. Hand them the iPad. "Your team sees it here, next to the machine. One tap on Ready." Then the owner benefit: "Your person on the counter just takes payment and hands out coffee, instead of taking orders." (It saves most when there's a rush, which is why we asked the queue question first.)
+3. **My usual:** "Regulars reorder in one tap from the home page." Then the alerts: your phone has "buzz me" on, so press Ready on the iPad and let your phone buzz. Finish by showing the loyalty card.
+
+After the visit: delete your test orders on the iPad so the next owner sees a clean screen.
 4. **What it isn't:** "Customers pay at pick up as normal, so there are no card fees, and nothing changes in your till."
 
 Say less than you want to. Let them tap it themselves.
