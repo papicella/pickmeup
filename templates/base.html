@@ -174,7 +174,7 @@
 <script src="{{ url_for('static', filename='install.js') }}"></script>
 {% if g.user and g.user['is_admin'] %}
 <div id="orderPopup" class="order-popup" role="alert" hidden>
-  <div class="op-body"><strong id="opTitle">New order!</strong><div id="opText"></div><div id="opHint" class="op-hint" hidden>Tap anywhere to hear the chime</div></div>
+  <div class="op-body"><strong id="opTitle">New order!</strong><div id="opText"></div><div id="opHint" class="op-hint" hidden>Tap this message to hear the chime</div></div>
   <a class="btn btn-small" href="{{ url_for('admin') }}">View</a>
   <button class="btn btn-small btn-ghost" id="opDismiss" type="button">Got it</button>
 </div>
@@ -278,7 +278,7 @@
       shown=ids; showPopup(fresh,isNew,loud); }).catch(function(){}); }
 
   // Browsers only allow sound after a tap, and forget that on each page load.
-  function onTap(){ if(soundOK) return; if(shown.length && missed){ missed=false; play().then(function(ok){ if(ok){ setOn(); keepAwake(); } }); } else { quietUnlock(); } }   // only a chime that was blocked is played now; any other tap unlocks sound silently, so moving between pages never makes a noise
+  function onTap(e){ if(soundOK) return; var onMsg=!!(e&&e.target&&e.target.closest&&e.target.closest('.op-body')); if(shown.length && missed && onMsg){ missed=false; play().then(function(ok){ if(ok){ setOn(); keepAwake(); } }); } else { quietUnlock(); } }   // only a tap on the pop-up message plays a chime that was blocked; any other tap (New favourite, menus, links) unlocks sound silently, so moving between pages never makes a noise
   document.addEventListener('click',onTap); document.addEventListener('touchend',onTap);
   var en=document.getElementById('enableAlerts'), te=document.getElementById('testAlert');
   if(en) en.addEventListener('click',function(){ play().then(function(ok){ if(ok){ setOn(); keepAwake(); } else { var s=document.getElementById('alertStatus'); if(s) s.textContent='Your browser blocked the sound. Check the device volume / silent mode and site sound permissions, then try again.'; } }); });
