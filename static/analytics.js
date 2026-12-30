@@ -150,6 +150,104 @@
     host.appendChild(html('div', 'muted pop-foot', 'Top ' + o.list.length + ' of ' + o.kinds + ' ' + o.kindWord + ' \u00b7 ' + o.total + o.many + ' in total'));
   }
 
+  // ---- busiest hours: the same bar chart, trimmed to the hours the shop actually trades ----
+  function hourRange(list) {
+    var f = -1, l = -1;
+    list.forEach(function (s, i) { if (s.count) { if (f < 0) f = i; l = i; } });
+    if (f < 0) return [6, 17];
+    var lo = Math.max(0, f - 1), hi = Math.min(23, l + 1);
+    while (hi - lo < 7) { if (lo > 0) lo--; else if (hi < 23) hi++; else break; }
+    return [lo, hi];
+  }
+  function hourShort(h) { return (h % 12 || 12) + (h < 12 ? 'a' : 'p'); }
+  function hours(d) {
+    var r = hourRange(d.by_hour), series = d.by_hour.slice(r[0], r[1] + 1);
+    bars(document.getElementById('hourChart'), series, { unit: 'hour', noAvg: true, tipEl: document.getElementById('hourTip') });
+    document.getElementById('hourTitle').textContent = d.mine ? 'When you order' : 'Busiest hours';
+    var peak = d.by_hour.filter(function (s) { return s.current; })[0], sub = document.getElementById('hourSub');
+    sub.textContent = !peak ? 'Orders by the hour they were placed.'
+      : (d.mine ? 'You order most between ' + peak.tip + ' (' + plural(peak.count) + ').' : 'Your rush is ' + peak.tip + ' (' + plural(peak.count) + ').');
+  }
+
+  // ---- busiest days and hours: a grid, darker = busier (staff only; the server sends it to nobody else) ----
+  function heat(d) {
+    var card = document.getElementById('heatCard'); card.hidden = !d.heat;
+    if (!d.heat) return;
+    var host = document.getElementById('heat'), tip = document.getElementById('heatTip'), hd = d.heat;
+    host.textContent = '';
+    if (!hd.max) { host.style.gridTemplateColumns = 'none'; host.appendChild(html('div', 'muted', 'No completed orders in this period yet.')); return; }
+    var r = hourRange(d.by_hour), lo = r[0], hi = r[1], n = hi - lo + 1;
+    host.style.gridTemplateColumns = '34px repeat(' + n + ', minmax(16px, 1fr))';
+    var best = { v: 0, di: 0, c: 0 };
+    hd.rows.forEach(function (row, di) { row.forEach(function (v, c) { if (v > best.v) best = { v: v, di: di, c: c }; }); });
+    host.setAttribute('role', 'img');
+    host.setAttribute('aria-label', 'Grid of orders by day and hour. Busiest: ' + hd.days[best.di] + ' ' + d.by_hour[best.c].tip + ', ' + plural(best.v));
+    host.appendChild(html('div', 'heat-h'));
+    for (var c = lo; c <= hi; c++) host.appendChild(html('div', 'heat-h', (c - lo) % 2 === 0 ? hourShort(c) : ''));
+    hd.rows.forEach(function (row, di) {
+      host.appendChild(html('div', 'heat-d', hd.days[di]));
+      for (var c2 = lo; c2 <= hi; c2++) {
+        var v = row[c2], cell = html('div', 'heat-cell' + (v ? '' : ' zero'));
+        if (v) cell.style.opacity = String(Math.round((0.22 + 0.78 * v / hd.max) * 100) / 100);
+        (function (v, di, c3) {
+          var say = function () { tip.textContent = hd.days[di] + ' ' + d.by_hour[c3].tip + ': ' + (v ? plural(v) : 'no orders'); };
+          cell.addEventListener('mouseenter', say); cell.addEventListener('click', say);
+        })(v, di, c2);
+        host.appendChild(cell);
+      }
+    });
+  }
+
+  // ---- donut chart with a legend. Colours come from the shop's theme; the legend carries every number, never colour alone ----
+  var DONUT_VARS = ['--coffee', '--accent', '--espresso', '--mocha', '--ok-1'];
+  function donut(host, data, o) {
+    host.textContent = '';
+    if (!data || !data.total) { host.appendChild(html('div', 'muted', o.empty)); return; }
+    var cs = getComputedStyle(document.documentElement);
+    function col(i, name) {
+      return name === 'Other' ? (cs.getPropertyValue('--muted-2').trim() || '#888') : (cs.getPropertyValue(DONUT_VARS[i % DONUT_VARS.length]).trim() || '#7b4f31');
+    }
+    var R = 52, C = 2 * Math.PI * R;
+    var svg = el('svg', { viewBox: '0 0 150 150', width: 150, height: 150, class: 'donut-svg', role: 'img',
+      'aria-label': o.label + ': ' + data.slices.map(function (s) { return s.name + ' ' + s.pct + '%'; }).join(', ') });
+    var g = el('g', { transform: 'rotate(-90 75 75)' }), acc = 0;
+    data.slices.forEach(function (s, i) {
+      var len = C * s.count / data.total, gap = data.slices.length > 1 ? Math.min(2, len / 3) : 0;
+      var c = el('circle', { cx: 75, cy: 75, r: R, fill: 'none', stroke: col(i, s.name), 'stroke-width': 22,
+        'stroke-dasharray': (len - gap).toFixed(2) + ' ' + (C - len + gap).toFixed(2), 'stroke-dashoffset': (-acc).toFixed(2), class: 'donut-slice' });
+      c.style.animationDelay = (i * 80) + 'ms';
+      acc += len; g.appendChild(c);
+    });
+    svg.appendChild(g);
+    svg.appendChild(el('text', { x: 75, y: 78, class: 'donut-num', 'text-anchor': 'middle' }, String(data.total)));
+    svg.appendChild(el('text', { x: 75, y: 96, class: 'donut-lbl', 'text-anchor': 'middle' }, o.unit));
+    var wrap = html('div', 'donut-body'); wrap.appendChild(svg);
+    var ul = html('ul', 'donut-legend');
+    data.slices.forEach(function (s, i) {
+      var li = html('li'), sw = html('i', 'sw'); sw.style.background = col(i, s.name);
+      li.appendChild(sw); li.appendChild(html('span', 'dl-name', s.name)); li.appendChild(html('span', 'dl-num', s.count + ' \u00b7 ' + s.pct + '%'));
+      ul.appendChild(li);
+    });
+    wrap.appendChild(ul); host.appendChild(wrap);
+  }
+  function splits(d) {
+    var who = d.mine ? 'Your ' : '';
+    document.getElementById('milkTitle').textContent = who + (d.mine ? 'milk choices' : 'Milk choices');
+    document.getElementById('sizeTitle').textContent = who + (d.mine ? 'drink sizes' : 'Drink sizes');
+    document.getElementById('tempTitle').textContent = who + (d.mine ? 'hot or iced' : 'Hot or iced');
+    donut(document.getElementById('milkDonut'), d.milk, { unit: 'cups', label: 'Milk choices', empty: 'No drinks with milk in this period yet.' });
+    donut(document.getElementById('sizeDonut'), d.sizes, { unit: 'cups', label: 'Drink sizes', empty: 'No drinks in this period yet.' });
+    document.getElementById('tempCard').hidden = !d.temp;
+    if (d.temp) donut(document.getElementById('tempDonut'), d.temp, { unit: 'cups', label: 'Hot or iced', empty: '' });
+    document.getElementById('custCard').hidden = !d.customers;
+    if (d.customers) {
+      var n = d.customers.new, r = d.customers.returning, tot = n + r;
+      donut(document.getElementById('custDonut'), { total: tot, slices: tot ? [
+        { name: 'Returning', count: r, pct: Math.round(r * 100 / tot) }, { name: 'New', count: n, pct: Math.round(n * 100 / tot) }] : [] },
+        { unit: 'customers', label: 'New and returning customers', empty: 'No customers in this period yet.' });
+    }
+  }
+
   function tile(label, value, sub, subCls) {
     var d = html('div', 'tile');
     d.appendChild(html('div', 'tile-num', value)); d.appendChild(html('div', 'tile-lbl', label));
@@ -179,6 +277,10 @@
     tiles.appendChild(tile(d.mine ? 'Your drinks' : 'Drinks', t.drinks, scope));
     tiles.appendChild(tile('Average per day', t.avg_per_day, 'orders'));
     tiles.appendChild(tile('Busiest ' + (d.month === 0 ? 'month' : 'day'), t.busiest ? t.busiest_count : '–', t.busiest ? t.busiest.replace(' ' + d.year, '') : 'no orders yet'));
+    var pk = d.by_hour.filter(function (s) { return s.current; })[0];
+    tiles.appendChild(tile(d.mine ? 'You order most at' : 'Busiest hour', pk ? pk.label : '\u2013', pk ? plural(pk.count) : 'no orders yet'));
+    var w = d.wait;
+    tiles.appendChild(tile('Average wait', w ? w.avg + ' min' : '\u2013', w ? 'placed to ready \u00b7 median ' + w.median + ' min' : 'no ready times yet'));
     if (dl[0]) { var tr = html('div', 'trend-row ' + dl[1], dl[0]); tiles.appendChild(tr); }
 
     document.getElementById('scopeNote').textContent = d.mine ? 'Showing your own completed orders.' : 'Showing every customer\u2019s completed orders.';
@@ -193,8 +295,9 @@
     popular({ host: 'popularFood', titleEl: 'popFoodTitle', title: (d.mine ? 'Your most popular food' : 'Most popular food') + ' \u2013 ' + scope,
               list: d.popular_food, kinds: d.popular_food_kinds, total: d.popular_food_total, kindWord: 'food items', one: ' item', many: ' items',
               empty: 'No food orders' });
+    hours(d); heat(d); splits(d);
     bars(document.getElementById('yearChart'), d.by_year, { unit: 'year', noAvg: true });
-    document.getElementById('updated').textContent = 'Updated ' + d.updated + ' · completed orders only · times are Melbourne time';
+    document.getElementById('updated').textContent = 'Updated ' + d.updated + ' · completed orders only · times are Melbourne time · wait = order placed to staff tapping Ready' + (d.wait && d.wait.skipped ? ' (' + d.wait.skipped + ' left out: ready after more than 2 hours)' : '');
   }
 
   function load() {

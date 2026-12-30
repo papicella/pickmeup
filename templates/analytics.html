@@ -9,6 +9,18 @@
 </div>
 <div class="tiles" id="tiles"></div>
 <div class="card chart-card">
+  <h2 id="hourTitle">Busiest hours</h2>
+  <p class="muted chart-sub" id="hourSub"></p>
+  <div id="hourChart" class="chart"></div>
+  <div id="hourTip" class="muted chart-tip">Tap or hover a bar for the exact number.</div>
+</div>
+<div class="card chart-card" id="heatCard" hidden>
+  <h2>Busiest days and hours</h2>
+  <p class="muted chart-sub">Darker means busier. Each square is a day of the week and an hour of the day.</p>
+  <div class="heat-wrap"><div id="heat" class="heat"></div></div>
+  <div id="heatTip" class="muted chart-tip">Tap or hover a square for the exact number.</div>
+</div>
+<div class="card chart-card">
   <h2 id="dailyTitle">Orders per day</h2>
   <div id="dailyLegend" class="legend"></div>
   <div id="dailyChart" class="chart"></div>
@@ -27,6 +39,12 @@
 <div class="card chart-card">
   <h2 id="popFoodTitle">Most popular food</h2>
   <div id="popularFood" class="popular"></div>
+</div>
+<div class="donut-row">
+  <div class="card chart-card"><h2 id="milkTitle">Milk choices</h2><div id="milkDonut" class="donut"></div></div>
+  <div class="card chart-card"><h2 id="sizeTitle">Drink sizes</h2><div id="sizeDonut" class="donut"></div></div>
+  <div class="card chart-card" id="tempCard" hidden><h2 id="tempTitle">Hot or iced</h2><div id="tempDonut" class="donut"></div></div>
+  <div class="card chart-card" id="custCard" hidden><h2>New and returning customers</h2><div id="custDonut" class="donut"></div></div>
 </div>
 <div class="card chart-card">
   <h2 id="yearTitle">Orders per year</h2>

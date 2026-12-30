@@ -2615,6 +2615,67 @@ def analytics():
     return render_template("analytics.html", active="analytics")
 
 
+WAIT_MAX_MINUTES = 120      # an order "ready" after more than 2 hours was most likely forgotten, so it is left out of the wait figures
+
+
+def hour_label(h):
+    return f"{h % 12 or 12}{'am' if h < 12 else 'pm'}"
+
+
+def split_top(tally, keep=5):
+    """A tally as slices for a donut chart: the biggest few, the rest joined as "Other". Counts are cups."""
+    total = sum(tally.values())
+    if not total:
+        return {"total": 0, "slices": []}
+    ranked = sorted(tally.items(), key=lambda x: (-x[1], x[0]))
+    head, rest = ranked[:keep], sum(c for _, c in ranked[keep:])
+    if rest:
+        head.append(("Other", rest))
+    return {"total": total, "slices": [{"name": n, "count": c, "pct": round(c * 100 / total)} for n, c in head]}
+
+
+def analytics_extra(db, only_me, me, year, month, own_only):
+    """The busiest-hours chart, the day-and-hour grid, the wait times and new-versus-returning customers.
+    Uses the same scope as the rest of the page: a customer's numbers come only from their own orders, and the two
+    staff-only pieces (the grid, the customers split) are not even computed for a customer."""
+    rows = db.execute("SELECT o.user_id, o.created_at, o.completed_at FROM orders o WHERE o.status = 'done'" + only_me, me).fetchall()
+    def in_period(d):
+        return d.year == year and (month == 0 or d.month == month)
+    hours = [0] * 24
+    grid = [[0] * 24 for _ in range(7)]
+    waits, skipped, users = [], 0, set()
+    for r in rows:
+        d = to_local(r["created_at"])
+        if not in_period(d):
+            continue
+        hours[d.hour] += 1
+        grid[d.weekday()][d.hour] += 1
+        users.add(r["user_id"])
+        if r["completed_at"]:
+            m = (datetime.strptime(r["completed_at"], "%Y-%m-%d %H:%M:%S") - datetime.strptime(r["created_at"], "%Y-%m-%d %H:%M:%S")).total_seconds() / 60
+            if 0 <= m <= WAIT_MAX_MINUTES:
+                waits.append(m)
+            else:
+                skipped += 1
+    peak = max(range(24), key=lambda h: (hours[h], -h)) if any(hours) else None
+    by_hour = [{"label": hour_label(h), "tip": f"{hour_label(h)} to {hour_label((h + 1) % 24)}", "count": hours[h],
+                "current": h == peak, "future": False} for h in range(24)]
+    wait = None
+    if waits:
+        waits.sort()
+        mid = len(waits) // 2
+        median = waits[mid] if len(waits) % 2 else (waits[mid - 1] + waits[mid]) / 2
+        wait = {"avg": round(sum(waits) / len(waits), 1), "median": round(median, 1), "n": len(waits), "skipped": skipped}
+    heat, customers = None, None
+    if not own_only:
+        heat = {"days": [calendar.day_abbr[i] for i in range(7)], "rows": grid, "max": max(max(r) for r in grid)}
+        first = {r["user_id"]: to_local(r["first"]) for r in db.execute(
+            "SELECT user_id, MIN(created_at) AS first FROM orders WHERE status = 'done' GROUP BY user_id")}
+        new = sum(1 for u in users if in_period(first[u]))
+        customers = {"new": new, "returning": len(users) - new}
+    return {"by_hour": by_hour, "heat": heat, "wait": wait, "customers": customers}
+
+
 @app.route("/api/analytics")
 @login_required
 def api_analytics():
@@ -2703,14 +2764,21 @@ def api_analytics():
     top = max(series, key=lambda x: x["count"])
     # Most popular drinks and food in the selected period (completed orders, counted by quantity).
     drink_rows = get_db().execute(
-        "SELECT o.created_at, oi.product_name, oi.quantity, oi.food_id FROM order_items oi "
+        "SELECT o.created_at, oi.product_name, oi.quantity, oi.food_id, oi.milk_type_name, oi.size_name FROM order_items oi "
         "JOIN orders o ON o.id = oi.order_id WHERE o.status = 'done'" + only_me, me).fetchall()
     tally, food_tally = {}, {}
+    milk_tally, size_tally, temp_tally = {}, {}, {"Hot": 0, "Iced": 0}
     for r in drink_rows:
         d = to_local(r["created_at"])
         if d.year == year and (month == 0 or d.month == month):
             t = food_tally if r["food_id"] else tally
             t[r["product_name"]] = t.get(r["product_name"], 0) + r["quantity"]
+            if not r["food_id"]:      # drinks only: which milk, which size, hot or iced (iced = a drink whose name starts "Iced")
+                if r["milk_type_name"]:
+                    milk_tally[r["milk_type_name"]] = milk_tally.get(r["milk_type_name"], 0) + r["quantity"]
+                if r["size_name"]:
+                    size_tally[r["size_name"]] = size_tally.get(r["size_name"], 0) + r["quantity"]
+                temp_tally["Iced" if r["product_name"].lower().startswith("iced") else "Hot"] += r["quantity"]
 
     def top_ten(t):
         total = sum(t.values())
@@ -2720,6 +2788,7 @@ def api_analytics():
     popular_food, food_total = top_ten(food_tally)
     by_year = [{"label": str(y), "tip": str(y), "count": sum(1 for d, _ in placed if d.year == y),
                 "current": y == now.year, "future": y > now.year} for y in sorted(years)]
+    extra = analytics_extra(get_db(), only_me, me, year, month, own_only)
     return {
         "years": years, "year": year, "month": month,
         "month_names": list(calendar.month_name)[1:],
@@ -2730,6 +2799,9 @@ def api_analytics():
         "by_year": by_year,
         "popular": popular, "popular_total": drinks_total, "popular_kinds": len(tally),
         "popular_food": popular_food, "popular_food_total": food_total, "popular_food_kinds": len(food_tally),
+        "by_hour": extra["by_hour"], "heat": extra["heat"], "wait": extra["wait"], "customers": extra["customers"],
+        "milk": split_top(milk_tally), "sizes": split_top(size_tally),
+        "temp": split_top(temp_tally) if temp_tally["Iced"] and temp_tally["Hot"] else None,
         "totals": {
             "orders": total, "drinks": sum(n for _, n in mine),
             "avg_per_day": round(total / elapsed, 2) if elapsed else 0,
