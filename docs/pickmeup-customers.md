@@ -32,12 +32,15 @@ When it works, you see a confirmation and can go straight to the Home page.
 
 Enter your username and password and tap **Sign in**. Tap **Show** next to the password to check what you typed.
 
+The box **Keep me signed in on this phone** is ticked for you. It keeps you signed in for **30 days** after your last visit, so you can open the app and order straight away. **Untick it on a shared or borrowed phone**: you are then signed out after 2 hours. You can always tap **Logout**. A new account is also signed in for 30 days.
+
 ### 1.4 The Home page
 
 Home is your starting point. It shows:
 
-- **Start an order** to begin a new order.
-- **My Favourites** for your saved drinks.
+- A **greeting** that follows the time of day (*Good morning, Sam*) and the question *What are we having today?* If the cafe has added a photo, it shows behind the welcome.
+- **Start an order** to begin a new order. It is a big button, so it is easy to tap.
+- **My Favourites** for your saved drinks, and a short tip to save one as your usual until you have.
 - Your **Loyalty card**, when the cafe uses one (see section 2.8).
 - A **shop message** when the cafe has something to tell you.
 - **Opening hours**, and whether the shop is open now.
@@ -94,6 +97,8 @@ Tap **Start an order** (or **Menu** in the top-left menu). Drinks are grouped by
 
 If the cafe also sells food or snacks, you will see more pills next to the drinks, such as **Food**, **Cakes** or **Sandwiches**. Tap one to see what is in it and add it to the same order as your coffee. A pill that is greyed out has nothing in it right now.
 
+If the cafe has run out of something, it shows greyed out with a **Sold out today** tag and you can't add it. The cafe puts it back as soon as it can, and it clears by itself at midnight.
+
 Once you have ordered before, a **Your recent drinks** row appears above the menu with the last few drinks you had. Tap one to jump straight to it.
 
 <img src="manual-images/36-recent-drinks.png" alt="Your recent drinks" width="390">
@@ -123,12 +128,15 @@ The bar at the bottom shows what is in your order. Tap it to review.
 1. Check your drinks.
 2. Use the **−** and **+** buttons next to each line to change how many you want (up to 20 of each), or tap **Remove**.
    Add an optional **note** for the barista (for example "extra hot").
-3. Optional: tap **★ Save these drinks as a favourite** to keep them for next time (see section 3).
-4. Tap **Place order**.
+3. If the cafe offers it, **When do you want it?** shows under your drinks. It is always set to **As soon as possible** (make it now), so you can ignore it. To book a time, see section 2.9.
+4. Optional: tap **★ Save these drinks as a favourite** to keep them for next time (see section 3).
+5. Tap **Submit order**.
+
+When the cafe has sent enough orders to work it out, you also see **Usually ready in about 6 minutes** (the number changes through the day). It is the cafe's typical wait, not a promise.
 
 <img src="manual-images/09-review-order.png" alt="Review order" width="390">
 
-You see **Order sent!** and the cafe is alerted straight away.
+You see **Order sent!** with a tick that draws itself, and the cafe is alerted straight away.
 
 <img src="manual-images/10-order-sent.png" alt="Order sent" width="390">
 
@@ -139,6 +147,8 @@ You see **Order sent!** and the cafe is alerted straight away.
 Back on Home, a card shows the status of your latest order, such as waiting or ready, with the drinks and their icons. Tap the card to open that order in My Orders.
 
 <img src="manual-images/11-home-order-status.png" alt="Order status on Home" width="390">
+
+While your order is being made the card says how many orders are ahead of you (or **You're next up!**) and, when the cafe can work it out, **Usually ready in about N minutes**. In **My Orders**, a small tracker shows **Received → Making → Ready**, in a warm amber card while it waits. If you booked a time (section 2.9), it says **Booked for 8:30 am** instead, with no queue count.
 
 When the barista marks it done, the card changes to **ready** and shows your **order number in big type**, so you can tell the barista or find your drink quickly. If you turned on alerts (section 5) you also get a notification.
 
@@ -171,6 +181,22 @@ If the cafe has a loyalty card, you see it on your Home page: a row of dots that
 - **When you have earned a free drink,** Home says **Your next drink is free!** Tap **Use it on my usual**, or **Choose a drink** to pick something else.
 - **Using it on a normal order:** when you review your order, tick **Use my free drink**. It covers one cup, the first drink in your order. Anything else in the order is paid for as usual at pick up.
 - A free drink does not earn a stamp, and the staff see a green **FREE DRINK** tag on your order so they know.
+
+### 2.9 Choose a time to collect (when your cafe offers it)
+
+Some cafes let you book a time for your order, such as *ready for 8:30*. You only see this if the cafe has switched it on.
+
+1. Add your drinks and open your order. Under **When do you want it?** the choice is always **As soon as possible**. That means make it now, and it is what happens unless you change it.
+2. To book a time, tap **At a time today** and pick one. Times are **today only**, every 5 minutes, from about 10 minutes away up to 3 hours ahead, and only while the cafe is open.
+3. Tap **Submit order**. The **Order sent!** page says **Booked for 8:30 am**.
+
+The cafe starts your order shortly before that time (about 10 minutes), so it is fresh when you arrive. You still pay at pick up. Please collect it around the time you chose. If you can't make it, tell the cafe.
+
+After each order the choice goes back to **As soon as possible**. Ordering your usual, or re-ordering, is always **As soon as possible**. If the time you picked passes while you are choosing, the app puts it back to **As soon as possible**.
+
+### 2.10 Your own order stats (Analytics)
+
+Open **Analytics** from the menu to see your own orders: when you usually order, how your milk and size choices split, and your average wait. Only you see your numbers. Nothing here shows anyone else's orders.
 
 ---
 
@@ -262,6 +288,10 @@ The **Privacy** page explains what is stored and why. Open it from the footer.
 | Can I change my order after sending it? | Tell the barista, or place a new order. |
 | Do I pay in the app? | No. Pay at pick up. |
 | The shop says closed. | Check the opening hours on Home. |
+| Why can't I order a drink? It says **Sold out today**. | The cafe has run out. Choose something else, or try again later. It clears by midnight. |
+| How long will my order take? | Look for **Usually ready in about N minutes** on your order. It is the cafe's typical wait. |
+| Can I choose when to collect? | If your cafe offers it, yes: **At a time today** when you review your order (section 2.9). Otherwise orders are made as soon as possible. |
+| I keep getting signed out. | Tick **Keep me signed in on this phone** when you sign in. It keeps you signed in for 30 days. On a shared phone, leave it unticked. |
 | Where is my free drink? | Open Home. If you have earned one it says **Your next drink is free!** Stamps come from orders the cafe has marked Ready. |
 | I'm not getting alerts. | Check Alerts is on, and that your phone allows notifications for the browser or app. |
 

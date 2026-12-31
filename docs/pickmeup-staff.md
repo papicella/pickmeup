@@ -56,6 +56,8 @@ They are read-only here. You change them in **Settings** (section 5).
 
 Under **Get directions** on the left, a small badge shows your plan: **Starter plan** or **Plus plan**. Only staff see it. Menu prices (section 8) need the Plus plan.
 
+Below the welcome title are two big buttons: **Go to Orders** (the Orders page, where staff spend the day) and **Open counter screen** (section 2). Under them are **Start an order** and **My Favourites** links for when staff order for themselves. Admins don't see the customer loyalty card or the one-tap "my usual" button on their Home page, because it isn't for them. To see what customers see, use the preview in **Settings** (section 5). If you add a **Home page photo** in Settings, it shows behind the welcome here and for customers.
+
 <img src="manual-images/21-admin-home.png" alt="Admin Home" width="390">
 
 ### New order pop-up
@@ -82,8 +84,23 @@ Open **View Orders** from the menu.
 - Drinks with a small icon, size and milk.
 - A **To make** line above the list that adds up every pending drink (for example "2 × Flat White, 1 × Latte"), handy for batching a rush.
 - A highlighted **note** from the customer, so it is not missed.
+- A banner and a dashed blue card for any order **booked for later**, kept under a **BOOKED FOR LATER** line (see "Booked orders" below).
 
 The page refreshes by itself. Tap **Refresh** if you want to force it.
+
+### Booked orders (when Pickup times are on)
+
+If you have switched on **Pickup times** (section 5), a customer can book a time such as "ready for 8:30". Orders still arrive straight away with the usual chime and alert (it says **FOR 8:30 am**), but they are kept apart so nobody makes them too early.
+
+- **Make now** orders are at the top, in the order to make them. **Booked** orders sit under a dashed blue **BOOKED FOR LATER** line, in a dashed blue card with a banner: *BOOKED FOR 8:30 am. Don't make it yet. Start at 8:20 am.*
+- **Start by** is 10 minutes before the pickup time. At that moment the card **moves up above the line** and the banner turns gold: *START NOW*. The "still waiting" reminders and the amber and red waiting colours count from then, not from when it was placed.
+- Its **Ready** button is white with a blue outline until it is due. If you tap it early, the app asks first (*Order #12 is booked for 8:30 am and isn't due to start yet. Mark it ready now?*), so a stray tap can't clear it.
+- On the Counter screen, the **To make** line counts only the orders that are due, and adds *1 booked for later*.
+- Booked orders are left out of the average wait numbers, because they wait on purpose.
+
+### What customers see about waiting
+
+Customers see **Usually ready in about N minutes** on their order. It is the middle of your recent finished orders (from order placed to you tapping Ready), and favours the same time of day. It only shows once you have at least 5 finished orders in the last 30 days, and it is hidden if the usual wait is over 45 minutes. So a quiet shop may show nothing for a while.
 
 ### Keep a Counter screen next to the coffee machine
 
@@ -135,13 +152,21 @@ Open **Analytics** from the menu to see how the cafe is doing: orders over time,
 
 Use it to decide what to stock, when to roster extra staff and which drinks to promote.
 
+As well as the totals, it now has charts (staff see everyone's orders, a customer sees only their own):
+
+- **Busiest hours** bars, with your rush highlighted (for example *Your rush is 8am to 9am*).
+- A **busiest days and hours** grid: the darker the square, the busier it is. *(Staff only.)*
+- An **Average wait** tile (order placed to Ready) and a **Busiest hour** tile. Waits over 2 hours are left out, and booked orders are not counted.
+- **Donuts** for milk choices, drink sizes, and hot versus iced (hot or iced only shows if you sell both).
+- **New versus returning customers.** *(Staff only.)*
+
 There is a **Most popular drinks** list and, just after it, a **Most popular food** list. Food is counted on its own, so it never mixes into the drink counts. With no food orders in the period it says **No food orders**.
 
 ---
 
 ## 5. Settings (staff)
 
-Open **Settings** from the menu. A row of tabs across the top takes you to **General**, **Alerts**, **QR Poster** and **Password**. (Suggestion Box and Menu & Prices have their own place in the menu.) The **General** tab has these cards; admins get the extra ones above the customer ones.
+Open **Settings** from the menu. A row of tabs across the top takes you to **General**, **Alerts**, **QR Poster**, **Shop Hours** (admins only) and **Password**. (Suggestion Box and Menu & Prices have their own place in the menu.) The **General** tab has these cards; admins get the extra ones above the customer ones.
 
 <img src="manual-images/28-settings-admin.png" alt="Admin settings" width="390">
 
@@ -150,11 +175,15 @@ Open **Settings** from the menu. A row of tabs across the top takes you to **Gen
 | **Pause ordering** | Stops customers placing orders (for example when you run out of milk or are about to close). They see a banner. Turn it off to reopen. |
 | **Message for customers** | A short message shown on every customer's Home page (for example "No oat milk today"). Clear it to remove it. |
 | **Look of your ordering app** | Choose the colours your customers see. Tap one of the looks and it changes straight away. See below. |
+| **Home page photo** | A photo of your shop, counter or a coffee, shown behind the welcome on the Home page. See below. |
+| **Loyalty card** (Plus) | Reward regulars with a free drink. See below. |
 | **Text size** | Larger text for this device. |
+
+Opening hours and **Pickup times** are on their own tab, **Shop Hours**. See below.
 
 ### Change the look of your ordering app
 
-The **Look of your ordering app** card shows a small preview of each look: Light coffee, Sage, Midnight, Teal and Gunmetal.
+The **Look of your ordering app** card shows a small preview of each look. There are 13: Light coffee, Sage, Midnight, Teal, Gunmetal, Plum, Ocean, Dark roast, Royal blue, Ruby red, Terracotta, Forest, and Charcoal and gold. If your shop has a logo in strong colours, ask us to match a look to it.
 
 1. Open **Settings**, then the **General** tab.
 2. Find **Look of your ordering app** and tap the look you like. The page changes colour straight away and the one you picked shows **In use**.
@@ -169,6 +198,7 @@ After a set number of coffees, a customer's next drink is free. Each coffee (eve
 1. Open **Settings**, then the **General** tab, and find **Loyalty card**.
 2. Choose how many drinks earn a free one (10 is usual), then turn the switch **on**.
 3. Customers now see their card on their Home page, for example "4 of 10. 6 more drinks and your next one is free."
+4. Under the switch, a **preview** shows exactly what customers see on their Home page. It follows the number you choose, and disappears when you turn the card off. Staff don't see the card on their own Home page, so the preview is how you check it.
 
 How it works:
 
@@ -178,6 +208,43 @@ How it works:
 - A free-drink order does not earn a stamp.
 - Customers who haven't earned a stamp yet see a short "A free drink every 10 coffees" card on their Home page, and the same offer on the sign-up and sign-in pages. You don't need to do anything. It disappears from the sign-up and sign-in pages if you turn the card off.
 - Turn the switch off at any time. Stamps are kept, so nothing is lost if you turn it back on.
+
+### Add a photo to your Home page
+
+A good photo makes the first screen feel like your cafe. Open **Settings**, then **General**, find **Home page photo** and tap **Choose photo**. Pick a picture from your phone or computer. It saves straight away, and the app shrinks it for you, so a big phone photo is fine. It then shows behind the welcome on the Home page, with a dark layer over it so the white writing stays easy to read.
+
+- It must be a normal photo (JPEG or PNG), at least 600 pixels wide.
+- **Change photo** replaces it. **Remove photo** puts the plain look back. With no photo, nothing changes from before.
+- Only admins can add or remove it.
+
+### Set your shop hours (the Shop Hours tab)
+
+Open **Settings**, then **Shop Hours**. Tick the days you open and choose the **Open** and **Close** times (every 15 minutes) for **Weekdays** (Monday to Friday), **Saturday** and **Sunday**. Tap **Save hours**. It applies straight away.
+
+- Customers can only order inside these hours. Outside them they see *We're closed right now. We open tomorrow at 7:00 am* and can't send an order. **Staff can still place orders at any time.**
+- Untick a day to close it. Choose **Taking orders at any time** to switch the hours off.
+- A close time before the open time is refused, and you need at least one open day.
+- Until you save hours here, the hours in your shop's settings file are used.
+- The "still waiting" re-alerts only run between 4:00 am and 5:00 pm. If you open earlier or close later than that, ask us to widen it.
+
+### Let customers book a pickup time (Pickup times)
+
+On the **Shop Hours** tab, under your hours, the **Pickup times** card lets customers book a time to collect, such as "ready for 8:30". It is **off** until you switch it on, and **As soon as possible** is always what customers start on, so most people order exactly as before.
+
+**What happens when you turn it on**
+
+- On the review sheet customers can choose **As soon as possible** or **At a time today**. Times are today only, every 5 minutes, from about 10 minutes away up to 3 hours ahead, and always inside your Shop Hours.
+- Booked orders appear under a **BOOKED FOR LATER** line on the Orders page and Counter screen (see "Booked orders" in section 2). They move up and turn gold when it is time to start, 10 minutes before pickup.
+- You still get the new-order alert straight away, with the pickup time in it. The "still waiting" reminders begin at the start time, not hours early.
+- Customers still pay at the counter.
+
+**What to do so it doesn't disrupt service**
+
+1. **Keep the Counter screen on and in view** while you are open, or keep alerts on for the phone you use. A booked order only works if staff see it in time. Check **Alerts** first.
+2. **Start each booked order about 10 minutes before the time shown**, then tap Ready as you do now.
+3. **Check your Shop Hours** are right, because customers can only pick times inside them.
+4. **Tell your regulars** it's there. Nobody has to use it.
+5. **If it gets too busy, switch it off.** Customers go back to as soon as possible only, and orders already booked stay on your list.
 
 ---
 
@@ -245,6 +312,7 @@ The **Drinks** card lists every drink on your order page. Each drink has these b
 - **Up and down arrows** change the order customers see.
 - **Edit** changes the drink's sizes, milk, flavours, sugar and extras (the same choices as when you add one). Taking a size off asks "Are you sure?" first. A size you add while prices are showing needs a price. The prices of sizes it keeps are not touched.
 - **Rename** changes the name.
+- **Sold out** marks it sold out until midnight (see "Sold out today" below).
 - **Remove** takes it off the order page. It always asks "Are you sure?" first. Past orders keep it, and you can bring it back from **Removed drinks** at the bottom of the card. You always need at least one drink.
 
 **To add a drink**, tap **+ Add a drink** at the bottom of the Drinks card and fill in:
@@ -283,9 +351,19 @@ Tap **Add food**. It appears in the list straight away.
 Each food item has these buttons:
 
 - **Edit** changes the name, description and, on Plus, the price.
+- **Sold out** marks it sold out until midnight (see "Sold out today" below).
 - **Remove** takes it off the order page. It always asks "Are you sure?" first. Past orders keep it, and you can bring it back from **Removed food** at the bottom of the card. A name can't be used twice, including a removed one: bring that one back instead.
 
 **What customers see:** as soon as you have at least one food item, a **Food** pill lights up next to **Espresso & Coffee** on **Place Order** and when they save a favourite. With no food it stays greyed out. Tapping a food item opens it with its description, a quantity and **Add to order**. Food and coffee go in one order, and your **Orders** screen shows the food lines in that order too, with a plate icon instead of a cup. Food can be saved in a favourite and ordered again like a drink.
+
+### Sold out today (every cafe)
+
+Run out of something? Open **Menu & Prices** and tap **Sold out** next to the drink or food item. Only admins can do this.
+
+- The item gets a **Sold out today** tag and the button turns green and says **Put back**. Tap **Put back** when it is in stock again.
+- Customers see it greyed out on **Place Order** (and when saving a favourite) and can't add it. If they try to order it anyway, for example from an old page or their usual, they are told *Sorry, Latte is sold out today.*
+- It **clears by itself at midnight** (Melbourne time), so you don't have to remember. Staff can't order a sold-out item either until you put it back.
+- It doesn't remove anything from your menu, change prices or touch past orders. Use **Remove** if the item is gone for good.
 
 ### Your own menu sections (every cafe)
 
@@ -371,7 +449,15 @@ If your badge on Home says **Starter plan**, the price boxes and the switch are 
 | I want to change the colours of the app. | **Settings**, then **Look of your ordering app**, and tap a look. It changes straight away. |
 | A customer says they should have a free drink. | They show it on their Home page: **Your next drink is free**. If it isn't there, they haven't earned it yet. Stamps come from orders you tapped **Ready** on. |
 | I made an order by mistake. | Mark it as done, or tell the customer. |
-| Shop hours. | Open every day, 4:30 am to 4:30 pm. |
+| I want different hours for weekends. | **Settings**, then **Shop Hours**. Set Weekdays, Saturday and Sunday. |
+| We ran out of an item. | **Menu & Prices**, then **Sold out** next to it. It clears at midnight, or tap **Put back**. |
+| A booked order shows under "BOOKED FOR LATER". Do I make it now? | No. Wait. It moves up and turns gold when it is time to start (10 minutes before pickup). |
+| I want customers to book a pickup time. | **Settings**, then **Shop Hours**, then switch **Pickup times** on. Keep the Counter screen on. Read the card first. |
+| It is too busy for booked orders. | **Settings**, **Shop Hours**, switch **Pickup times** off. Orders already booked stay on your list. |
+| I want a photo on the Home page. | **Settings**, **General**, **Home page photo**, then **Choose photo**. |
+| I want to see what customers see for the loyalty card. | **Settings**, **General**, **Loyalty card**: a preview shows under the switch when it is on. |
+| A customer keeps getting signed out. | Tell them to tick **Keep me signed in on this phone** when they sign in. It keeps them signed in for 30 days. Staff stay signed in for a week. |
+| Shop hours. | Whatever you saved in **Settings**, then **Shop Hours**. |
 
 ---
 
