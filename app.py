@@ -576,6 +576,48 @@ def hours_schedule(db=None):
     return _json_schedule()
 
 
+SPECIAL_MAX_DAYS_AHEAD = 90      # a one-day change can be set up to this far ahead
+SPECIAL_MAX_KEPT = 40
+
+
+def hours_special(db=None):
+    """One-day changes to the opening hours: {"2027-01-01": (open_min, close_min) or None for closed all day}. They beat the
+    weekly hours on that date only. A date that has passed is never asked about again, and is dropped the next time hours are saved."""
+    row = None
+    try:
+        if db is None and has_request_context():
+            db = get_db()
+        if db is not None:
+            row = db.execute("SELECT value FROM settings WHERE key='hours_special'").fetchone()
+        else:
+            with closing(sqlite3.connect(DB_PATH)) as c:
+                row = c.execute("SELECT value FROM settings WHERE key='hours_special'").fetchone()
+        raw = json.loads(row[0]) if row else {}
+    except (sqlite3.Error, TypeError, ValueError):
+        return {}
+    out = {}
+    if isinstance(raw, dict):
+        for k, v in raw.items():
+            try:
+                date.fromisoformat(k)
+            except (TypeError, ValueError):
+                continue
+            if v is None:
+                out[k] = None
+            elif (isinstance(v, (list, tuple)) and len(v) == 2 and all(isinstance(x, int) and not isinstance(x, bool) for x in v) and 0 <= v[0] < v[1] <= 1439):
+                out[k] = (v[0], v[1])
+    return out
+
+
+def day_hours(sched, special, d):
+    """The hours for one calendar date: a one-day change if there is one, else that weekday's normal hours. (open_min, close_min), or None when closed.
+    A shop with no set hours is open all day apart from any one-day changes."""
+    key = d.isoformat()
+    if key in special:
+        return special[key]
+    return sched[d.weekday()] if sched else (0, 1440)
+
+
 def hours_summary(sched):
     """The hours in words, for example "Mon to Fri 4:30 am to 4:30 pm, Sat and Sun closed". None when there are no set hours."""
     if not sched:
@@ -594,39 +636,42 @@ def hours_summary(sched):
 
 def shop_closed(now=None):
     """True when the shop's opening hours (Settings > Shop Hours, or the shop's settings file; Melbourne time) say it is closed right now."""
-    sched = hours_schedule()
-    if not sched:
+    sched, special = hours_schedule(), hours_special()
+    if not sched and not special:
         return False
     now = now or datetime.now(LOCAL_TZ)
-    day = sched[now.weekday()]
+    day = day_hours(sched, special, now.date())
     minutes = now.hour * 60 + now.minute
     return not (day and day[0] <= minutes < day[1])
 
 
 def next_open_phrase(now=None):
     """When the shop next opens, in words: "today at 4:30 am", "tomorrow at 4:30 am", "on Monday at 4:30 am"."""
-    sched = hours_schedule()
-    if not sched:
+    sched, special = hours_schedule(), hours_special()
+    if not sched and not special:
         return None
     now = now or datetime.now(LOCAL_TZ)
-    today = sched[now.weekday()]
+    today = day_hours(sched, special, now.date())
     if today and now.hour * 60 + now.minute < today[0]:
         return f"today at {clock_text(*divmod(today[0], 60))}"
-    for d in range(1, 8):
-        wd = (now.weekday() + d) % 7
-        if sched[wd]:
-            at = clock_text(*divmod(sched[wd][0], 60))
-            return f"tomorrow at {at}" if d == 1 else f"on {WEEKDAY_NAMES[wd]} at {at}"
+    for d in range(1, 9):
+        day = now.date() + timedelta(days=d)
+        h = day_hours(sched, special, day)
+        if h:
+            when = "" if (not sched and h[0] == 0) else f" at {clock_text(*divmod(h[0], 60))}"      # no weekly hours: just "tomorrow"
+            return f"tomorrow{when}" if d == 1 else f"on {WEEKDAY_NAMES[day.weekday()]}{when}"
     return None
 
 
 def hours_note(now=None):
     """The opening-hours line on the Home page (None when the shop has no set hours)."""
-    sched = hours_schedule()
-    if not sched:
+    sched, special = hours_schedule(), hours_special()
+    if not sched and not special:
         return None
     now = now or datetime.now(LOCAL_TZ)
-    today = sched[now.weekday()]
+    today = day_hours(sched, special, now.date())
+    if today and not sched and today == (0, 1440):
+        return None                                           # no set hours and no change today: nothing to say
     if today:
         if now.hour * 60 + now.minute >= today[1]:
             return None        # closing time has passed: the "We are closed ... we open tomorrow" banner already says it
@@ -1033,13 +1078,13 @@ def pickup_menu_config(db, now=None):
     if not pickup_enabled(db):
         return {"on": False}
     now = now or datetime.now(LOCAL_TZ)
-    sched = hours_schedule(db)
+    sched, special = hours_schedule(db), hours_special(db)
     open_min, close_min = 0, 1439
-    if sched:
-        day = sched[now.weekday()]
+    if sched or special:
+        day = day_hours(sched, special, now.date())
         if not day:
             return {"on": False}                       # closed all day today
-        open_min, close_min = day
+        open_min, close_min = day[0], min(day[1], 1439)
     return {"on": True, "now_min": now.hour * 60 + now.minute + now.second / 60, "open_min": open_min, "close_min": close_min,
             "min_ahead": PICKUP_MENU_MIN_AHEAD, "max_ahead": PICKUP_MAX_AHEAD_MIN, "step": PICKUP_STEP_MIN}
 
@@ -1060,9 +1105,9 @@ def parse_pickup(db, raw, now=None):
         return None, "That pickup time is too soon or has passed. Please choose a later time, or as soon as possible."
     if ahead > PICKUP_MAX_AHEAD_MIN:
         return None, f"Pickup times can be booked up to {PICKUP_MAX_AHEAD_MIN // 60} hours ahead."
-    sched = hours_schedule(db)
-    if sched:
-        day = sched[now.weekday()]
+    sched, special = hours_schedule(db), hours_special(db)
+    if sched or special:
+        day = day_hours(sched, special, now.date())
         tm = target.hour * 60 + target.minute
         if not day or not (day[0] <= tm <= day[1]):
             return None, "We're closed at that time. Please choose a time when we're open."
@@ -1702,6 +1747,22 @@ def hours_form(db):
     return out
 
 
+def _special_text(h):
+    return "Closed all day" if not h else f"{clock_text(*divmod(h[0], 60))} to {clock_text(*divmod(h[1], 60))}"
+
+
+def special_list(db, now=None):
+    """The upcoming one-day changes, soonest first, as the Shop Hours page lists them."""
+    today = (now or datetime.now(LOCAL_TZ)).date()
+    out = []
+    for k, h in sorted(hours_special(db).items()):
+        d = date.fromisoformat(k)
+        if d >= today:
+            out.append({"date": k, "label": f"{WEEKDAY_NAMES[d.weekday()]} {d.day} {d:%B}", "text": _special_text(h), "closed": h is None, "today": d == today,
+                    "times": None if h is None else f"{_hhmm(h[0])}|{_hhmm(h[1])}"})
+    return out
+
+
 @app.route("/settings/hours")
 @admin_required
 def shop_hours():
@@ -1709,6 +1770,9 @@ def shop_hours():
     times = [(_hhmm(m), clock_text(*divmod(m, 60))) for m in range(0, 24 * 60, 15)]      # the choices in the dropdowns: every 15 minutes
     return render_template("hours.html", active="hours", form=hours_form(db), groups=[(k, label) for k, label, _d in HOURS_GROUPS],
                            pickup_on=pickup_enabled(db), hours_text=hours_summary(hours_schedule(db)), times=times, time_values={v for v, _l in times},
+                           specials=special_list(db), today_iso=datetime.now(LOCAL_TZ).date().isoformat(),
+                           max_iso=(datetime.now(LOCAL_TZ).date() + timedelta(days=SPECIAL_MAX_DAYS_AHEAD)).isoformat(),
+                           week_defaults=[[_hhmm(h[0]), _hhmm(h[1])] if h else None for h in (hours_schedule(db) or [None] * 7)],
                            time_label=lambda v: clock_text(int(v[:2]), int(v[3:])))
 
 
@@ -1757,6 +1821,51 @@ def api_hours():
         db.commit()
         log_activity("shop hours", g.user["username"], summary)
     return {"form": hours_form(db), "text": hours_summary(hours_schedule(db))}
+
+
+@app.route("/admin/api/hours/special", methods=["GET", "POST"])
+@admin_required
+def api_hours_special():
+    """Admins only: change the opening hours for one date (open at set times, or closed all day), or put that date back to normal.
+    It affects only that date; the weekly hours return the next day by themselves."""
+    db = get_db()
+    today = datetime.now(LOCAL_TZ).date()
+    if request.method == "POST":
+        data = request.get_json(silent=True) or {}
+        raw = data.get("date")
+        try:
+            d = date.fromisoformat(raw) if isinstance(raw, str) and re.fullmatch(r"\d{4}-\d{2}-\d{2}", raw) else None
+        except ValueError:
+            d = None
+        if d is None:
+            return {"error": "Please choose a date."}, 400
+        if d < today:
+            return {"error": "That date has already passed. Please choose today or a later day."}, 400
+        if d > today + timedelta(days=SPECIAL_MAX_DAYS_AHEAD):
+            return {"error": f"You can change hours up to {SPECIAL_MAX_DAYS_AHEAD} days ahead."}, 400
+        # keep only today and later (older ones are history), then apply this change
+        current = {k: (list(v) if v else None) for k, v in hours_special(db).items() if date.fromisoformat(k) >= today}
+        label = f"{WEEKDAY_NAMES[d.weekday()]} {d.day} {d:%B}"
+        if data.get("remove") is True:
+            current.pop(d.isoformat(), None)
+            summary = f"{label}: back to normal hours"
+        elif data.get("closed") is True:
+            current[d.isoformat()] = None
+            summary = f"{label}: closed all day"
+        else:
+            if not all(isinstance(data.get(k), str) and re.fullmatch(r"([01]\d|2[0-3]):[0-5]\d", data.get(k)) for k in ("open", "close")):
+                return {"error": "Please give an opening and a closing time, or mark the day closed."}, 400
+            o, c = (int(data[k][:2]) * 60 + int(data[k][3:]) for k in ("open", "close"))
+            if o >= c:
+                return {"error": "It must open earlier in the day than it closes."}, 400
+            current[d.isoformat()] = [o, c]
+            summary = f"{label}: {_special_text((o, c))}"
+        if len(current) > SPECIAL_MAX_KEPT:
+            return {"error": "That is a lot of one-day changes. Please remove some first."}, 400
+        db.execute("INSERT OR REPLACE INTO settings (key, value) VALUES ('hours_special', ?)", (json.dumps(current),))
+        db.commit()
+        log_activity("one-day hours", g.user["username"], summary)
+    return {"specials": special_list(db)}
 
 
 # ---------- Home page photo (admin uploads it in Settings; with none the Home page looks as it always did) ----------

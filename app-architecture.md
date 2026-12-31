@@ -246,7 +246,7 @@ What the settings file holds:
 | `name`, `short_name`, `full_name`, `description` | Names used in headers, titles, the Home Screen label |
 | `static_dir`, `logo` | Folder under `static/` holding this shop's logo and `icons/` |
 | `welcome` | Greeting, title, question and the "pay at pick up" note on Home |
-| `hours` | Opening days and times (Melbourne time) used to close ordering and to say when the shop reopens |
+| `hours` | Opening days and times (Melbourne time) used to close ordering and to say when the shop reopens. Admins can override these in Settings > Shop Hours (weekly, saved as the `shop_hours` setting) and for single dates (`hours_special`: `{"YYYY-MM-DD": [open_min, close_min] or null}`, set with `POST /admin/api/hours/special`). `day_hours()` picks the hours for a date: a one-day change first, then the weekday's hours |
 | `reminders` | Time and days for the optional morning reminder |
 | `footer` | Address lines and phone number |
 | `theme` | **Required.** The default colour look, one of the curated list in `THEMES` (`app.py`) and a file in `static/themes/`. The owner can pick another in Settings; that choice is stored in the `settings` table and wins |

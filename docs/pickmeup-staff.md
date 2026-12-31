@@ -227,6 +227,19 @@ Open **Settings**, then **Shop Hours**. Tick the days you open and choose the **
 - Until you save hours here, the hours in your shop's settings file are used.
 - The "still waiting" re-alerts only run between 4:00 am and 5:00 pm. If you open earlier or close later than that, ask us to widen it.
 
+#### Different hours for just one day
+
+For a day that is different, such as a public holiday, or a day you close early, use the **Change hours for one day** card under your weekly hours. It changes **only that date**. Your normal hours come back the next day by themselves, so there is nothing to change back.
+
+1. Pick the **Date**. It starts on today. You can set days up to 90 days ahead.
+2. Leave **Open this day** ticked and choose the **Open** and **Close** times (they start from that weekday's normal hours), or untick it to close **all day**.
+3. Tap **Save for this day**. It applies straight away.
+
+- **Customers:** On that day the Home page shows the day's hours, for example *Open today 8:00 am to 1:00 pm*, or *Closed today. We open tomorrow at 7:00 am*. Outside those hours they can't send an order. **Staff can still place orders.**
+- **Coming up:** Your one-day changes are listed under the card. Tap **Back to normal** to remove one.
+- **Pickup times:** If you use pickup times, customers can only book inside that day's hours.
+- **Hours switched off:** It still works. Every other day stays open any time, and only the day you choose is different.
+
 ### Let customers book a pickup time (Pickup times)
 
 On the **Shop Hours** tab, under your hours, the **Pickup times** card lets customers book a time to collect, such as "ready for 8:30". It is **off** until you switch it on, and **As soon as possible** is always what customers start on, so most people order exactly as before.
@@ -450,6 +463,7 @@ If your badge on Home says **Starter plan**, the price boxes and the switch are 
 | A customer says they should have a free drink. | They show it on their Home page: **Your next drink is free**. If it isn't there, they haven't earned it yet. Stamps come from orders you tapped **Ready** on. |
 | I made an order by mistake. | Mark it as done, or tell the customer. |
 | I want different hours for weekends. | **Settings**, then **Shop Hours**. Set Weekdays, Saturday and Sunday. |
+| We open late or close early just today (or on a holiday). | **Settings**, then **Shop Hours**, then **Change hours for one day**. Pick the date and the times, or mark it closed. Only that day changes. |
 | We ran out of an item. | **Menu & Prices**, then **Sold out** next to it. It clears at midnight, or tap **Put back**. |
 | A booked order shows under "BOOKED FOR LATER". Do I make it now? | No. Wait. It moves up and turns gold when it is time to start (10 minutes before pickup). |
 | I want customers to book a pickup time. | **Settings**, then **Shop Hours**, then switch **Pickup times** on. Keep the Counter screen on. Read the card first. |

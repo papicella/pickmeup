@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% block title %}Shop Hours - {{ shop.name }}{% endblock %}
 {% block body %}
-{% macro tsel(cls, val, aria) %}<select class="{{ cls }}" aria-label="{{ aria }}">{% for v, l in times %}<option value="{{ v }}"{{ ' selected' if v == val }}>{{ l }}</option>{% endfor %}{% if val not in time_values %}<option value="{{ val }}" selected>{{ time_label(val) }}</option>{% endif %}</select>{% endmacro %}
+{% macro tsel(cls, val, aria, id='') %}<select class="{{ cls }}"{% if id %} id="{{ id }}"{% endif %} aria-label="{{ aria }}">{% for v, l in times %}<option value="{{ v }}"{{ ' selected' if v == val }}>{{ l }}</option>{% endfor %}{% if val not in time_values %}<option value="{{ val }}" selected>{{ time_label(val) }}</option>{% endif %}</select>{% endmacro %}
 <h1>Settings</h1>
 {% include "_settings_tabs.html" %}
 <div class="card hours-card" id="hoursCard">
@@ -26,6 +26,32 @@
   <p class="hours-now" id="hoursText">{% if hours_text %}Customers see: <strong>{{ hours_text }}</strong>{% else %}No set hours. Customers can order at any time (unless you pause ordering).{% endif %}</p>
   <div class="msg-row"><span></span><button type="button" class="btn btn-small" id="hoursSave">Save hours</button></div>
   <p class="muted" id="hoursStatus" role="status"></p>
+</div>
+<div class="card hours-card special-card" id="specialCard" data-week='{{ week_defaults|tojson }}'>
+  <h2>Change hours for one day</h2>
+  <p class="muted">For a day that&rsquo;s different, such as a public holiday or closing early. It changes <strong>only that date</strong>. Your normal hours above come back the next day by themselves, and you don&rsquo;t need to change them back.</p>
+  <div class="special-form">
+    <label class="special-date">Date <input type="date" id="spDate" value="{{ today_iso }}" min="{{ today_iso }}" max="{{ max_iso }}"></label>
+    <div class="hours-row">
+      <div class="hours-day">
+        <label class="hours-open"><input type="checkbox" class="hours-check" id="spOpen" checked aria-label="Open on this day"> <strong>Open this day</strong></label>
+        <span class="hours-closed muted" id="spClosed" hidden>Closed all day</span>
+      </div>
+      <div class="hours-times" id="spTimes">
+        <label>Open {{ tsel('', '08:00', 'Opens at', 'spOpenT') }}</label>
+        <label>Close {{ tsel('', '13:00', 'Closes at', 'spCloseT') }}</label>
+      </div>
+    </div>
+  </div>
+  <div class="msg-row"><span></span><button type="button" class="btn btn-small" id="spSave">Save for this day</button></div>
+  <p class="muted" id="spStatus" role="status"></p>
+  <h3 class="special-h">Coming up</h3>
+  <ul class="special-list" id="spList">
+    {% for s in specials %}
+    <li data-date="{{ s.date }}" data-closed="{{ '1' if s.closed else '0' }}" data-text="{{ s.text }}"{% if s.times %} data-times="{{ s.times }}"{% endif %}><span><strong>{{ s.label }}</strong>{% if s.today %} <em>(today)</em>{% endif %}<br><span class="muted">{{ s.text }}</span></span><button type="button" class="btn btn-small btn-ghost sp-remove">Back to normal</button></li>
+    {% endfor %}
+  </ul>
+  <p class="muted" id="spNone"{% if specials %} hidden{% endif %}>No one-day changes. Every day follows your normal hours.</p>
 </div>
 <div class="card pickup-card" id="pickupCard">
   <h2>Pickup times</h2>
@@ -54,4 +80,5 @@
 </div>
 <script src="{{ url_for('static', filename='pickup_admin.js') }}"></script>
 <script src="{{ url_for('static', filename='shop_hours.js') }}"></script>
+<script src="{{ url_for('static', filename='special_hours.js') }}"></script>
 {% endblock %}

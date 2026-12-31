@@ -132,7 +132,7 @@ def test_the_saved_change_is_logged(admin, capsys):
 
 def test_the_time_choices_are_dropdowns_in_15_minute_steps(admin):
     page = admin[0].get("/settings/hours").get_data(as_text=True)
-    assert 'type="time"' not in page and page.count("<select") == 6          # open and close for weekdays, Saturday and Sunday
+    assert 'type="time"' not in page and page.count("<select") == 8          # open and close for weekdays, Saturday and Sunday, plus open and close for the one-day card
     assert '<option value="04:30" selected>4:30 am</option>' in page          # the shop's current weekday opening time is the one chosen
     assert '<option value="16:30" selected>4:30 pm</option>' in page
     assert '<option value="07:45">7:45 am</option>' in page and '<option value="23:45">11:45 pm</option>' in page
