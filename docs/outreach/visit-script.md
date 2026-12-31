@@ -63,6 +63,22 @@ Say less than you want to. Let them tap it themselves.
 
 If they ask about the price (they will): "Starter is $50 a month, Plus is $70 and adds prices and loyalty. One flat price per cafe, no per-order fees, first month free, and I'll confirm it in writing before anything is charged." Then stop talking and watch their reaction, and write it down after. Don't negotiate on the spot; if they hesitate, say "that's useful to know" and move on. Founding-cafe price (first 2 or 3 cafes only, offer it only if they hesitate): $40 a month locked for the first year, in return for a testimonial or an introduction.
 
+## Keep the ask small (change is a big thing for a cafe)
+Most owners say no to change, not to the app. So ask them to *try* something, not to switch.
+
+**What the trial means for them (say it in these words):**
+- "I set it up. I do the menu, your logo and the QR poster. I just need about 15 minutes."
+- "You need one screen by the till: a spare phone or an old iPad, with alerts on."
+- "Nothing else changes. Phone and walk-in orders carry on as now. This is an extra door, and only customers who want to use it will."
+- "First month free, no card, no contract."
+- "If it's a pain, tell me and I switch it off. There's nothing to undo."
+
+**Words to use:** try, extra, see if, take it down. **Words to avoid:** switch, replace, system, change over.
+
+**What to ask for:** the first month free as a trial, 15 minutes to set it up, and a second visit to look at it together. Don't ask for a decision on the day.
+
+**If they say "no need to change anything":** that is usually said before they have seen it. Don't argue. Ask one question about their day ("How do you cope when it's busy?"), and if they have no pain, thank them, leave the flyer and move on.
+
 ## The ask
 "Can I set it up for you? I'd need your logo, your menu and your opening hours. I can do that from a photo of the menu on WhatsApp." If yes, note the contact and book the go-live date. Also ask: "Which POS do you use?" and "Is Regular your smallest size?" (see `docs/new-shop-plan.md`). If not yet: "Can I email you the one-pager and check back next week?"
 
