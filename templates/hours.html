@@ -1,6 +1,7 @@
 {% extends "base.html" %}
 {% block title %}Shop Hours - {{ shop.name }}{% endblock %}
 {% block body %}
+{% macro tsel(cls, val, aria) %}<select class="{{ cls }}" aria-label="{{ aria }}">{% for v, l in times %}<option value="{{ v }}"{{ ' selected' if v == val }}>{{ l }}</option>{% endfor %}{% if val not in time_values %}<option value="{{ val }}" selected>{{ time_label(val) }}</option>{% endif %}</select>{% endmacro %}
 <h1>Settings</h1>
 {% include "_settings_tabs.html" %}
 <div class="card hours-card" id="hoursCard">
@@ -16,8 +17,8 @@
         <span class="hours-closed muted"{% if v %} hidden{% endif %}>Closed</span>
       </div>
       <div class="hours-times"{% if not v %} hidden{% endif %}>
-        <label>Open <input type="time" class="hours-open-t" step="300" value="{{ v.open if v else '07:00' }}"></label>
-        <label>Close <input type="time" class="hours-close-t" step="300" value="{{ v.close if v else '15:00' }}"></label>
+        <label>Open {{ tsel('hours-open-t', v.open if v else '07:00', label ~ ' opens at') }}</label>
+        <label>Close {{ tsel('hours-close-t', v.close if v else '15:00', label ~ ' closes at') }}</label>
       </div>
     </div>
     {% endfor %}

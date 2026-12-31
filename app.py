@@ -1509,8 +1509,10 @@ def hours_form(db):
 @admin_required
 def shop_hours():
     db = get_db()
+    times = [(_hhmm(m), clock_text(*divmod(m, 60))) for m in range(0, 24 * 60, 15)]      # the choices in the dropdowns: every 15 minutes
     return render_template("hours.html", active="hours", form=hours_form(db), groups=[(k, label) for k, label, _d in HOURS_GROUPS],
-                           hours_text=hours_summary(hours_schedule(db)))
+                           hours_text=hours_summary(hours_schedule(db)), times=times, time_values={v for v, _l in times},
+                           time_label=lambda v: clock_text(int(v[:2]), int(v[3:])))
 
 
 @app.route("/admin/api/hours", methods=["GET", "POST"])

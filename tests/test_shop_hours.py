@@ -128,3 +128,17 @@ def test_a_damaged_saved_value_falls_back_to_the_file(admin, db):
 def test_the_saved_change_is_logged(admin, capsys):
     save(admin[0], **WEEK)
     assert "shop hours user=boss" in capsys.readouterr().out
+
+
+def test_the_time_choices_are_dropdowns_in_15_minute_steps(admin):
+    page = admin[0].get("/settings/hours").get_data(as_text=True)
+    assert 'type="time"' not in page and page.count("<select") == 6          # open and close for weekdays, Saturday and Sunday
+    assert '<option value="04:30" selected>4:30 am</option>' in page          # the shop's current weekday opening time is the one chosen
+    assert '<option value="16:30" selected>4:30 pm</option>' in page
+    assert '<option value="07:45">7:45 am</option>' in page and '<option value="23:45">11:45 pm</option>' in page
+
+
+def test_a_time_that_is_not_on_the_15_minute_steps_is_still_shown_and_kept(admin, monkeypatch):
+    monkeypatch.setitem(appmod.SHOP_SETTINGS, "hours", {"open_min": 4 * 60 + 35, "close_min": 16 * 60 + 30, "weekdays": [0, 1, 2, 3, 4]})
+    page = admin[0].get("/settings/hours").get_data(as_text=True)
+    assert '<option value="04:35" selected>4:35 am</option>' in page
