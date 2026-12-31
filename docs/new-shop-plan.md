@@ -19,6 +19,7 @@ month starts (set-up day or first order) is not decided yet.
   header bar (light or coloured), and a square version (at least 512 x 512) for the Home Screen icon. If they have only
   one, Claude makes the three icons from it.
 - Opening hours: open and close times and days (customers can't order outside them, staff can).
+  - Ask whether the weekday, Saturday and Sunday hours differ. Put the standard `04:30` to `16:30` in the shop's `hours` block and leave `days` out (so it covers all seven days). The owner then sets their real hours in Settings > Shop Hours (separate weekday, Saturday and Sunday times). The "order still waiting" re-alert job runs every minute from 4:00 am to 4:59 pm on every day, so any hours inside that window get re-alerts. Hours outside it (before 4 am or after 5 pm) would need the job changed. Until the owner saves hours in Shop Hours, the file's hours apply.
 - Admin contact: who runs the admin login, and an email or phone number.
 
 *Menu*
