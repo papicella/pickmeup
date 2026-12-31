@@ -91,7 +91,7 @@ def test_a_registered_theme_without_its_file_is_refused(scratch_shop, monkeypatc
 def test_every_colour_the_stylesheet_uses_is_defined_by_every_theme():
     """A theme that forgets a colour would leave that spot unstyled, so each theme must define everything style.css uses."""
     css = open(os.path.join(appmod.BASE_DIR, "static", "style.css")).read()
-    used = set(re.findall(r"var\((--[a-z0-9-]+)", css)) - {"--hdr"}      # --hdr is the header height, set by script
+    used = set(re.findall(r"var\((--[a-z0-9-]+)", css)) - {"--hdr", "--hero-img"}      # --hdr is the header height (set by script) and --hero-img the Home photo (set on the page), not theme colours
     for name in appmod.THEMES:
         theme = open(os.path.join(THEME_DIR, f"{name}.css")).read()
         assert not used - set(re.findall(r"(--[a-z0-9-]+):", theme)), f"theme {name} is missing colours"

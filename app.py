@@ -240,6 +240,13 @@ CREATE TABLE IF NOT EXISTS settings (
     key TEXT PRIMARY KEY,
     value TEXT NOT NULL
 );
+-- Pictures the owner uploads (so far only the Home page photo, name 'home'). Kept in the shop's own database so Litestream backs them up with everything else.
+CREATE TABLE IF NOT EXISTS shop_images (
+    name TEXT PRIMARY KEY,
+    mime TEXT NOT NULL,
+    data BLOB NOT NULL,
+    updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
 -- Suggestion Box: short ideas from customers; only admins can mark one implemented or rejected (status).
 CREATE TABLE IF NOT EXISTS suggestions (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -615,7 +622,7 @@ def admin_set_ordering():
 
 @app.after_request
 def no_cache(resp):
-    if g.get("user"):
+    if g.get("user") and request.endpoint != "home_photo":     # the home photo is cached (its address changes whenever it does)
         resp.headers["Cache-Control"] = "no-store"
     # browser safety headers: never shown inside another site's frame, no content-type guessing, HTTPS only
     resp.headers.setdefault("X-Content-Type-Options", "nosniff")
@@ -897,7 +904,7 @@ def home():
         "SELECT 1 FROM orders WHERE user_id=? AND status='done' LIMIT 1", (g.user["id"],)).fetchone() is not None
     return render_template("home.html", active="home", usual=usual, offer_reminder=offer_reminder, usual_text=usual_text, usual_total=usual_total,
                            hours_line=hours_note(), shop_message=(msg["value"] if msg else ""),
-                           loyalty=loyalty.status(db, SHOP_SETTINGS, g.user["id"]))
+                           loyalty=loyalty.status(db, SHOP_SETTINGS, g.user["id"]), hero=home_photo_version(db))
 
 
 @app.route("/api/menu")
@@ -1370,7 +1377,8 @@ def settings():
     """Settings for everyone (text size, saved on the device). Admins also get the pause-ordering switch. Alerts, QR Poster, Suggestions and Password are tabs inside Settings."""
     themes = [{"name": n, "label": t["label"], "swatches": t["swatches"]} for n, t in THEMES.items()]
     return render_template("settings.html", active="settings", themes=themes, current_theme=current_theme(),
-                           loyalty_plus=loyalty.plan_is_plus(SHOP_SETTINGS))
+                           loyalty_plus=loyalty.plan_is_plus(SHOP_SETTINGS),
+                           hero=home_photo_version(get_db()) if g.user["is_admin"] else None)
 
 
 @app.route("/api/loyalty")
@@ -1399,6 +1407,80 @@ def api_loyalty_settings():
                 403 if not loyalty.plan_is_plus(SHOP_SETTINGS) else 400)
         log_activity("loyalty " + ("on" if on else "off"), g.user["username"])
     return loyalty_settings(db)
+
+
+# ---------- Home page photo (admin uploads it in Settings; with none the Home page looks as it always did) ----------
+HOME_PHOTO_MAX_BYTES = 600 * 1024          # the browser shrinks the photo first (about 1200 pixels wide, roughly 150 to 300 KB), so this is generous
+HOME_PHOTO_MIN_WIDTH, HOME_PHOTO_MAX_SIDE = 600, 4000
+
+
+def jpeg_size(data):
+    """(width, height) read from a JPEG's header, or None if these bytes are not a JPEG we can read."""
+    if len(data) < 4 or data[:3] != b"\xff\xd8\xff":
+        return None
+    i, n = 2, len(data)
+    while i + 4 <= n:
+        if data[i] != 0xFF:
+            return None
+        marker = data[i + 1]
+        if marker == 0xFF:                     # padding byte
+            i += 1
+            continue
+        if marker in (0xD8, 0x01) or 0xD0 <= marker <= 0xD7:      # markers with no length
+            i += 2
+            continue
+        seg = int.from_bytes(data[i + 2:i + 4], "big")
+        if seg < 2:
+            return None
+        if 0xC0 <= marker <= 0xCF and marker not in (0xC4, 0xC8, 0xCC):       # a "start of frame": height then width
+            if i + 9 > n:
+                return None
+            return int.from_bytes(data[i + 7:i + 9], "big"), int.from_bytes(data[i + 5:i + 7], "big")
+        i += 2 + seg
+    return None
+
+
+def home_photo_version(db):
+    """A number that changes whenever the Home photo does (used in its web address so browsers never show an old one), or None."""
+    row = db.execute("SELECT updated_at FROM shop_images WHERE name='home'").fetchone()
+    return "".join(ch for ch in row["updated_at"] if ch.isdigit()) if row else None
+
+
+@app.route("/home-photo")
+def home_photo():
+    row = get_db().execute("SELECT mime, data FROM shop_images WHERE name='home'").fetchone()
+    if not row:
+        abort(404)
+    resp = app.response_class(bytes(row["data"]), mimetype=row["mime"])
+    resp.headers["Cache-Control"] = "public, max-age=31536000, immutable"
+    return resp
+
+
+@app.route("/admin/api/home-photo", methods=["POST", "DELETE"])
+@admin_required
+def api_home_photo():
+    """Admins only. POST: the raw bytes of a JPEG (the Settings page shrinks and converts the photo first). DELETE: back to the plain look."""
+    db = get_db()
+    if request.method == "DELETE":
+        db.execute("DELETE FROM shop_images WHERE name='home'")
+        db.commit()
+        log_activity("home photo removed", g.user["username"])
+        return {"photo": None}
+    if request.content_length is not None and request.content_length > HOME_PHOTO_MAX_BYTES:
+        return {"error": "That photo is too big. Please try a smaller one."}, 413
+    data = request.stream.read(HOME_PHOTO_MAX_BYTES + 1)
+    if len(data) > HOME_PHOTO_MAX_BYTES:
+        return {"error": "That photo is too big. Please try a smaller one."}, 413
+    size = jpeg_size(data)
+    if not size:
+        return {"error": "Please choose a photo (a JPEG or PNG picture)."}, 400
+    w, h = size
+    if w < HOME_PHOTO_MIN_WIDTH or w > HOME_PHOTO_MAX_SIDE or h > HOME_PHOTO_MAX_SIDE or h < 1:
+        return {"error": "Please choose a larger photo, at least %d pixels wide." % HOME_PHOTO_MIN_WIDTH}, 400
+    db.execute("INSERT OR REPLACE INTO shop_images (name, mime, data, updated_at) VALUES ('home', 'image/jpeg', ?, strftime('%Y%m%d%H%M%f','now'))", (data,))
+    db.commit()
+    log_activity("home photo set", g.user["username"], f"{w}x{h}, {len(data) // 1024} KB")
+    return {"photo": "/home-photo?v=" + home_photo_version(db)}
 
 
 @app.route("/admin/api/theme", methods=["POST"])

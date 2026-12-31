@@ -38,6 +38,18 @@
   <p class="muted" id="themeStatus" role="status"></p>
 </div>
 <script src="{{ url_for('static', filename='theme_picker.js') }}"></script>
+<div class="card photo-card" id="homePhoto" data-has="{{ '1' if hero else '0' }}">
+  <h2>Home page photo</h2>
+  <p class="muted">Add a photo of your shop, your counter or a great coffee. It sits behind the welcome on your customers&rsquo; Home page. A wide photo taken in good light works best. We shrink it for you. With no photo, the Home page keeps its plain look.</p>
+  <div class="photo-prev" id="photoPrev"{% if not hero %} hidden{% endif %}>{% if hero %}<img src="{{ url_for('home_photo', v=hero) }}" alt="Your current Home page photo">{% endif %}</div>
+  <input type="file" id="photoFile" accept="image/*" hidden>
+  <div class="photo-btns">
+    <button type="button" class="btn btn-small" id="photoChoose">{{ 'Change photo' if hero else 'Choose photo' }}</button>
+    <button type="button" class="btn btn-small btn-ghost" id="photoRemove"{% if not hero %} hidden{% endif %}>Remove photo</button>
+  </div>
+  <p class="muted" id="photoStatus" role="status"></p>
+</div>
+<script src="{{ url_for('static', filename='home_photo.js') }}"></script>
 <div class="card loyalty-card" id="loyaltyAdmin" data-plus="{{ '1' if loyalty_plus else '0' }}">
   <h2>Loyalty card</h2>
   <p class="muted">Reward regulars: after a set number of coffees, their next drink is free. Each coffee (every drink on your menu, not food) in a completed order earns one stamp, so an order of three coffees earns three. Customers see their card on the Home page, and a free drink shows clearly on the order so staff know not to charge for it.{% if not loyalty_plus %} <strong>Available on Plus. Contact us to upgrade.</strong>{% endif %}</p>
