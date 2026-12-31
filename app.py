@@ -355,6 +355,8 @@ def init_db():
             db.execute("ALTER TABLE orders ADD COLUMN completed_by INTEGER REFERENCES users(id)")
         if "free_drink" not in cols:   # 1 = the customer used a loyalty-card free drink on this order
             db.execute("ALTER TABLE orders ADD COLUMN free_drink INTEGER NOT NULL DEFAULT 0")
+        if "pickup_at" not in cols:   # NULL = make it now (always the default); otherwise the UTC time the customer asked to collect it
+            db.execute("ALTER TABLE orders ADD COLUMN pickup_at TEXT")
         if "customer_seen" not in cols:   # has the customer been told their order is ready?
             db.execute("ALTER TABLE orders ADD COLUMN customer_seen INTEGER NOT NULL DEFAULT 0")
             db.execute("UPDATE orders SET customer_seen = 1 WHERE status = 'done'")   # old orders: nothing to announce
@@ -974,13 +976,106 @@ WAIT_ESTIMATE_MAX_MINUTES = 60     # a wait longer than this was most likely a f
 WAIT_ESTIMATE_SHOW_MAX = 45        # if the usual wait is longer than this, say nothing rather than put off customers on a shaky number
 
 
+# ---------------------------------------------------------------------------
+# Pickup time. Always optional and OFF until an admin switches it on (Settings > Shop Hours). An order with no pickup time is
+# "make it now", exactly as before. A booked order is for later today only, and staff start it PICKUP_PREP_LEAD_MIN before.
+# ---------------------------------------------------------------------------
+PICKUP_PREP_LEAD_MIN = 10      # staff start a booked order this long before its pickup time (its "start by" time)
+PICKUP_MENU_MIN_AHEAD = 10     # the order page offers times from this far ahead
+PICKUP_MIN_AHEAD_MIN = 5       # the server needs at least this much notice when the order arrives (a little slack for slow phones)
+PICKUP_MAX_AHEAD_MIN = 180     # and no more than this far ahead
+PICKUP_STEP_MIN = 5            # times are offered every 5 minutes
+# SQL for an order's "start by" time (UTC text, comparable): the placed time, or the pickup time less the lead when it is booked
+START_SQL = ("CASE WHEN {a}.pickup_at IS NOT NULL AND {a}.pickup_at > datetime({a}.created_at, '+%d minutes') "
+             "THEN datetime({a}.pickup_at, '-%d minutes') ELSE {a}.created_at END" % (PICKUP_PREP_LEAD_MIN, PICKUP_PREP_LEAD_MIN))
+
+
+def start_sql(alias="o"):
+    return START_SQL.format(a=alias)
+
+
+def pickup_enabled(db):
+    row = db.execute("SELECT value FROM settings WHERE key='pickup_times'").fetchone()
+    return bool(row) and row["value"] == "1"
+
+
+def order_start_utc(created_at, pickup_at):
+    """When staff should start this order (UTC 'YYYY-MM-DD HH:MM:SS'): when it was placed, or shortly before a booked pickup time."""
+    if pickup_at:
+        fmt = "%Y-%m-%d %H:%M:%S"
+        start = datetime.strptime(pickup_at, fmt) - timedelta(minutes=PICKUP_PREP_LEAD_MIN)
+        if start > datetime.strptime(created_at, fmt):
+            return start.strftime(fmt)
+    return created_at
+
+
+def pickup_fields(r):
+    """What the order lists need to show a booked order: its pickup time in words (None when it is make-it-now) and the start-by time."""
+    p = r["pickup_at"]
+    start = order_start_utc(r["created_at"], p)
+    return {"pickup_at": fmt_local(p, with_date=False) if p else None,
+            "start_at": fmt_local(start, with_date=False) if p else None,        # "5:30 pm": when staff should start a booked order
+            "start_utc": start.replace(" ", "T") + "Z"}
+
+
+def orders_ahead(db, r):
+    """How many pending orders will be made before this make-it-now order: earlier ones whose start-by time has come.
+    None for a booked order (the customer is told its pickup time instead)."""
+    if r["pickup_at"]:
+        return None
+    now = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S")
+    return db.execute("SELECT COUNT(*) FROM orders o WHERE o.status='new' AND o.id < ? AND (" + start_sql("o") + ") <= ?",
+                      (r["id"], now)).fetchone()[0]
+
+
+def pickup_menu_config(db, now=None):
+    """What the order page needs to offer pickup times: {"on": False}, or the window of today's times it may offer."""
+    if not pickup_enabled(db):
+        return {"on": False}
+    now = now or datetime.now(LOCAL_TZ)
+    sched = hours_schedule(db)
+    open_min, close_min = 0, 1439
+    if sched:
+        day = sched[now.weekday()]
+        if not day:
+            return {"on": False}                       # closed all day today
+        open_min, close_min = day
+    return {"on": True, "now_min": now.hour * 60 + now.minute + now.second / 60, "open_min": open_min, "close_min": close_min,
+            "min_ahead": PICKUP_MENU_MIN_AHEAD, "max_ahead": PICKUP_MAX_AHEAD_MIN, "step": PICKUP_STEP_MIN}
+
+
+def parse_pickup(db, raw, now=None):
+    """(pickup_at_utc or None, error). No pickup time (or "asap") = make it now. A time is "HH:MM" today, Melbourne time."""
+    if raw in (None, "", "asap", False):
+        return None, None
+    if not pickup_enabled(db):
+        return None, "This shop isn't taking pickup times at the moment. Please choose as soon as possible."
+    m = re.fullmatch(r"(\d{2}):(\d{2})", raw) if isinstance(raw, str) else None
+    if not m or int(m.group(1)) > 23 or int(m.group(2)) > 59:
+        return None, "That pickup time isn't valid."
+    now = now or datetime.now(LOCAL_TZ)
+    target = now.replace(hour=int(m.group(1)), minute=int(m.group(2)), second=0, microsecond=0)
+    ahead = (target - now).total_seconds() / 60
+    if ahead < PICKUP_MIN_AHEAD_MIN:
+        return None, "That pickup time is too soon or has passed. Please choose a later time, or as soon as possible."
+    if ahead > PICKUP_MAX_AHEAD_MIN:
+        return None, f"Pickup times can be booked up to {PICKUP_MAX_AHEAD_MIN // 60} hours ahead."
+    sched = hours_schedule(db)
+    if sched:
+        day = sched[now.weekday()]
+        tm = target.hour * 60 + target.minute
+        if not day or not (day[0] <= tm <= day[1]):
+            return None, "We're closed at that time. Please choose a time when we're open."
+    return target.astimezone(timezone.utc).strftime("%Y-%m-%d %H:%M:%S"), None
+
+
 def estimated_wait_min(db, now=None):
     """The shop's usual wait in whole minutes (order placed to staff tapping Ready), or None when there is not enough history.
     It is the middle (median) of recent finished orders, so a few odd ones do not move it. Orders placed at about this time of
     day (within an hour) are used when there are enough of them, because the morning rush is slower than a quiet afternoon."""
     now = now or datetime.now(LOCAL_TZ)
     since = (now.astimezone(timezone.utc) - timedelta(days=WAIT_ESTIMATE_DAYS)).strftime("%Y-%m-%d %H:%M:%S")
-    rows = db.execute("SELECT created_at, completed_at FROM orders WHERE status='done' AND completed_at IS NOT NULL AND created_at >= ? "
+    rows = db.execute("SELECT created_at, completed_at FROM orders WHERE status='done' AND completed_at IS NOT NULL AND pickup_at IS NULL AND created_at >= ? "
                       "ORDER BY id DESC LIMIT 300", (since,)).fetchall()
     all_waits, near = [], []
     for r in rows:
@@ -1052,6 +1147,7 @@ def api_menu():
     db = get_db()
     m = menu.get_menu(db, prices=prices.prices_visible(db, SHOP_SETTINGS), sold_out=sold_out_set(db))
     m["estimate_min"] = estimated_wait_min(db)      # "usually ready in about N min", or None when there is not enough history
+    m["pickup"] = pickup_menu_config(db)            # {"on": False} unless the shop has switched pickup times on
     return m
 
 
@@ -1209,11 +1305,11 @@ def wants_free_drink(db, data, lines):
     return (err is None), err
 
 
-def save_order(db, user_id, lines, comments="", free_drink=False):
-    """Insert an order and its lines; returns (order_id, summary)."""
+def save_order(db, user_id, lines, comments="", free_drink=False, pickup_at=None):
+    """Insert an order and its lines; returns (order_id, summary). pickup_at is UTC text for a booked order, None for make-it-now."""
     summary = "; ".join(describe_line(l) for l in lines)
-    order_id = db.execute("INSERT INTO orders (user_id, items, comments, free_drink) VALUES (?, ?, ?, ?)",
-                          (user_id, summary, comments, 1 if free_drink else 0)).lastrowid
+    order_id = db.execute("INSERT INTO orders (user_id, items, comments, free_drink, pickup_at) VALUES (?, ?, ?, ?, ?)",
+                          (user_id, summary, comments, 1 if free_drink else 0, pickup_at)).lastrowid
     log_activity("order placed", g.user["username"] if g.get("user") else f"id{user_id}", f"order=#{order_id}")
     show_prices = prices.prices_visible(db, SHOP_SETTINGS)
     for l in lines:
@@ -1240,6 +1336,8 @@ def save_order(db, user_id, lines, comments="", free_drink=False):
     note = f"{who['name'] if who else 'A customer'}: {summary}"
     if free_drink:
         note = "FREE DRINK - " + note
+    if pickup_at:
+        note = f"FOR {fmt_local(pickup_at, with_date=False)} - " + note
     if comments:
         note += f" (Note: {comments})"
     notify_admins_async(f"New order #{order_id}", note[:180], tag=f"order-{order_id}")
@@ -1263,8 +1361,12 @@ def api_place_order():
     free, err = wants_free_drink(db, data, lines)
     if err:
         return {"error": err}, 400
-    order_id, summary = save_order(db, g.user["id"], lines, comments, free)
-    return {"order_id": order_id, "summary": summary, "comments": comments, "free_drink": free, **placed_total(db, order_id)}, 201
+    pickup, err = parse_pickup(db, data.get("pickup"))
+    if err:
+        return {"error": err}, 400
+    order_id, summary = save_order(db, g.user["id"], lines, comments, free, pickup)
+    return {"order_id": order_id, "summary": summary, "comments": comments, "free_drink": free,
+            "pickup": fmt_local(pickup, with_date=False) if pickup else None, **placed_total(db, order_id)}, 201
 
 
 def old_order_items(db, order_id):
@@ -1606,8 +1708,23 @@ def shop_hours():
     db = get_db()
     times = [(_hhmm(m), clock_text(*divmod(m, 60))) for m in range(0, 24 * 60, 15)]      # the choices in the dropdowns: every 15 minutes
     return render_template("hours.html", active="hours", form=hours_form(db), groups=[(k, label) for k, label, _d in HOURS_GROUPS],
-                           hours_text=hours_summary(hours_schedule(db)), times=times, time_values={v for v, _l in times},
+                           pickup_on=pickup_enabled(db), hours_text=hours_summary(hours_schedule(db)), times=times, time_values={v for v, _l in times},
                            time_label=lambda v: clock_text(int(v[:2]), int(v[3:])))
+
+
+@app.route("/admin/api/pickup", methods=["GET", "POST"])
+@admin_required
+def api_pickup():
+    """Admins only: switch pickup times on or off for this shop. Off by default; make-it-now stays the default either way."""
+    db = get_db()
+    if request.method == "POST":
+        on = (request.get_json(silent=True) or {}).get("enabled")
+        if not isinstance(on, bool):
+            return {"error": "Choose on or off."}, 400
+        db.execute("INSERT OR REPLACE INTO settings (key, value) VALUES ('pickup_times', ?)", ("1" if on else "0",))
+        db.commit()
+        log_activity("pickup times " + ("on" if on else "off"), g.user["username"])
+    return {"enabled": pickup_enabled(db)}
 
 
 @app.route("/admin/api/hours", methods=["GET", "POST"])
@@ -2625,11 +2742,12 @@ def run_repeat_alerts(db, now=None, dry=False):
     """Send the re-alerts that are due. Returns {"due": n, "sent": n}. Each order is counted before it is sent, so a
     slow or failed push can never make the same re-alert go out twice."""
     now = now or datetime.now(timezone.utc)
-    rows = db.execute("SELECT o.id, o.items, o.created_at, o.repeat_alerts, u.name FROM orders o JOIN users u ON u.id = o.user_id "
+    rows = db.execute("SELECT o.id, o.items, o.created_at, o.pickup_at, o.repeat_alerts, u.name FROM orders o JOIN users u ON u.id = o.user_id "
                       "WHERE o.status = 'new' AND o.repeat_alerts < ?", (len(REPEAT_ALERT_MINUTES),)).fetchall()
     due = []
     for r in rows:
-        age = (now - datetime.strptime(r["created_at"], "%Y-%m-%d %H:%M:%S").replace(tzinfo=timezone.utc)).total_seconds() / 60
+        # a booked order counts from its start-by time (shortly before pickup), so it does not nag staff hours early
+        age = (now - datetime.strptime(order_start_utc(r["created_at"], r["pickup_at"]), "%Y-%m-%d %H:%M:%S").replace(tzinfo=timezone.utc)).total_seconds() / 60
         if age <= REPEAT_ALERT_GIVE_UP_MIN and age >= REPEAT_ALERT_MINUTES[r["repeat_alerts"]]:
             due.append((r, int(age)))
     sent = 0
@@ -2642,7 +2760,7 @@ def run_repeat_alerts(db, now=None, dry=False):
             db.commit()
             if not claimed:
                 continue
-            body = f"{r['name']}: {r['items']}"[:150] + f" (waiting {age} min)"
+            body = (f"For {fmt_local(r['pickup_at'], with_date=False)}. " if r["pickup_at"] else "") + f"{r['name']}: {r['items']}"[:150] + f" (waiting {age} min)"
             sent += 1
             _notify_admins(f"Order #{r['id']} is still waiting", body, f"order-{r['id']}")
     return {"due": len(due), "sent": 0 if dry else sent}
@@ -2799,7 +2917,7 @@ def api_admin_orders():
         tail, params = "ORDER BY o.completed_at DESC, o.id DESC LIMIT ? OFFSET ?", \
                        wparams + [ADMIN_DONE_PER_PAGE, (page - 1) * ADMIN_DONE_PER_PAGE]
     else:                  # Pending tab: everything still to make, oldest first
-        tail, params = "ORDER BY o.id ASC", wparams
+        tail, params = "ORDER BY " + start_sql("o") + " ASC, o.id ASC", wparams
     rows = [] if no_match else db.execute(
         "SELECT o.*, COALESCE(u.name, 'Deleted user') AS customer, "
         "COALESCE(u.mobile, 'no longer registered') AS mobile, COALESCE(u.is_admin, 0) AS u_admin, c.name AS completed_by_name "
@@ -2817,6 +2935,7 @@ def api_admin_orders():
         "completed_at": fmt_local(r["completed_at"], with_date=False) if r["completed_at"] else None,
         "completed_by": r["completed_by_name"],
         "comments": r["comments"],
+        **pickup_fields(r),
         **items_and_total(db, r),
     } for r in rows]
     # "Completed today" = completed since midnight, Melbourne time
@@ -2849,8 +2968,7 @@ def api_home_status():
     me = g.user["id"]
     pending = []
     for r in db.execute("SELECT * FROM orders WHERE user_id=? AND status='new' ORDER BY id LIMIT 3", (me,)).fetchall():
-        ahead = db.execute("SELECT COUNT(*) FROM orders WHERE status='new' AND id < ?", (r["id"],)).fetchone()[0]
-        pending.append({"id": r["id"], "ahead": ahead, **items_and_total(db, r)})
+        pending.append({"id": r["id"], "ahead": orders_ahead(db, r), **pickup_fields(r), **items_and_total(db, r)})
     cutoff = (datetime.now(timezone.utc) - timedelta(hours=READY_NOTICE_HOURS)).strftime("%Y-%m-%d %H:%M:%S")
     ready = [{"id": r["id"], "completed_at": fmt_local(r["completed_at"], with_date=False), **items_and_total(db, r)}
              for r in db.execute(
@@ -2883,8 +3001,7 @@ def api_my_orders():
         (g.user["id"], MY_ORDERS_PER_PAGE, (page - 1) * MY_ORDERS_PER_PAGE)).fetchall()
     today = datetime.now(LOCAL_TZ).date()
     # Pending orders are made oldest first, so "ahead of you" = pending orders with a lower number (anyone's)
-    ahead = lambda r: db.execute("SELECT COUNT(*) FROM orders WHERE status='new' AND id < ?", (r["id"],)).fetchone()[0] \
-        if r["status"] == "new" else None
+    ahead = lambda r: orders_ahead(db, r) if r["status"] == "new" else None
     orders = [{
         "id": r["id"],
         "ahead": ahead(r),
@@ -2894,6 +3011,7 @@ def api_my_orders():
         "placed_utc": r["created_at"].replace(" ", "T") + "Z",
         "completed_at": fmt_local(r["completed_at"], with_date=False) if r["completed_at"] else None,
         "comments": r["comments"],
+        **pickup_fields(r),
         **items_and_total(db, r),
     } for r in rows]
     return {"orders": orders, "page": page, "pages": pages, "total": total, "per_page": MY_ORDERS_PER_PAGE,
@@ -2988,7 +3106,7 @@ def analytics_extra(db, only_me, me, year, month, own_only):
     """The busiest-hours chart, the day-and-hour grid, the wait times and new-versus-returning customers.
     Uses the same scope as the rest of the page: a customer's numbers come only from their own orders, and the two
     staff-only pieces (the grid, the customers split) are not even computed for a customer."""
-    rows = db.execute("SELECT o.user_id, o.created_at, o.completed_at FROM orders o WHERE o.status = 'done'" + only_me, me).fetchall()
+    rows = db.execute("SELECT o.user_id, o.created_at, o.completed_at, o.pickup_at FROM orders o WHERE o.status = 'done'" + only_me, me).fetchall()
     def in_period(d):
         return d.year == year and (month == 0 or d.month == month)
     hours = [0] * 24
@@ -3001,7 +3119,7 @@ def analytics_extra(db, only_me, me, year, month, own_only):
         hours[d.hour] += 1
         grid[d.weekday()][d.hour] += 1
         users.add(r["user_id"])
-        if r["completed_at"]:
+        if r["completed_at"] and not r["pickup_at"]:      # a booked order waits on purpose, so it says nothing about speed
             m = (datetime.strptime(r["completed_at"], "%Y-%m-%d %H:%M:%S") - datetime.strptime(r["created_at"], "%Y-%m-%d %H:%M:%S")).total_seconds() / 60
             if 0 <= m <= WAIT_MAX_MINUTES:
                 waits.append(m)

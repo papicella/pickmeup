@@ -64,6 +64,36 @@
     return h('div', { class: 'note-box' }, [h('label', { for: 'orderNote', class: 'lbl', text: 'Additional comments (optional)' }), note, noteCount]);
   }
   var waitMin = null;      // the shop's usual wait in minutes, or null when there is not enough history
+  // Pickup time: only offered when the shop has switched it on. "As soon as possible" is ALWAYS the starting choice: it is the
+  // default for every order, and it resets after each one.
+  var pickCfg = null, pickT0 = 0, pickChoice = '';      // pickChoice '' = as soon as possible; otherwise 'HH:MM' (today)
+  function clockText(m) { var hr = Math.floor(m / 60), mi = m % 60; return (hr % 12 || 12) + ':' + (mi < 10 ? '0' : '') + mi + ' ' + (hr < 12 ? 'am' : 'pm'); }
+  function hhmm(m) { return (m < 600 ? '0' : '') + Math.floor(m / 60) + ':' + (m % 60 < 10 ? '0' : '') + (m % 60); }
+  function pickSlots() {
+    if (!pickCfg || !pickCfg.on) return [];
+    var now = pickCfg.now_min + (Date.now() - pickT0) / 60000, st = pickCfg.step, out = [];
+    var first = Math.max(Math.ceil((now + pickCfg.min_ahead) / st) * st, pickCfg.open_min);
+    var last = Math.min(pickCfg.close_min, Math.floor(now + pickCfg.max_ahead));
+    for (var m = first; m <= last; m += st) out.push(m);
+    return out;
+  }
+  function pickupBox() {
+    var slots = pickSlots();
+    if (!slots.length) { pickChoice = ''; return null; }
+    if (pickChoice && slots.map(hhmm).indexOf(pickChoice) < 0) pickChoice = '';      // that time has gone: back to as soon as possible
+    var asap = h('input', { type: 'radio', name: 'pickWhen', id: 'pickAsap' }), at = h('input', { type: 'radio', name: 'pickWhen', id: 'pickAt' });
+    var sel = h('select', { id: 'pickSel', 'aria-label': 'Pickup time' });
+    slots.forEach(function (m) { sel.appendChild(h('option', { value: hhmm(m), text: clockText(m) })); });
+    asap.checked = !pickChoice; at.checked = !!pickChoice; sel.hidden = !pickChoice; if (pickChoice) sel.value = pickChoice;
+    asap.addEventListener('change', function () { pickChoice = ''; renderSheet(); });
+    at.addEventListener('change', function () { pickChoice = sel.value; renderSheet(); });
+    sel.addEventListener('change', function () { pickChoice = sel.value; renderSheet(); });
+    return h('div', { class: 'pickup-box', role: 'group', 'aria-label': 'When do you want it?' }, [
+      h('div', { class: 'lbl', text: 'When do you want it?' }),
+      h('label', { class: 'pickup-opt', for: 'pickAsap' }, [asap, h('span', { text: 'As soon as possible' })]),
+      h('label', { class: 'pickup-opt', for: 'pickAt' }, [at, h('span', { text: 'At a time today' })]),
+      sel]);
+  }
   function waitText() { return waitMin ? 'Usually ready in about ' + waitMin + (waitMin === 1 ? ' minute.' : ' minutes.') : ''; }
   var loyalty = null, useFree = false;     // loyalty card status (null = off) and whether the box is ticked
   function loadLoyalty() {
@@ -95,7 +125,9 @@
     });
     var tc = cartCents();
     if (tc != null) sBody.appendChild(h('div', { class: 'order-total', text: 'Total ' + fmt(tc) + ' \u00b7 pay at pick up' }));
-    if (waitMin) sBody.appendChild(h('p', { class: 'muted wait-note', text: waitText() }));
+    var pb = pickupBox(); if (pb) sBody.appendChild(pb);
+    if (pickChoice) sBody.appendChild(h('p', { class: 'muted wait-note', text: 'We\u2019ll have it ready for ' + clockText(parseInt(pickChoice.slice(0, 2), 10) * 60 + parseInt(pickChoice.slice(3), 10)) + '.' }));
+    else if (waitMin) sBody.appendChild(h('p', { class: 'muted wait-note', text: waitText() }));
     if (loyalty && cart.some(function (l) { return !l.food; })) sBody.appendChild(freeBox());
     sBody.appendChild(noteBox()); syncNote();
     sBody.appendChild(h('button', { type: 'button', class: 'btn btn-ghost fav-save', text: '\u2605 Save this order as a favourite', onclick: saveAsFavorite }));
@@ -143,7 +175,7 @@
     sending = true; sSubmit.disabled = true; sSubmit.textContent = 'Sending…';
     fetch('/api/orders', {
       method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ comments: note.value, items: cart.map(B.payload), free_drink: !!(loyalty && useFree) })
+      body: JSON.stringify({ comments: note.value, items: cart.map(B.payload), free_drink: !!(loyalty && useFree), pickup: pickChoice || null })
     }).then(function (r) { return r.json().then(function (d) { return { ok: r.ok, d: d }; }); })
       .then(function (res) {
         sSubmit.textContent = 'Submit order'; sending = false;
@@ -156,11 +188,12 @@
         sBody.appendChild(sentTick());
         sBody.appendChild(h('p', { text: 'Thanks! Order #' + res.d.order_id + ' has been sent to the cafe.' }));
         sBody.appendChild(h('p', { class: 'muted', text: res.d.summary }));
-        if (waitMin) sBody.appendChild(h('p', { class: 'muted wait-note', text: waitText() }));
+        if (res.d.pickup) sBody.appendChild(h('p', { class: 'wait-note', text: 'Booked for ' + res.d.pickup + '. We\u2019ll start it just before.' }));
+        else if (waitMin) sBody.appendChild(h('p', { class: 'muted wait-note', text: waitText() }));
         if (res.d.total) sBody.appendChild(h('p', { class: 'order-total', text: 'Total ' + res.d.total + ' \u00b7 pay at pick up' }));
         if (res.d.comments) sBody.appendChild(h('p', { class: 'muted', text: 'Your note: ' + res.d.comments }));
         if (res.d.free_drink) sBody.appendChild(h('p', { class: 'free-tag', text: '\ud83c\udf81 Your free drink is included. Nothing to pay for it.' }));
-        useFree = false; loyalty = null;
+        useFree = false; loyalty = null; pickChoice = '';        // the next order starts on as soon as possible again
         sSubmit.hidden = true; sClose.textContent = 'Done';
       })
       .catch(function () { sending = false; sSubmit.disabled = false; sSubmit.textContent = 'Submit order'; flash('Network error – please try again'); });
@@ -234,6 +267,7 @@
     menuEl.textContent = '';
     pricesOn = !!menu.prices_on;
     waitMin = menu.estimate_min || null;
+    pickCfg = menu.pickup || null; pickT0 = Date.now();
     cart.forEach(function (l) { if (!pricesOn) delete l.cents; });      // prices were switched off: forget old amounts
     var cat = menu.categories[0];
     if (!cat) { menuEl.textContent = 'No products yet.'; return; }

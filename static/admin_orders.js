@@ -29,11 +29,47 @@
   // How long a pending order has been waiting: calm under 5 minutes, amber from 5, red from 10
   function waitMins(iso) { return Math.max(0, Math.round((Date.now() - new Date(iso).getTime()) / 60000)); }
   function paintAge(el) {
-    var m = waitMins(el.getAttribute('data-utc'));
-    el.textContent = m < 1 ? 'Just now' : 'Waiting ' + (m < 60 ? m + ' min' : Math.floor(m / 60) + ' hr ' + (m % 60) + ' min');
+    // data-utc is the order's start-by time: when it was placed, or 10 minutes before a booked pickup time
+    var m = waitMins(el.getAttribute('data-utc')), pick = el.getAttribute('data-for');
+    var future = !!pick && new Date(el.getAttribute('data-utc')).getTime() > Date.now();
+    el.textContent = future ? 'For ' + pick : (m < 1 ? 'Just now' : 'Waiting ' + (m < 60 ? m + ' min' : Math.floor(m / 60) + ' hr ' + (m % 60) + ' min')) + (pick ? ' \u00b7 for ' + pick : '');
     el.className = 'order-age ' + (m >= 10 ? 'late' : (m >= 5 ? 'slow' : 'fresh'));
   }
   setInterval(function () { document.querySelectorAll('.order-age[data-utc]').forEach(paintAge); }, 15000);   // keeps counting between refreshes
+
+
+  // A booked order says so loudly: blue "don't make yet" until its start-by time, then gold "start now".
+  function paintBanner(el) {
+    var later = new Date(el.getAttribute('data-utc')).getTime() > Date.now(), pick = el.getAttribute('data-for'), start = el.getAttribute('data-start');
+    el.className = 'booked-banner ' + (later ? 'later' : 'now'); el.textContent = '';
+    el.appendChild(h('strong', null, later ? '\u23F0 BOOKED FOR ' + pick : 'START NOW \u00b7 booked for ' + pick));
+    el.appendChild(h('span', null, later ? 'Don\u2019t make it yet. Start at ' + start + '.' : 'Make it so it is ready by ' + pick + '.'));
+    var card = el.parentNode; if (card) card.classList.toggle('is-booked-later', later);
+  }
+  function bookedBanner(o) {
+    var b = h('div', 'booked-banner'); b.setAttribute('data-utc', o.start_utc); b.setAttribute('data-for', o.pickup_at); b.setAttribute('data-start', o.start_at || '');
+    return b;
+  }
+  setInterval(function () { document.querySelectorAll('.booked-banner[data-utc]').forEach(paintBanner); }, 15000);
+
+
+  // A dividing line: orders to make now above it, booked orders that aren't due yet below it. The server already lists orders by
+  // start-by time, so the line just sits above the first order that isn't due; it moves down (those orders "move up") as each one comes due.
+  function placeDivider(box, cardSel) {
+    var first = null;
+    [].slice.call(box.querySelectorAll(cardSel)).some(function (c) {
+      if (Number(c.getAttribute('data-start')) > Date.now()) { first = c; return true; } return false;
+    });
+    var div = box.querySelector('.later-divider');
+    if (!first) { if (div) div.parentNode.removeChild(div); return; }
+    if (!div) {
+      div = h('div', 'later-divider');
+      div.appendChild(h('strong', null, '\u23F0 BOOKED FOR LATER'));
+      div.appendChild(h('span', null, 'Don\u2019t make these yet. Each one moves up above this line when it\u2019s time to start.'));
+    }
+    if (div.nextElementSibling !== first) box.insertBefore(div, first);
+  }
+  setInterval(function () { if (tab === 'new') placeDivider(list, '.order'); }, 15000);
 
   function renderPager(d) {
     var hide = tab !== 'done' || d.pages <= 1;
@@ -94,15 +130,18 @@
       if (g !== group) { group = g; list.appendChild(h('h2', 'group-head', g)); }
       list.appendChild(orderCard(o));
     });
+    if (tab === 'new') placeDivider(list, '.order');
   }
 
   function orderCard(o) {
     var done = tab === 'done';
     var card = h('article', 'order ' + (done ? 'is-done' : 'is-pending'));
+    if (!done && o.pickup_at) { card.setAttribute('data-start', Date.parse(o.start_utc)); var bb = bookedBanner(o); card.appendChild(bb); paintBanner(bb); }
+    else if (done && o.pickup_at) card.appendChild(h('div', 'muted', 'Was booked for ' + o.pickup_at));
     var top = h('div', 'order-top');
     top.appendChild(h('div', 'order-who', o.customer));
     var right = h('div', 'order-right');
-    if (!done) { var age = h('span'); age.setAttribute('data-utc', o.placed_utc); paintAge(age); right.appendChild(age); }
+    if (!done) { var age = h('span'); age.setAttribute('data-utc', o.start_utc || o.placed_utc); if (o.pickup_at) age.setAttribute('data-for', o.pickup_at); paintAge(age); right.appendChild(age); }
     right.appendChild(h('div', 'order-no', '#' + o.id));
     top.appendChild(right);
     card.appendChild(top);
@@ -142,7 +181,10 @@
     }
     if (!done) {      // pending: one big, easy-to-hit button
       var big = h('button', 'btn btn-done-big', '\u2713 Mark as done'); big.type = 'button';
-      big.addEventListener('click', function () { setStatus('done', big); });
+      big.addEventListener('click', function () {
+        if (card.classList.contains('is-booked-later') && !window.confirm('Order #' + o.id + ' is booked for ' + o.pickup_at + ' and isn\u2019t due to start yet.\n\nMark it done now?')) return;
+        setStatus('done', big);
+      });
       card.appendChild(big);
       return card;
     }

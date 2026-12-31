@@ -27,5 +27,31 @@
   <div class="msg-row"><span></span><button type="button" class="btn btn-small" id="hoursSave">Save hours</button></div>
   <p class="muted" id="hoursStatus" role="status"></p>
 </div>
+<div class="card pickup-card" id="pickupCard">
+  <h2>Pickup times</h2>
+  <p class="muted">Let customers book a time to collect, such as &ldquo;ready for 8:30&rdquo;. It&rsquo;s <strong>off</strong> until you switch it on. Even when it&rsquo;s on, customers are always set to <strong>As soon as possible</strong> (make it now), so most people order exactly as they do today.</p>
+  <label class="done-switch alert-toggle"><span class="done-label" id="pickupLabel">{{ 'Pickup times are on' if pickup_on else 'Pickup times are off' }}</span><input type="checkbox" class="sw-input" id="pickupToggle"{% if pickup_on %} checked{% endif %}><span class="sw-track"></span></label>
+  <p class="muted" id="pickupStatus" role="status"></p>
+  <details class="pickup-help"{% if not pickup_on %} open{% endif %}>
+    <summary>What happens when you turn it on</summary>
+    <ul>
+      <li>On the review sheet, customers see <strong>As soon as possible</strong> (always chosen first) or <strong>At a time</strong>. Times are for today only, every 5 minutes, from about 10 minutes away up to 3 hours ahead, and always inside your Shop Hours.</li>
+      <li>Booked orders show on the Counter screen and the Orders page as <strong>For 8:30 am</strong>, in the order you should start them. They only turn amber or red once it&rsquo;s time to start, which is 10 minutes before the pickup time.</li>
+      <li>You still get the new-order alert straight away, with the pickup time in it. The &ldquo;still waiting&rdquo; reminders begin at the start time, not hours early.</li>
+      <li>Customers still pay at the counter. A booked order doesn&rsquo;t hold anything up for the people ordering as soon as possible.</li>
+    </ul>
+  </details>
+  <details class="pickup-help"{% if not pickup_on %} open{% endif %}>
+    <summary>What to do so it doesn&rsquo;t disrupt service</summary>
+    <ul>
+      <li><strong>Keep the Counter screen on and in view</strong> while you&rsquo;re open (or keep alerts on for the phone you use). A booked order only works if staff see it in time. Check <a href="{{ url_for('alerts') }}">Alerts</a> are on first.</li>
+      <li><strong>Start each booked order about 10 minutes before the time shown</strong>, then tap Ready when it&rsquo;s made, as you do now. The customer gets their ready alert.</li>
+      <li><strong>Check your Shop Hours above</strong> are right, because customers can only pick times inside them.</li>
+      <li><strong>Tell your regulars</strong> it&rsquo;s there. Nobody has to use it.</li>
+      <li><strong>If it gets too busy, switch it off.</strong> Customers go back to as soon as possible only, and orders already booked stay on your list.</li>
+    </ul>
+  </details>
+</div>
+<script src="{{ url_for('static', filename='pickup_admin.js') }}"></script>
 <script src="{{ url_for('static', filename='shop_hours.js') }}"></script>
 {% endblock %}
