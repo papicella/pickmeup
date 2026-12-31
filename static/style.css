@@ -1059,3 +1059,8 @@ h1{font-weight:800;font-size:1.5rem;font-size:clamp(1.45rem,1.25rem + 1vw,1.85re
 .hours-times select{width:100%;min-width:0;box-sizing:border-box;min-height:44px;padding:6px 10px;border:1px solid var(--latte);border-radius:10px;font:inherit;font-size:16px;color:var(--text);background-color:var(--card);cursor:pointer}
 .hours-now{margin:12px 0 4px}
 .hours-card [hidden]{display:none!important}
+
+/* ---- Sign-in: "Keep me signed in on this phone" ---- */
+.auth .keep-row{display:flex;align-items:flex-start;gap:10px;margin:2px 0 14px;font-weight:600;cursor:pointer}
+.auth .keep-row input{flex:none;width:22px;height:22px;margin:1px 0 0;accent-color:var(--coffee)}
+.auth .keep-row small{display:block;font-weight:400;color:var(--muted);font-size:13px}

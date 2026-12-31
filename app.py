@@ -189,18 +189,23 @@ app = Flask(__name__)
 app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1, x_host=1)
 app.secret_key = load_secret_key()
 # How long someone stays signed in after their last visit to the app. Staff keep a shop phone signed in for a week, so it
-# is not asking them to sign in again after a quiet spell; customers stay at 2 hours. Flask checks a session cookie's age
-# against one app-wide number, so that is set to the longer one, and the customer limit is applied below (the cookie
-# expiry in the interface, and an idle check in load_user, because a cookie can be replayed after the browser forgets it).
+# is not asking them to sign in again after a quiet spell. A customer who leaves "Keep me signed in on this phone" ticked
+# (the default, and what registering does) stays signed in for 30 days after their last visit, so a regular is not typing a
+# password every morning; one who unticks it (a borrowed or shared phone) is signed out after 2 hours. Flask checks a
+# session cookie's age against one app-wide number, so that is set to the longest, and each person's own limit is applied
+# below (the cookie expiry in the interface, and an idle check in load_user, because a cookie can be replayed after the
+# browser forgets it).
 STAFF_SESSION = timedelta(days=7)
 CUSTOMER_SESSION = timedelta(hours=2)
-app.permanent_session_lifetime = STAFF_SESSION
+CUSTOMER_KEEP_SESSION = timedelta(days=30)
+app.permanent_session_lifetime = max(STAFF_SESSION, CUSTOMER_KEEP_SESSION)
 
 
 class ShopSessions(SecureCookieSessionInterface):
     def get_expiration_time(self, app, session):
         if session.permanent:
-            return datetime.now(timezone.utc) + (STAFF_SESSION if session.get("adm") else CUSTOMER_SESSION)
+            return datetime.now(timezone.utc) + (STAFF_SESSION if session.get("adm") else
+                                                 CUSTOMER_KEEP_SESSION if session.get("keep") else CUSTOMER_SESSION)
         return None
 
 
@@ -417,8 +422,9 @@ def load_user():
         if g.user is not None:
             staff = bool(g.user["is_admin"])
             now = int(time.time())
-            if not staff and now - session.get("ts", now) > CUSTOMER_SESSION.total_seconds():
-                g.user = None                  # a customer idle for over 2 hours is signed out (staff get a week)
+            limit = CUSTOMER_KEEP_SESSION if session.get("keep") else CUSTOMER_SESSION
+            if not staff and now - session.get("ts", now) > limit.total_seconds():
+                g.user = None                  # a customer idle past their limit (30 days if they chose to stay signed in, else 2 hours) is signed out; staff get a week
                 g.auth_reason = "expired"
             else:
                 session["adm"] = staff         # the cookie's expiry follows this
@@ -800,6 +806,7 @@ def login():
             session["user_id"] = user["id"]
             session["pwv"] = user["pw_version"]
             session["adm"] = bool(user["is_admin"])      # sets how long this sign-in lasts (a week for staff)
+            session["keep"] = request.form.get("keep") == "1"      # the "Keep me signed in on this phone" box: 30 days for a customer instead of 2 hours
             log_activity("login", user["username"])
             return redirect(landing_page(user))
         # only a real account name is logged; whatever was typed for an unknown one could be anything
@@ -936,6 +943,7 @@ def register():
                 session.permanent = True
                 session["user_id"] = new["id"]
                 session["pwv"] = new["pw_version"]
+                session["keep"] = True          # registering at the counter on their own phone: stay signed in (Logout is always one tap away)
                 return redirect(url_for("home"))
             except sqlite3.IntegrityError:      # someone took it in the last second
                 errors.append(TAKEN_MSG)
