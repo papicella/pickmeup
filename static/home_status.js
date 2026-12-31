@@ -47,7 +47,8 @@
       var c = h('div', 'hs-card hs-making');
       c.appendChild(h('strong', null, 'Order #' + o.id + ' is being made'));
       c.appendChild(drinks(o.items)); if (o.total) c.appendChild(h('div', 'order-total', 'Total ' + o.total));
-      c.appendChild(h('div', 'muted', o.ahead === 0 ? 'You\u2019re next up!' : 'There ' + (o.ahead === 1 ? 'is 1 order' : 'are ' + o.ahead + ' orders') + ' ahead of yours.'));
+      c.appendChild(h('div', 'muted', (o.ahead === 0 ? 'You\u2019re next up!' : 'There ' + (o.ahead === 1 ? 'is 1 order' : 'are ' + o.ahead + ' orders') + ' ahead of yours.')
+        + (d.estimate_min ? ' Usually ready in about ' + d.estimate_min + (d.estimate_min === 1 ? ' minute.' : ' minutes.') : '')));
       openOrder(c, o.id); statusEl.appendChild(c);
     });
   }

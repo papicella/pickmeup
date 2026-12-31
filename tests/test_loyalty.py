@@ -303,3 +303,20 @@ def test_sign_in_and_register_show_the_offer_when_the_card_is_on(plus, admin, an
 def test_sign_in_and_register_say_nothing_when_the_card_is_off(plus, anon):
     for path in ("/register", "/login"):
         assert "drink is free" not in anon.get(path).get_data(as_text=True)
+
+
+def test_admin_home_has_no_loyalty_card_but_settings_has_a_preview(plus, admin, customer):
+    switch(admin[0], True, 10)
+    assert b'id="loyaltyCard"' not in admin[0].get("/home").data     # admins manage it, customers see it
+    assert b'id="loyaltyCard"' in customer[0].get("/home").data
+    page = admin[0].get("/settings").data
+    assert b'id="loyPreview"' in page and b"loyPrevDots" in page
+
+
+def test_admin_home_leads_with_a_button_to_the_orders_page(admin, customer):
+    page = admin[0].get("/home").data
+    assert b'id="goOrders"' in page and b'href="/admin"' in page
+    assert b'id="goCounter"' in page and b'href="/counter"' in page      # and one to the counter screen
+    other = customer[0].get("/home").data
+    assert b'id="goOrders"' not in other and b'id="goCounter"' not in other
+

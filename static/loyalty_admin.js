@@ -6,6 +6,17 @@
   function show(d) {
     tog.checked = !!d.enabled; sel.value = String(d.target);
     label.textContent = d.enabled ? 'Loyalty card is on' : 'Loyalty card is off';
+    preview(d.enabled, d.target);
+  }
+  function preview(on, n) {
+    /* What customers see: the card with n-1 stamps and the gift, shown only while the card is on. */
+    var box2 = document.getElementById('loyPreview'); if (!box2) return;
+    box2.hidden = !on; if (!on) return;
+    document.getElementById('loyPrevN').textContent = n; document.getElementById('loyPrevN2').textContent = n;
+    var dots = document.getElementById('loyPrevDots'); dots.textContent = '';
+    for (var i = 0; i < n - 1; i++) { var s = document.createElement('span'); s.className = 'loy-dot'; s.style.animationDelay = (i * 0.22).toFixed(2) + 's'; dots.appendChild(s); }
+    var g = document.createElement('span'); g.className = 'loy-gift'; g.style.animationDelay = ((n - 1) * 0.22).toFixed(2) + 's'; g.textContent = '\ud83c\udf81'; dots.appendChild(g);
+    dots.setAttribute('aria-label', 'Order ' + n + ' coffees and your next drink is free');
   }
   function save() {
     status.textContent = 'Saving\u2026';

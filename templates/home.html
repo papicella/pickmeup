@@ -20,24 +20,30 @@
     <a class="pill off" id="pillRem" href="{{ url_for('alerts') }}" title="Morning reminder. Tap to change">Morning reminder&hellip;</a>
   </div>
   {% endif %}
-  <p class="hi">{{ shop.welcome.greeting|replace('{first_name}', g.user['name'].split()[0]) }}</p>
+  <p class="hi">{{ greeting_line }}</p>
   <h1>{{ shop.welcome.title }}</h1>
+  {% if not g.user['is_admin'] and shop.welcome.question %}<p class="ask">{{ shop.welcome.question }}</p>{% endif %}
   <div class="welcome-actions hero-row">
-    {% if usual %}
+    {% if g.user['is_admin'] %}
+    <a class="btn" id="goOrders" href="{{ url_for('admin') }}">Go to Orders</a>
+    <a class="btn btn-alt" id="goCounter" href="{{ url_for('counter') }}">Open counter screen</a>
+    {% elif usual %}
     <button class="btn needs-ordering" id="orderUsual" type="button" data-id="{{ usual['id'] }}" data-name="{{ usual['name'] }}"><span class="u-main">&#9733; Order my usual: {{ usual['name'] }}</span>{% if usual_text %}<span class="u-sub">{{ usual_text }}{% if usual_total %}<span class="u-total">Total {{ usual_total }}</span>{% endif %}</span>{% endif %}</button>
     {% else %}
     <a class="btn" href="{{ url_for('place_order') }}">Start an order</a>
     {% endif %}
   </div>
   <p class="home-links">
-    {% if usual %}<a href="{{ url_for('place_order') }}">Start a different order</a><span aria-hidden="true">&middot;</span>{% endif %}
+    {% if g.user['is_admin'] %}<a href="{{ url_for('place_order') }}">Start an order</a><span aria-hidden="true">&middot;</span>
+    {% elif usual %}<a href="{{ url_for('place_order') }}">Start a different order</a><span aria-hidden="true">&middot;</span>{% endif %}
     <a href="{{ url_for('favorites') }}">&#9829; My Favourites</a>
   </p>
+  {% if not usual and not g.user['is_admin'] %}<p class="welcome-small usual-tip">Tip: save a favourite and tap &ldquo;Set as my usual&rdquo; for a one-tap order next time.</p>{% endif %}
   {% set small = [shop.welcome.note, hours_line]|select|join(' · ') %}
   {% if small %}<p class="welcome-small">{{ small }}</p>{% endif %}
 </section>
 
-{% if loyalty %}
+{% if loyalty and not g.user['is_admin'] %}
 <section class="loyalty{{ ' is-ready' if loyalty.available }}" id="loyaltyCard" aria-label="Loyalty card">
   {% if loyalty.available %}
   <h2>&#127873; Your next drink is free!</h2>

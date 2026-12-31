@@ -397,7 +397,7 @@ def iced_medium_large_only(db):
     db.execute("INSERT INTO menu_migrations (name) VALUES ('iced-medium-large-v1')")
 
 
-def get_menu(db, prices=False):
+def get_menu(db, prices=False, sold_out=frozenset()):
     """Everything the Place Order page needs, as plain JSON-able data.
     Prices are left OUT unless prices=True (the shop switched them on AND has the Plus plan), so with
     prices off nothing price-related ever reaches a customer's phone."""
@@ -418,9 +418,11 @@ def get_menu(db, prices=False):
         "sections": [],
         "prices_on": bool(prices),
     }
+    flag = lambda items, kind: [dict(i, sold_out=True) if (kind, i["id"]) in sold_out else i for i in items]   # only sold-out items carry the flag
     for sec in rows("SELECT id, name FROM menu_sections WHERE active=1 ORDER BY sort_order, id"):
         sec["items"] = rows("SELECT id, name, description" + (", price_cents" if prices else "") +
                             " FROM food_items WHERE active=1 AND section_id=? ORDER BY sort_order, id", sec["id"])
+        sec["items"] = flag(sec["items"], "food")
         menu["sections"].append(sec)
     for c in rows("SELECT id, name FROM categories WHERE active=1 ORDER BY sort_order"):
         c["products"] = rows("SELECT id, name, description, milk_mode, allow_milk_amount, allow_sugar, allow_flavour "
@@ -432,5 +434,7 @@ def get_menu(db, prices=False):
             p["extras"] = rows(f"SELECT e.id, e.name{', e.add_on_cents' if prices else ''} FROM product_extras pe "
                                "JOIN extras e ON e.id=pe.extra_id WHERE pe.product_id=? AND e.active=1 "
                                "ORDER BY e.sort_order", p["id"])
+        c["products"] = flag(c["products"], "drink")
         menu["categories"].append(c)
+    menu["food"] = flag(menu["food"], "food")
     return menu

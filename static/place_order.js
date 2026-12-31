@@ -63,6 +63,8 @@
   function noteBox() {
     return h('div', { class: 'note-box' }, [h('label', { for: 'orderNote', class: 'lbl', text: 'Additional comments (optional)' }), note, noteCount]);
   }
+  var waitMin = null;      // the shop's usual wait in minutes, or null when there is not enough history
+  function waitText() { return waitMin ? 'Usually ready in about ' + waitMin + (waitMin === 1 ? ' minute.' : ' minutes.') : ''; }
   var loyalty = null, useFree = false;     // loyalty card status (null = off) and whether the box is ticked
   function loadLoyalty() {
     return fetch('/api/loyalty', { credentials: 'same-origin', cache: 'no-store' }).then(function (r) { return r.json(); })
@@ -93,6 +95,7 @@
     });
     var tc = cartCents();
     if (tc != null) sBody.appendChild(h('div', { class: 'order-total', text: 'Total ' + fmt(tc) + ' \u00b7 pay at pick up' }));
+    if (waitMin) sBody.appendChild(h('p', { class: 'muted wait-note', text: waitText() }));
     if (loyalty && cart.some(function (l) { return !l.food; })) sBody.appendChild(freeBox());
     sBody.appendChild(noteBox()); syncNote();
     sBody.appendChild(h('button', { type: 'button', class: 'btn btn-ghost fav-save', text: '\u2605 Save this order as a favourite', onclick: saveAsFavorite }));
@@ -153,6 +156,7 @@
         sBody.appendChild(sentTick());
         sBody.appendChild(h('p', { text: 'Thanks! Order #' + res.d.order_id + ' has been sent to the cafe.' }));
         sBody.appendChild(h('p', { class: 'muted', text: res.d.summary }));
+        if (waitMin) sBody.appendChild(h('p', { class: 'muted wait-note', text: waitText() }));
         if (res.d.total) sBody.appendChild(h('p', { class: 'order-total', text: 'Total ' + res.d.total + ' \u00b7 pay at pick up' }));
         if (res.d.comments) sBody.appendChild(h('p', { class: 'muted', text: 'Your note: ' + res.d.comments }));
         if (res.d.free_drink) sBody.appendChild(h('p', { class: 'free-tag', text: '\ud83c\udf81 Your free drink is included. Nothing to pay for it.' }));
@@ -229,6 +233,7 @@
   fetch('/api/menu', { credentials: 'same-origin' }).then(function (r) { return r.json(); }).then(function (menu) {
     menuEl.textContent = '';
     pricesOn = !!menu.prices_on;
+    waitMin = menu.estimate_min || null;
     cart.forEach(function (l) { if (!pricesOn) delete l.cents; });      // prices were switched off: forget old amounts
     var cat = menu.categories[0];
     if (!cat) { menuEl.textContent = 'No products yet.'; return; }

@@ -252,6 +252,13 @@ CREATE TABLE IF NOT EXISTS shop_images (
     data BLOB NOT NULL,
     updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
+-- "Sold out today": an admin marks a drink or food item sold out; the row carries the local date it was set, so it stops counting at midnight by itself.
+CREATE TABLE IF NOT EXISTS sold_out (
+    kind TEXT NOT NULL,              -- 'drink' or 'food'
+    item_id INTEGER NOT NULL,
+    day TEXT NOT NULL,               -- local date (Melbourne) it was marked, e.g. 2026-12-31
+    PRIMARY KEY (kind, item_id)
+);
 -- Suggestion Box: short ideas from customers; only admins can mark one implemented or rejected (status).
 CREATE TABLE IF NOT EXISTS suggestions (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -960,6 +967,53 @@ def logout():
     return redirect(url_for("login"))
 
 
+# ---------- estimated wait ("usually ready in about N min") ----------
+WAIT_ESTIMATE_DAYS = 30            # look at orders finished in the last month
+WAIT_ESTIMATE_MIN_ORDERS = 5       # fewer than this and no estimate is shown (a guess from two orders would mislead)
+WAIT_ESTIMATE_MAX_MINUTES = 60     # a wait longer than this was most likely a forgotten order, so it is left out
+WAIT_ESTIMATE_SHOW_MAX = 45        # if the usual wait is longer than this, say nothing rather than put off customers on a shaky number
+
+
+def estimated_wait_min(db, now=None):
+    """The shop's usual wait in whole minutes (order placed to staff tapping Ready), or None when there is not enough history.
+    It is the middle (median) of recent finished orders, so a few odd ones do not move it. Orders placed at about this time of
+    day (within an hour) are used when there are enough of them, because the morning rush is slower than a quiet afternoon."""
+    now = now or datetime.now(LOCAL_TZ)
+    since = (now.astimezone(timezone.utc) - timedelta(days=WAIT_ESTIMATE_DAYS)).strftime("%Y-%m-%d %H:%M:%S")
+    rows = db.execute("SELECT created_at, completed_at FROM orders WHERE status='done' AND completed_at IS NOT NULL AND created_at >= ? "
+                      "ORDER BY id DESC LIMIT 300", (since,)).fetchall()
+    all_waits, near = [], []
+    for r in rows:
+        try:
+            made = datetime.strptime(r["created_at"], "%Y-%m-%d %H:%M:%S")
+            m = (datetime.strptime(r["completed_at"], "%Y-%m-%d %H:%M:%S") - made).total_seconds() / 60
+        except (TypeError, ValueError):
+            continue
+        if not 0 <= m <= WAIT_ESTIMATE_MAX_MINUTES:
+            continue
+        all_waits.append(m)
+        if abs(to_local(r["created_at"]).hour - now.hour) <= 1:
+            near.append(m)
+    sample = near if len(near) >= WAIT_ESTIMATE_MIN_ORDERS else all_waits
+    if len(sample) < WAIT_ESTIMATE_MIN_ORDERS:
+        return None
+    sample.sort()
+    mid = len(sample) // 2
+    median = sample[mid] if len(sample) % 2 else (sample[mid - 1] + sample[mid]) / 2
+    minutes = max(1, int(median + 0.5))
+    return minutes if minutes <= WAIT_ESTIMATE_SHOW_MAX else None
+
+
+def friendly_greeting(first_name, now=None):
+    """"Good morning, Sam" by Melbourne time (4am to noon morning, noon to 5pm afternoon, 5pm to 10pm evening), else "Hi Sam"."""
+    h = (now or datetime.now(LOCAL_TZ)).hour
+    part = "Good morning" if 4 <= h < 12 else "Good afternoon" if 12 <= h < 17 else "Good evening" if 17 <= h < 22 else "Hi"
+    return f"{part}, {first_name}"
+
+
+STANDARD_GREETING = "Hi {first_name}, welcome to"      # the greeting every shop starts with; a shop that wrote its own keeps it
+
+
 # ---------- pages ----------
 @app.route("/")
 def index():
@@ -986,20 +1040,49 @@ def home():
         "SELECT 1 FROM orders WHERE user_id=? AND status='done' LIMIT 1", (g.user["id"],)).fetchone() is not None
     return render_template("home.html", active="home", usual=usual, offer_reminder=offer_reminder, usual_text=usual_text, usual_total=usual_total,
                            hours_line=hours_note(), shop_message=(msg["value"] if msg else ""),
-                           loyalty=loyalty.status(db, SHOP_SETTINGS, g.user["id"]), hero=home_photo_version(db))
+                           loyalty=loyalty.status(db, SHOP_SETTINGS, g.user["id"]), hero=home_photo_version(db),
+                           greeting_line=(friendly_greeting(g.user["name"].split()[0]) if SHOP_SETTINGS["welcome"]["greeting"] == STANDARD_GREETING
+                                          and not g.user["is_admin"] else
+                                          SHOP_SETTINGS["welcome"]["greeting"].replace("{first_name}", g.user["name"].split()[0])))
 
 
 @app.route("/api/menu")
 @login_required
 def api_menu():
     db = get_db()
-    return menu.get_menu(db, prices=prices.prices_visible(db, SHOP_SETTINGS))
+    m = menu.get_menu(db, prices=prices.prices_visible(db, SHOP_SETTINGS), sold_out=sold_out_set(db))
+    m["estimate_min"] = estimated_wait_min(db)      # "usually ready in about N min", or None when there is not enough history
+    return m
+
+
+def sold_out_set(db):
+    """What an admin has marked sold out today, as {("drink", id), ("food", id)}. Rows from earlier days no longer count."""
+    today = datetime.now(LOCAL_TZ).strftime("%Y-%m-%d")
+    return {(r["kind"], r["item_id"]) for r in db.execute("SELECT kind, item_id FROM sold_out WHERE day=?", (today,))}
+
+
+def menu_snapshot(db):
+    """The Menu & Prices data, plus which items are sold out today (so the page can show the button state)."""
+    snap = prices.snapshot(db, SHOP_SETTINGS)
+    sold = sold_out_set(db)
+    for d in snap["drinks"]:
+        d["sold_out"] = ("drink", d["id"]) in sold
+    for f in snap["food"]:
+        f["sold_out"] = ("food", f["id"]) in sold
+    for sec in snap["sections"]:
+        for f in sec["items"]:
+            f["sold_out"] = ("food", f["id"]) in sold
+    snap["sold_out_count"] = sum(1 for k in sold if (k[0] == "drink" and any(d["id"] == k[1] for d in snap["drinks"]))
+                                 or (k[0] == "food" and (any(f["id"] == k[1] for f in snap["food"])
+                                                         or any(f["id"] == k[1] for sec in snap["sections"] for f in sec["items"]))))
+    return snap
 
 
 def build_order_lines(db, raw_items):
     """Validate the cart against the menu tables; return (lines, error)."""
     if not isinstance(raw_items, list) or not raw_items or len(raw_items) > 30:
         return None, "Your order is empty."
+    sold = sold_out_set(db)
     lines = []
     for it in raw_items:
         if isinstance(it, dict) and it.get("food_id") is not None:     # a food line: just the item and how many
@@ -1013,6 +1096,8 @@ def build_order_lines(db, raw_items):
                               "WHERE f.id=? AND f.active=1 AND (f.section_id IS NULL OR s.active=1)", (food_id,)).fetchone()
             if not food:
                 return None, "That item is no longer available."
+            if ("food", food["id"]) in sold:
+                return None, f"Sorry, {food['name']} is sold out today."
             lines.append({"p": {"id": None, "name": food["name"]}, "food": food, "size": None, "milk": None, "amt": None,
                           "sugar": None, "flavour": None, "qty": qty, "extras": []})
             continue
@@ -1034,6 +1119,8 @@ def build_order_lines(db, raw_items):
             "WHERE ps.product_id=? AND s.id=?", (pid, size_id)).fetchone()
         if not p or not size:
             return None, "That item is no longer available."
+        if ("drink", p["id"]) in sold:
+            return None, f"Sorry, {p['name']} is sold out today."
         milk = amt = None
         if p["milk_mode"] == "none":
             milk_id = amt_id = None
@@ -1797,7 +1884,7 @@ def prices_page():
 @app.route("/admin/api/prices")
 @admin_required
 def api_prices():
-    return prices.snapshot(get_db(), SHOP_SETTINGS)
+    return menu_snapshot(get_db())
 
 
 @app.route("/admin/api/prices", methods=["POST"])
@@ -1808,7 +1895,7 @@ def api_prices_save():
     err = prices.set_prices(get_db(), request.get_json(silent=True) or {})
     if err:
         return {"error": err}, 400
-    return prices.snapshot(get_db(), SHOP_SETTINGS)
+    return menu_snapshot(get_db())
 
 
 @app.route("/admin/api/prices/enabled", methods=["POST"])
@@ -1820,7 +1907,7 @@ def api_prices_enabled():
         return {"error": err, "missing": gaps, "upgrade": not prices.plan_is_plus(SHOP_SETTINGS)}, (
             403 if not prices.plan_is_plus(SHOP_SETTINGS) else 400)
     log_activity("prices " + ("on" if data.get("enabled") is True else "off"), g.user["username"])
-    return prices.snapshot(get_db(), SHOP_SETTINGS)
+    return menu_snapshot(get_db())
 
 
 @app.route("/admin/api/options/<kind>", methods=["POST"])
@@ -1835,7 +1922,7 @@ def api_option_add(kind):
     _id, err = prices.add_option(get_db(), SHOP_SETTINGS, kind, data.get("name"), price)
     if err:
         return {"error": err}, 400
-    return prices.snapshot(get_db(), SHOP_SETTINGS), 201
+    return menu_snapshot(get_db()), 201
 
 
 @app.route("/admin/api/options/<kind>/<int:option_id>", methods=["POST"])
@@ -1848,7 +1935,7 @@ def api_option_update(kind, option_id):
     err = prices.update_option(get_db(), kind, option_id, changes)
     if err:
         return {"error": err}, 400
-    return prices.snapshot(get_db(), SHOP_SETTINGS)
+    return menu_snapshot(get_db())
 
 
 @app.route("/admin/api/drinks", methods=["POST"])
@@ -1861,7 +1948,7 @@ def api_drink_add():
     if err:
         return {"error": err}, 400
     log_activity("drink added", g.user["username"], f"name={str(data.get('name'))[:40]!r}")
-    return prices.snapshot(get_db(), SHOP_SETTINGS), 201
+    return menu_snapshot(get_db()), 201
 
 
 @app.route("/admin/api/drinks/<int:product_id>", methods=["POST"])
@@ -1878,7 +1965,7 @@ def api_drink_update(product_id):
         log_activity("drink " + ("restored" if changes["active"] else "removed"), g.user["username"], f"id={product_id}")
     if "edit" in changes:
         log_activity("drink edited", g.user["username"], f"id={product_id}")
-    return prices.snapshot(get_db(), SHOP_SETTINGS)
+    return menu_snapshot(get_db())
 
 
 @app.route("/admin/api/food", methods=["POST"])
@@ -1891,7 +1978,7 @@ def api_food_add():
     if err:
         return {"error": err}, 400
     log_activity("food added", g.user["username"], f"name={str(data.get('name'))[:40]!r}")
-    return prices.snapshot(get_db(), SHOP_SETTINGS), 201
+    return menu_snapshot(get_db()), 201
 
 
 @app.route("/admin/api/food/<int:food_id>", methods=["POST"])
@@ -1907,7 +1994,41 @@ def api_food_update(food_id):
         log_activity("food edited", g.user["username"], f"id={food_id}")
     if "active" in data:
         log_activity("food " + ("restored" if data["active"] else "removed"), g.user["username"], f"id={food_id}")
-    return prices.snapshot(get_db(), SHOP_SETTINGS)
+    return menu_snapshot(get_db())
+
+
+@app.route("/admin/api/sold-out", methods=["POST"])
+@admin_required
+def api_sold_out():
+    """Admins only: mark one drink or food item sold out for today, or put it back. {"kind": "drink"|"food", "id": n, "sold_out": bool}
+    or {"clear": true} to put everything back on."""
+    db = get_db()
+    data = request.get_json(silent=True) or {}
+    if data.get("clear") is True:
+        db.execute("DELETE FROM sold_out")
+        db.commit()
+        log_activity("sold out cleared", g.user["username"])
+        return menu_snapshot(db)
+    kind = data.get("kind")
+    try:
+        item_id = int(data.get("id"))
+    except (TypeError, ValueError):
+        return {"error": "Which item?"}, 400
+    if kind not in ("drink", "food") or not isinstance(data.get("sold_out"), bool):
+        return {"error": "Which item?"}, 400
+    table = "products" if kind == "drink" else "food_items"
+    row = db.execute(f"SELECT name FROM {table} WHERE id=? AND active=1", (item_id,)).fetchone()
+    if not row:
+        return {"error": "That item is not on the menu."}, 404
+    today = datetime.now(LOCAL_TZ).strftime("%Y-%m-%d")
+    db.execute("DELETE FROM sold_out WHERE day<>?", (today,))          # tidy up yesterday's rows
+    if data["sold_out"]:
+        db.execute("INSERT OR REPLACE INTO sold_out (kind, item_id, day) VALUES (?,?,?)", (kind, item_id, today))
+    else:
+        db.execute("DELETE FROM sold_out WHERE kind=? AND item_id=?", (kind, item_id))
+    db.commit()
+    log_activity("sold out" if data["sold_out"] else "back on", g.user["username"], f"{kind} id={item_id}")
+    return menu_snapshot(db)
 
 
 @app.route("/admin/api/sections", methods=["POST"])
@@ -1918,7 +2039,7 @@ def api_section_add():
     if err:
         return {"error": err}, 400
     log_activity("section added", g.user["username"], f"name={str(data.get('name'))[:40]!r}")
-    snap = prices.snapshot(get_db(), SHOP_SETTINGS)
+    snap = menu_snapshot(get_db())
     snap["new_section_id"] = _id
     return snap, 201
 
@@ -1934,7 +2055,7 @@ def api_section_update(section_id):
         log_activity("section renamed", g.user["username"], f"id={section_id}")
     if "active" in data:
         log_activity("section " + ("restored" if data["active"] else "removed"), g.user["username"], f"id={section_id}")
-    return prices.snapshot(get_db(), SHOP_SETTINGS)
+    return menu_snapshot(get_db())
 
 
 @app.route("/admin/api/sections/<int:section_id>/delete", methods=["POST"])
@@ -1944,7 +2065,7 @@ def api_section_delete(section_id):
     if err:
         return {"error": err}, 400
     log_activity("section deleted", g.user["username"], f"id={section_id}")
-    return prices.snapshot(get_db(), SHOP_SETTINGS)
+    return menu_snapshot(get_db())
 
 
 @app.route("/privacy")
@@ -2745,7 +2866,7 @@ def api_home_status():
         when = "today" if days <= 0 else "yesterday" if days == 1 else f"{days} days ago"
         last = {"id": r["id"], "when": when, **items_and_total(db, r),
                 "can_reorder": bool(items) and all(i["food_id"] or (i["product_id"] and i["size_id"]) for i in items)}
-    return {"pending": pending, "ready": ready, "last": last}
+    return {"pending": pending, "ready": ready, "last": last, "estimate_min": estimated_wait_min(db) if pending else None}
 
 
 @app.route("/api/my-orders")
@@ -2776,6 +2897,7 @@ def api_my_orders():
         **items_and_total(db, r),
     } for r in rows]
     return {"orders": orders, "page": page, "pages": pages, "total": total, "per_page": MY_ORDERS_PER_PAGE,
+            "estimate_min": estimated_wait_min(db) if any(o["ahead"] is not None for o in orders) else None,
             "now": fmt_local(datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S"), with_date=False)}
 
 

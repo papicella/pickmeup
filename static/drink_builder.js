@@ -48,7 +48,9 @@
     }
     var head = h('button', { class: 'prod-head', type: 'button', 'aria-expanded': 'false' }, [
       window.PregoIcons ? window.PregoIcons.make(p.name) : null,
-      h('span', { class: 'prod-name', text: p.name }), from, h('span', { class: 'chev', text: '▾' })]);
+      h('span', { class: 'prod-name', text: p.name }), p.sold_out ? null : from,
+      p.sold_out ? h('span', { class: 'sold-tag', text: 'Sold out today' }) : h('span', { class: 'chev', text: '▾' })]);
+    if (p.sold_out) { head.disabled = true; head.classList.add('is-sold'); root.classList.add('is-sold'); }
     head.addEventListener('click', function () {
       var open = body.hasAttribute('hidden');
       document.querySelectorAll('.opt-body').forEach(function (b) { b.setAttribute('hidden', ''); });
@@ -242,8 +244,9 @@
     var head = h('button', { class: 'prod-head', type: 'button', 'aria-expanded': 'false' }, [
       window.PregoIcons ? window.PregoIcons.make(f.name, false, true, hint) : null,
       h('span', { class: 'prod-name', text: f.name }),
-      money ? h('span', { class: 'prod-from', text: fmt(f.price_cents) }) : null,
-      h('span', { class: 'chev', text: '\u25be' })]);
+      money && !f.sold_out ? h('span', { class: 'prod-from', text: fmt(f.price_cents) }) : null,
+      f.sold_out ? h('span', { class: 'sold-tag', text: 'Sold out today' }) : h('span', { class: 'chev', text: '\u25be' })]);
+    if (f.sold_out) { head.disabled = true; head.classList.add('is-sold'); root.classList.add('is-sold'); }
     head.addEventListener('click', function () {
       var closed = body.hasAttribute('hidden');
       document.querySelectorAll('.opt-body').forEach(function (x) { x.setAttribute('hidden', ''); });

@@ -27,6 +27,7 @@
     t.appendChild(step('Ready', o.done ? 'done' + (just ? ' just' : '') : '', o.done ? '\u2713' : ''));
     return t;
   }
+  var estimate = null;      // the shop's usual wait in minutes (from the server), or null
   function card(o) {
     var c = h('article', 'order cust ' + (o.done ? 'is-done' : 'is-pending')); c.id = 'order-' + o.id;
     var top = h('div', 'order-top');
@@ -54,7 +55,8 @@
     c.appendChild(h('div', 'order-state', o.done
       ? 'Your order is ready – completed at ' + o.completed_at + '.'
       : 'We’ve got your order and are making it now.' + (o.ahead == null ? '' : o.ahead === 0 ? ' You’re next up!'
-        : ' There ' + (o.ahead === 1 ? 'is 1 order' : 'are ' + o.ahead + ' orders') + ' ahead of yours.')));
+        : ' There ' + (o.ahead === 1 ? 'is 1 order' : 'are ' + o.ahead + ' orders') + ' ahead of yours.')
+        + (estimate ? ' Usually ready in about ' + estimate + (estimate === 1 ? ' minute.' : ' minutes.') : '')));
     if (o.done) {
       var rb = h('button', 'btn reorder needs-ordering', 'Re-order');
       rb.type = 'button';
@@ -101,6 +103,7 @@
       .then(function (r) { if (!r.ok) throw new Error(); return r.json(); })
       .then(function (d) {
         page = d.page;      // the server keeps this inside the real range
+        estimate = d.estimate_min || null;
         updated.textContent = 'Updated ' + d.now + ' · refreshes automatically';
         list.textContent = '';
         renderPagers(d);

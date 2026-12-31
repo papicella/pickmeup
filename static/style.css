@@ -1064,3 +1064,30 @@ h1{font-weight:800;font-size:1.5rem;font-size:clamp(1.45rem,1.25rem + 1vw,1.85re
 .auth .keep-row{display:flex;align-items:flex-start;gap:10px;margin:2px 0 14px;font-weight:600;cursor:pointer}
 .auth .keep-row input{flex:none;width:22px;height:22px;margin:1px 0 0;accent-color:var(--coffee)}
 .auth .keep-row small{display:block;font-weight:400;color:var(--muted);font-size:13px}
+
+/* ---- Friendlier Home welcome (customers; the admin's Home keeps its own look) ---- */
+.welcome:not(.is-admin) .hi{font-size:1.1rem;font-weight:600}
+.welcome:not(.is-admin) .ask{margin:0 0 14px;color:#fff;font-weight:500;text-shadow:0 1px 8px rgba(0,0,0,.28)}
+.welcome:not(.is-admin) .hero-row .btn{padding:18px 20px;font-size:1.18rem;min-height:62px;box-shadow:0 6px 18px rgba(0,0,0,.22)}
+.welcome .usual-tip{max-width:36ch;margin:14px auto 0}
+.wait-note{margin:8px 0 0}
+@media(prefers-reduced-motion:no-preference){
+  .welcome:not(.is-admin) .hi,.welcome:not(.is-admin) h1,.welcome:not(.is-admin) .ask,.welcome:not(.is-admin) .hero-row,.welcome:not(.is-admin) .home-links{animation:homein .5s ease-out both}
+  .welcome:not(.is-admin) h1{animation-delay:.06s}
+  .welcome:not(.is-admin) .ask{animation-delay:.12s}
+  .welcome:not(.is-admin) .hero-row{animation-delay:.18s}
+  .welcome:not(.is-admin) .home-links{animation-delay:.26s}
+  @keyframes homein{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+}
+
+/* Settings: preview of the loyalty card as customers see it */
+.loy-preview-label{margin:14px 0 6px;font-weight:600}
+.loy-preview{margin-top:0}
+
+/* Sold out today: greyed, not tappable on Place Order; a tag and a toggle for admins on Menu & Prices */
+.sold-tag{flex:none;font-size:.78rem;font-weight:700;padding:3px 10px;border-radius:999px;background:var(--cream);color:var(--muted-2);border:1px solid var(--latte)}
+.prod.is-sold{opacity:.7;box-shadow:none}
+.prod.is-sold .prod-head{cursor:not-allowed}
+.prod.is-sold .prod-name,.prod.is-sold .prod-ico{opacity:.6}
+.px-tools .btn.is-on{background:var(--ok-4);border-color:var(--ok-1);color:var(--ok-1)}
+.px-foodinfo .sold-tag,.px-drinkhead .sold-tag{margin-left:8px}

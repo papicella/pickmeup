@@ -80,10 +80,12 @@
       var head = h('div', 'px-drinkhead');
       if (window.PregoIcons) head.appendChild(window.PregoIcons.make(d.name, true));
       head.appendChild(h('div', 'px-name', d.name));
+      if (d.sold_out) head.appendChild(h('span', 'sold-tag', 'Sold out today'));
       r.appendChild(head);
       var tools = h('div', 'px-tools');
       tools.appendChild(tool('\u25B2', 'Move ' + d.name + ' up', di === 0, function () { drinkAct(d.id, { move: 'up' }); }));
       tools.appendChild(tool('\u25BC', 'Move ' + d.name + ' down', di === snap.drinks.length - 1, function () { drinkAct(d.id, { move: 'down' }); }));
+      tools.appendChild(soldTool('drink', d));
       tools.appendChild(tool('Edit', 'Edit ' + d.name, false, function () { openEdit(d, r); }));
       tools.appendChild(tool('Rename', 'Rename ' + d.name, false, function () {
         var n = window.prompt('New name for ' + d.name, d.name); if (n != null && n.trim()) drinkAct(d.id, { name: n });
@@ -273,6 +275,17 @@
     var b = h('button', 'btn btn-small btn-ghost', text); b.type = 'button'; b.setAttribute('aria-label', label); b.disabled = disabled;
     b.addEventListener('click', fn); return b;
   }
+  // "Sold out today": one tap stops customers ordering the item until midnight (Melbourne time), or until you put it back.
+  function soldTool(kind, item) {
+    var on = !!item.sold_out;
+    var b = tool(on ? 'Put back' : 'Sold out', (on ? 'Put back ' : 'Mark sold out today: ') + item.name, false, function () {
+      if (guardDirty()) return;
+      api('POST', '/admin/api/sold-out', { kind: kind, id: item.id, sold_out: !on })
+        .then(function (res) { done(res, on ? item.name + ' is back on.' : item.name + ' is sold out until midnight.'); });
+    });
+    if (on) b.classList.add('is-on');
+    return b;
+  }
   function guardDirty() { if (dirty) { say('Save your price changes first (or reload the page to drop them).', true); return true; } return false; }
   function act(kind, id, body) {
     if (guardDirty()) return;
@@ -295,11 +308,13 @@
     cfg.items.forEach(function (f) {
       var r = h('div', 'px-row px-food');
       var info = h('div', 'px-foodinfo'); info.appendChild(h('div', 'px-name', f.name));
+      if (f.sold_out) info.appendChild(h('span', 'sold-tag', 'Sold out today'));
       if (f.description) info.appendChild(h('div', 'muted px-fooddesc', f.description));
       if (window.PregoIcons) r.appendChild(window.PregoIcons.make(f.name, true, true, cfg.title));
       r.appendChild(info);
       if (snap.plus) r.appendChild(h('div', f.price_cents == null ? 'px-foodprice muted' : 'px-foodprice', f.price_cents == null ? 'No price set' : '$' + toDollars(f.price_cents)));
       var tools = h('div', 'px-tools');
+      tools.appendChild(soldTool('food', f));
       tools.appendChild(tool('Edit', 'Edit ' + f.name, false, function () { openFoodEdit(f, r); }));
       tools.appendChild(tool('Remove', 'Remove ' + f.name, false, function () {
         if (window.confirm('Remove ' + f.name + ' from the menu? You can bring it back later from Removed food.')) foodAct(f.id, { active: false });

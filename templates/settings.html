@@ -58,6 +58,14 @@
     <select id="loyTarget"{% if not loyalty_plus %} disabled{% endif %}>{% for n in (5, 8, 10, 15) %}<option value="{{ n }}"{{ ' selected' if n == 10 }}>{{ n }}</option>{% endfor %}</select>
     <span>drinks</span></div>
   <p class="muted" id="loyStatus" role="status"></p>
+  <div id="loyPreview" hidden>
+    <p class="muted loy-preview-label">This is what customers see on their Home page:</p>
+    <section class="loyalty loy-preview" aria-label="Loyalty card preview">
+      <h2>&#127873; A free drink every <span id="loyPrevN">10</span> coffees</h2>
+      <div class="loy-dots loy-demo" id="loyPrevDots" role="img" aria-label="Loyalty card preview"></div>
+      <p class="muted">Every coffee you order earns a stamp, automatically, so three coffees in one order earn three stamps (food doesn't count). After <span id="loyPrevN2">10</span> coffees your next drink is free, then it starts again.</p>
+    </section>
+  </div>
 </div>
 <script src="{{ url_for('static', filename='loyalty_admin.js') }}"></script>
 {% endif %}
