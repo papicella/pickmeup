@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block title %}Shop Hours - {{ shop.name }}{% endblock %}
+{% block body %}
+<h1>Settings</h1>
+{% include "_settings_tabs.html" %}
+<div class="card hours-card" id="hoursCard">
+  <h2>Shop Hours</h2>
+  <p class="muted">Set when customers can order. Outside these hours they see when you open next, and can&rsquo;t send an order. Staff can still place orders at any time. Times are Melbourne time.</p>
+  <label class="done-switch alert-toggle"><span class="done-label" id="hoursOnLabel">{{ 'Only take orders during these hours' if form.on else 'Taking orders at any time' }}</span><input type="checkbox" class="sw-input" id="hoursOn"{% if form.on %} checked{% endif %}><span class="sw-track"></span></label>
+  <div class="hours-rows" id="hoursRows"{% if not form.on %} hidden{% endif %}>
+    {% for key, label in groups %}
+    {% set v = form[key] %}
+    <div class="hours-row" data-key="{{ key }}">
+      <div class="hours-day">
+        <label class="hours-open"><input type="checkbox" class="hours-check"{% if v %} checked{% endif %} aria-label="Open on {{ label }}"> <strong>{{ label }}</strong></label>
+        <span class="hours-closed muted"{% if v %} hidden{% endif %}>Closed</span>
+      </div>
+      <div class="hours-times"{% if not v %} hidden{% endif %}>
+        <label>Open <input type="time" class="hours-open-t" step="300" value="{{ v.open if v else '07:00' }}"></label>
+        <label>Close <input type="time" class="hours-close-t" step="300" value="{{ v.close if v else '15:00' }}"></label>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+  <p class="hours-now" id="hoursText">{% if hours_text %}Customers see: <strong>{{ hours_text }}</strong>{% else %}No set hours. Customers can order at any time (unless you pause ordering).{% endif %}</p>
+  <div class="msg-row"><span></span><button type="button" class="btn btn-small" id="hoursSave">Save hours</button></div>
+  <p class="muted" id="hoursStatus" role="status"></p>
+</div>
+<script src="{{ url_for('static', filename='shop_hours.js') }}"></script>
+{% endblock %}

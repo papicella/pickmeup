@@ -1047,3 +1047,15 @@ h1{font-weight:800;font-size:1.5rem;font-size:clamp(1.45rem,1.25rem + 1vw,1.85re
 .photo-prev img{display:block;width:100%;max-height:190px;object-fit:cover;border-radius:12px;border:1px solid var(--latte)}
 .photo-btns{display:flex;flex-wrap:wrap;gap:10px;margin-top:6px}
 .photo-card [hidden]{display:none!important}
+
+/* ---- Settings > Shop Hours ---- */
+.hours-rows{margin:12px 0 4px;display:flex;flex-direction:column;gap:10px}
+.hours-row{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 14px;padding:12px 14px;border:1px solid var(--latte);border-radius:14px;background:var(--cream)}
+.hours-day{display:flex;align-items:center;gap:10px;min-width:160px}
+.hours-open{display:flex;align-items:center;gap:8px;cursor:pointer}
+.hours-check{width:22px;height:22px;accent-color:var(--coffee)}
+.hours-times{display:grid;grid-template-columns:1fr 1fr;gap:10px;flex:1 1 240px;max-width:340px}
+.hours-times label{display:flex;flex-direction:column;align-items:flex-start;gap:4px;font-size:13px;color:var(--muted);min-width:0}
+.hours-times input[type=time]{width:100%;min-width:0;box-sizing:border-box;min-height:44px;padding:6px 10px;border:1px solid var(--latte);border-radius:10px;font:inherit;color:var(--text);background:var(--card)}
+.hours-now{margin:12px 0 4px}
+.hours-card [hidden]{display:none!important}

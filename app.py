@@ -15,7 +15,7 @@ from zoneinfo import ZoneInfo
 from functools import wraps
 
 from cryptography.hazmat.primitives import serialization
-from flask import (Flask, abort, flash, g, redirect, render_template,
+from flask import (Flask, abort, flash, g, has_request_context, redirect, render_template,
                    request, send_from_directory, session, url_for)
 from py_vapid import Vapid
 from pywebpush import WebPushException, webpush
@@ -507,43 +507,117 @@ PAUSE_DEFAULT_MSG = "We’re not taking orders right now. Please check back soon
 PAUSE_MSG_MAX = 140
 
 
-def shop_closed(now=None):
-    """True when the shop's opening hours (shops/<shop>.json "hours", Melbourne time) say it is closed right now."""
+def _json_schedule():
+    """The opening hours in the shop's settings file as seven entries (Monday to Sunday): (open_min, close_min), or None when closed that day.
+    None overall means the file has no hours at all (always open)."""
     h = SHOP_SETTINGS.get("hours")
     if not h:
+        return None
+    return [(h["open_min"], h["close_min"]) if d in h["weekdays"] else None for d in range(7)]
+
+
+def _clean_schedule(days):
+    """A saved schedule if it is seven entries of None or [open_min, close_min] that make sense, else None."""
+    if not isinstance(days, list) or len(days) != 7:
+        return None
+    out = []
+    for d in days:
+        if d is None:
+            out.append(None)
+        elif (isinstance(d, (list, tuple)) and len(d) == 2 and all(isinstance(x, int) and not isinstance(x, bool) for x in d)
+              and 0 <= d[0] < d[1] <= 1439):
+            out.append((d[0], d[1]))
+        else:
+            return None
+    return out
+
+
+def hours_schedule(db=None):
+    """The opening hours in force: seven entries (Monday to Sunday) of (open_min, close_min) or None when closed that day,
+    or None overall when the shop takes orders at any time. What the owner saved in Settings > Shop Hours wins; otherwise
+    the hours in the shop's settings file are used (so a shop that never opens that page behaves exactly as before)."""
+    row = None
+    try:
+        if db is None and has_request_context():
+            db = get_db()
+        if db is not None:
+            row = db.execute("SELECT value FROM settings WHERE key='shop_hours'").fetchone()
+        else:
+            with closing(sqlite3.connect(DB_PATH)) as c:
+                row = c.execute("SELECT value FROM settings WHERE key='shop_hours'").fetchone()
+    except sqlite3.Error:
+        row = None
+    if row:
+        try:
+            saved = json.loads(row[0])
+        except (TypeError, ValueError):
+            saved = None
+        if isinstance(saved, dict):
+            if saved.get("on") is False:
+                return None
+            sched = _clean_schedule(saved.get("days"))
+            if sched:
+                return sched
+    return _json_schedule()
+
+
+def hours_summary(sched):
+    """The hours in words, for example "Mon to Fri 4:30 am to 4:30 pm, Sat and Sun closed". None when there are no set hours."""
+    if not sched:
+        return None
+    parts, i = [], 0
+    while i < 7:
+        j = i
+        while j + 1 < 7 and sched[j + 1] == sched[i]:
+            j += 1
+        days = WEEKDAYS[i] if i == j else (f"{WEEKDAYS[i]} and {WEEKDAYS[j]}" if j == i + 1 else f"{WEEKDAYS[i]} to {WEEKDAYS[j]}")
+        when = "closed" if sched[i] is None else f"{clock_text(*divmod(sched[i][0], 60))} to {clock_text(*divmod(sched[i][1], 60))}"
+        parts.append(f"{days} {when}")
+        i = j + 1
+    return ", ".join(parts)
+
+
+def shop_closed(now=None):
+    """True when the shop's opening hours (Settings > Shop Hours, or the shop's settings file; Melbourne time) say it is closed right now."""
+    sched = hours_schedule()
+    if not sched:
         return False
     now = now or datetime.now(LOCAL_TZ)
+    day = sched[now.weekday()]
     minutes = now.hour * 60 + now.minute
-    return not (now.weekday() in h["weekdays"] and h["open_min"] <= minutes < h["close_min"])
+    return not (day and day[0] <= minutes < day[1])
 
 
 def next_open_phrase(now=None):
     """When the shop next opens, in words: "today at 4:30 am", "tomorrow at 4:30 am", "on Monday at 4:30 am"."""
-    h = SHOP_SETTINGS.get("hours")
-    if not h:
+    sched = hours_schedule()
+    if not sched:
         return None
     now = now or datetime.now(LOCAL_TZ)
-    at = clock_text(*divmod(h["open_min"], 60))
-    if now.weekday() in h["weekdays"] and now.hour * 60 + now.minute < h["open_min"]:
-        return f"today at {at}"
+    today = sched[now.weekday()]
+    if today and now.hour * 60 + now.minute < today[0]:
+        return f"today at {clock_text(*divmod(today[0], 60))}"
     for d in range(1, 8):
         wd = (now.weekday() + d) % 7
-        if wd in h["weekdays"]:
+        if sched[wd]:
+            at = clock_text(*divmod(sched[wd][0], 60))
             return f"tomorrow at {at}" if d == 1 else f"on {WEEKDAY_NAMES[wd]} at {at}"
     return None
 
 
 def hours_note(now=None):
     """The opening-hours line on the Home page (None when the shop has no set hours)."""
-    h = SHOP_SETTINGS.get("hours")
-    if not h:
+    sched = hours_schedule()
+    if not sched:
         return None
     now = now or datetime.now(LOCAL_TZ)
-    if now.weekday() in h["weekdays"]:
-        if now.hour * 60 + now.minute >= h["close_min"]:
+    today = sched[now.weekday()]
+    if today:
+        if now.hour * 60 + now.minute >= today[1]:
             return None        # closing time has passed: the "We are closed ... we open tomorrow" banner already says it
-        return f"Open today {clock_text(*divmod(h['open_min'], 60))} to {clock_text(*divmod(h['close_min'], 60))}"
-    return f"Closed today. We open {next_open_phrase(now)}."
+        return f"Open today {clock_text(*divmod(today[0], 60))} to {clock_text(*divmod(today[1], 60))}"
+    nxt = next_open_phrase(now)
+    return f"Closed today. We open {nxt}." if nxt else "Closed today."
 
 
 def get_ordering(db):
@@ -1378,7 +1452,8 @@ def settings():
     themes = [{"name": n, "label": t["label"], "swatches": t["swatches"]} for n, t in THEMES.items()]
     return render_template("settings.html", active="settings", themes=themes, current_theme=current_theme(),
                            loyalty_plus=loyalty.plan_is_plus(SHOP_SETTINGS),
-                           hero=home_photo_version(get_db()) if g.user["is_admin"] else None)
+                           hero=home_photo_version(get_db()) if g.user["is_admin"] else None,
+                           hours_text=hours_summary(hours_schedule()))
 
 
 @app.route("/api/loyalty")
@@ -1407,6 +1482,67 @@ def api_loyalty_settings():
                 403 if not loyalty.plan_is_plus(SHOP_SETTINGS) else 400)
         log_activity("loyalty " + ("on" if on else "off"), g.user["username"])
     return loyalty_settings(db)
+
+
+# ---------- Shop Hours (admins set them in Settings; customers cannot order outside them, staff always can) ----------
+HOURS_GROUPS = (("weekdays", "Weekdays (Monday to Friday)", (0, 1, 2, 3, 4)), ("sat", "Saturday", (5,)), ("sun", "Sunday", (6,)))
+
+
+def _hhmm(minutes):
+    return f"{minutes // 60:02d}:{minutes % 60:02d}"
+
+
+def hours_form(db):
+    """The hours as the Shop Hours page shows them: on/off, and open/close (or None for closed) for weekdays, Saturday and Sunday."""
+    sched = hours_schedule(db)
+    on = bool(sched)
+    if not on:      # no set hours: show sensible starting times for when the owner switches them on
+        sched = [(7 * 60, 15 * 60)] * 5 + [(8 * 60, 12 * 60), None]
+    out = {"on": on}
+    for key, _label, days in HOURS_GROUPS:
+        d = sched[days[0]]
+        out[key] = {"open": _hhmm(d[0]), "close": _hhmm(d[1])} if d else None
+    return out
+
+
+@app.route("/settings/hours")
+@admin_required
+def shop_hours():
+    db = get_db()
+    return render_template("hours.html", active="hours", form=hours_form(db), groups=[(k, label) for k, label, _d in HOURS_GROUPS],
+                           hours_text=hours_summary(hours_schedule(db)))
+
+
+@app.route("/admin/api/hours", methods=["GET", "POST"])
+@admin_required
+def api_hours():
+    db = get_db()
+    if request.method == "POST":
+        data = request.get_json(silent=True) or {}
+        if data.get("on") is not True:
+            value = {"on": False}
+            summary = "no set hours"
+        else:
+            days = [None] * 7
+            for key, label, idx in HOURS_GROUPS:
+                v = data.get(key)
+                if v is None:
+                    continue
+                if not isinstance(v, dict) or not all(isinstance(v.get(k), str) and re.fullmatch(r"([01]\d|2[0-3]):[0-5]\d", v.get(k)) for k in ("open", "close")):
+                    return {"error": f"Please give {label} an opening and a closing time, or mark it closed."}, 400
+                o, c = (int(v[k][:2]) * 60 + int(v[k][3:]) for k in ("open", "close"))
+                if o >= c:
+                    return {"error": f"{label}: it must open earlier in the day than it closes."}, 400
+                for i in idx:
+                    days[i] = [o, c]
+            if not any(days):
+                return {"error": "The shop needs to be open on at least one day. To take orders at any time, turn the hours off instead."}, 400
+            value = {"on": True, "days": days}
+            summary = hours_summary(_clean_schedule(days))
+        db.execute("INSERT OR REPLACE INTO settings (key, value) VALUES ('shop_hours', ?)", (json.dumps(value),))
+        db.commit()
+        log_activity("shop hours", g.user["username"], summary)
+    return {"form": hours_form(db), "text": hours_summary(hours_schedule(db))}
 
 
 # ---------- Home page photo (admin uploads it in Settings; with none the Home page looks as it always did) ----------
