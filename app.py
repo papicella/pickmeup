@@ -10,6 +10,7 @@ import sqlite3
 import threading
 import time
 from contextlib import closing
+from functools import lru_cache
 from datetime import date, datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
 from functools import wraps
@@ -492,7 +493,7 @@ def current_theme(db=None):
 def inject_shop():
     theme = current_theme()
     return {"shop": SHOP_SETTINGS, "customer_guide_url": CUSTOMER_GUIDE_URL,
-            "theme_name": theme, "theme_color": THEMES[theme]["browser_color"]}
+            "theme_name": theme, "theme_color": THEMES[theme]["browser_color"], "splash_screens": SPLASH_SCREENS}
 
 
 @app.context_processor
@@ -782,7 +783,7 @@ def admin_set_ordering():
 
 @app.after_request
 def no_cache(resp):
-    if g.get("user") and request.endpoint != "home_photo":     # the home photo is cached (its address changes whenever it does)
+    if g.get("user") and request.endpoint not in ("home_photo", "splash"):     # the home photo and launch screens are cached (its address changes whenever it does)
         resp.headers["Cache-Control"] = "no-store"
     # browser safety headers: never shown inside another site's frame, no content-type guessing, HTTPS only
     resp.headers.setdefault("X-Content-Type-Options", "nosniff")
@@ -1703,6 +1704,49 @@ def root_icons(variant=None):
         abort(404)
     name = "apple-touch-icon.png" if "apple" in request.path else "icon-192.png"
     resp = send_from_directory(os.path.join(app.static_folder, SHOP_SETTINGS["icons_dir"]), name, mimetype="image/png")
+    resp.headers["Cache-Control"] = "public, max-age=86400"
+    return resp
+
+
+# Launch screen for the app when it is opened from an iPhone or iPad Home Screen (without one, iOS shows a blank page while the app loads).
+# iOS wants one image per screen size, so each is drawn on request from the shop's own icon, then kept in memory. Android builds its own from the manifest.
+# (css width, css height, pixel ratio) in portrait; iPads also get the landscape version, for a counter iPad that is turned on its side.
+_PHONES = [(320, 568, 2), (375, 667, 2), (414, 736, 3), (375, 812, 3), (414, 896, 2), (414, 896, 3),
+           (390, 844, 3), (428, 926, 3), (393, 852, 3), (430, 932, 3), (402, 874, 3), (440, 956, 3)]
+_PADS = [(744, 1133, 2), (768, 1024, 2), (810, 1080, 2), (820, 1180, 2), (834, 1112, 2),
+         (834, 1194, 2), (834, 1210, 2), (1024, 1366, 2), (1032, 1376, 2)]
+SPLASH_SCREENS = []          # what base.html lists: the media query and the image's pixel size
+for _w, _h, _r in _PHONES + _PADS:
+    _q = f"(device-width:{_w}px) and (device-height:{_h}px) and (-webkit-device-pixel-ratio:{_r})"
+    SPLASH_SCREENS.append({"media": _q + " and (orientation:portrait)", "size": f"{_w * _r}x{_h * _r}"})
+    if (_w, _h, _r) in _PADS:
+        SPLASH_SCREENS.append({"media": _q + " and (orientation:landscape)", "size": f"{_h * _r}x{_w * _r}"})
+SPLASH_SIZES = {tuple(int(n) for n in s["size"].split("x")) for s in SPLASH_SCREENS}
+
+
+@lru_cache(maxsize=64)
+def splash_png(width, height):
+    """The shop's icon centred on a plain screen the colour of the icon's own background, so the icon's edges disappear into it."""
+    from PIL import Image, ImageDraw          # imported here so the app still starts if Pillow is ever missing
+    import io
+    icon = Image.open(os.path.join(app.static_folder, SHOP_SETTINGS["icons_dir"], "icon-512.png")).convert("RGB")
+    side = min(icon.width, int(min(width, height) * 0.36))
+    icon = icon.resize((side, side), Image.LANCZOS)
+    mask = Image.new("L", (side * 4, side * 4), 0)                  # rounded corners, drawn large then shrunk so the edge is smooth
+    ImageDraw.Draw(mask).rounded_rectangle((0, 0, side * 4 - 1, side * 4 - 1), radius=int(side * 4 * 0.2237), fill=255)
+    mask = mask.resize((side, side), Image.LANCZOS)
+    canvas = Image.new("RGB", (width, height), icon.getpixel((0, 0)))
+    canvas.paste(icon, ((width - side) // 2, (height - side) // 2), mask)
+    buf = io.BytesIO()
+    canvas.save(buf, "PNG", compress_level=6)
+    return buf.getvalue()
+
+
+@app.route("/splash/<int:width>x<int:height>.png")
+def splash(width, height):
+    if (width, height) not in SPLASH_SIZES:            # only the real phone and iPad sizes, so nobody can ask for a huge picture
+        abort(404)
+    resp = app.response_class(splash_png(width, height), mimetype="image/png")
     resp.headers["Cache-Control"] = "public, max-age=86400"
     return resp
 

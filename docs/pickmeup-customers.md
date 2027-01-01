@@ -72,6 +72,8 @@ Tap it. A panel opens with the steps for your phone.
 3. Scroll down and tap **Add to Home Screen**.
 4. Tap **Add**.
 
+When you open the app from its Home Screen icon, your cafe's logo shows on a plain screen while it loads, like any other app.
+
 <img src="manual-images/33-add-to-home-iphone.png" alt="The panel on iPhone" width="390">
 
 #### Android phone (open the site in Chrome)

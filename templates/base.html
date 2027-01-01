@@ -29,6 +29,9 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="{{ shop.name }}">
+  {%- for s in splash_screens %}
+  <link rel="apple-touch-startup-image" media="{{ s.media }}" href="{{ url_for('splash', width=s.size.split('x')[0]|int, height=s.size.split('x')[1]|int) }}">
+  {%- endfor %}
   <title>{% block title %}{{ shop.name }}{% endblock %}</title>
   <script>try{if(localStorage.getItem('pregoText')==='large')document.documentElement.classList.add('text-large')}catch(e){}</script>   <!-- larger text, chosen in Settings, applied before the page paints -->
   <link rel="stylesheet" id="themeCss" href="{{ url_for('static', filename='themes/' ~ theme_name ~ '.css') }}">

@@ -71,7 +71,7 @@ until that date; see [section 9.10](#910-free-trial).
 | Secrets | **Secret Manager** | Session key, first admin password, reminder token. |
 | QR codes | `segno` | The printable QR poster. |
 
-Python dependencies (`requirements.txt`): `Flask`, `gunicorn`, `tzdata`, `segno`, `pywebpush`.
+Python dependencies (`requirements.txt`): `Flask`, `gunicorn`, `tzdata`, `segno`, `pywebpush`, `Pillow` (draws the launch screens).
 
 ---
 
@@ -857,6 +857,7 @@ All routes are in `app.py`. "C" = signed-in customer, "A" = admin only, "pub" = 
 | `/customers` (`/users` redirects) | A | Customer list |
 | `/poster` | A | Printable QR poster |
 | `/privacy`, `/manifest.webmanifest`, `/sw.js`, `/favicon.ico`, `/apple-touch-icon*.png`, `/.well-known/assetlinks.json` | pub | Static-like pages and PWA files |
+| `/splash/<w>x<h>.png` | pub | iPhone and iPad launch screen, drawn with Pillow from the shop's `icon-512.png` (30 real screen sizes only; listed in every page head as `apple-touch-startup-image`) |
 
 **JSON APIs (customer)**
 
