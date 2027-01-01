@@ -10,7 +10,8 @@ It is an ESTIMATE from list prices: free tiers, discounts and credits are ignore
 month is counted in UTC (Google bills in Pacific time). The real bill is only available through the Billing
 export to BigQuery, or the Billing page in the Cloud Console.
 
-Run:   python3 scripts/PregoCafe/monthly_cost.py
+Run:   python3 scripts/PregoCafe/monthly_cost.py            (this month so far)
+       PREGO_MONTH=2026-12 python3 scripts/PregoCafe/monthly_cost.py   (a finished month, 1st to the end of that month in UTC)
 Needs: the gcloud CLI, logged in as the account that owns the project (set ACCOUNT below or export PREGO_GCP_ACCOUNT).
 """
 import calendar, json, os, subprocess, sys, urllib.parse, urllib.request
@@ -101,6 +102,12 @@ def aud(x):
 
 now = datetime.now(timezone.utc)
 start = now.replace(day=1, hour=0, minute=0, second=0, microsecond=0)
+_month = os.environ.get("PREGO_MONTH")          # optional: a finished month to price, for example PREGO_MONTH=2026-12
+if _month:
+    _y, _m = (int(x) for x in _month.split("-"))
+    start = datetime(_y, _m, 1, tzinfo=timezone.utc)
+    _end = datetime(_y + (_m == 12), _m % 12 + 1, 1, tzinfo=timezone.utc)
+    now = min(now, _end)                        # a month still in progress is priced up to now, as before
 days_in_month = calendar.monthrange(now.year, now.month)[1]
 elapsed_days = (now - start).total_seconds() / 86400
 
@@ -155,7 +162,7 @@ fixed = sum(r["bucket_cost"] + r["secret_cost"] for r in rows) + images_month
 per_hour_all = sum(r["per_hour"] for r in rows)
 projected_run = run_mtd / elapsed_days * days_in_month if elapsed_days >= 0.5 else run_mtd
 
-print(f"Prego Cafe - cost estimate for {now:%B %Y}   (prices: Google list, AUD, region {REGION}, project {PROJECT})")
+print(f"Prego Cafe - cost estimate for {start:%B %Y}   (prices: Google list, AUD, region {REGION}, project {PROJECT})")
 print()
 print(f"SO FAR THIS MONTH (day {elapsed_days:.1f} of {days_in_month})")
 for r in rows:
