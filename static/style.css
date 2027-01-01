@@ -1127,3 +1127,19 @@ h1{font-weight:800;font-size:1.5rem;font-size:clamp(1.45rem,1.25rem + 1vw,1.85re
 .special-list li{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 12px;padding:10px 14px;border:1px solid var(--latte);border-radius:14px;background:var(--card)}
 .special-list li em{font-style:normal;color:var(--muted)}
 .special-card [hidden]{display:none!important}
+
+/* Sign-in and register pages: the shop photo (if it has one) tops the card */
+.auth-photo{height:150px;width:100%;max-width:420px;margin:0 auto;border-radius:20px;background:linear-gradient(rgba(24,14,8,.08),rgba(24,14,8,.55)),var(--hero-img) center/cover no-repeat,linear-gradient(145deg,var(--hero-1),var(--hero-2));box-shadow:0 8px 24px rgba(59,42,32,.22)}
+.auth-photo + .auth,.has-footer > .auth-photo + .auth{position:relative;margin-top:-42px;width:calc(100% - 28px);max-width:392px}
+.has-footer > .auth-photo{width:100%}
+
+/* Home page: one live status line in the welcome */
+.shop-pulse{display:flex;align-items:center;gap:8px;width:fit-content;max-width:100%;margin:2px auto 14px;padding:7px 14px;border-radius:999px;font-size:13.5px;font-weight:700;line-height:1.3;text-align:left;color:#fff;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.24)}
+.shop-pulse .pulse-dot{flex:none;width:9px;height:9px;border-radius:50%;background:var(--ok-1);box-shadow:0 0 0 3px rgba(255,255,255,.14)}
+.shop-pulse[data-state=closed] .pulse-dot{background:rgba(255,255,255,.55)}
+.shop-pulse[data-state=paused] .pulse-dot{background:var(--accent)}
+@media (prefers-reduced-motion:no-preference){
+  .shop-pulse[data-state=open] .pulse-dot{animation:pulse-dot 2.4s ease-in-out infinite}
+  @keyframes pulse-dot{0%,100%{box-shadow:0 0 0 3px rgba(255,255,255,.14)}50%{box-shadow:0 0 0 6px rgba(255,255,255,.04)}}
+}
+

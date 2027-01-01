@@ -1,6 +1,7 @@
 {% extends "base.html" %}
 {% block title %}Register - {{ shop.name }}{% endblock %}
 {% block body %}
+{% if auth_hero %}<div class="auth-photo" aria-hidden="true" style="--hero-img:url('{{ url_for('home_photo', v=auth_hero) }}')"></div>{% endif %}
 <div class="card auth">
   <h1>Register</h1>
   {% include '_loyalty_promo.html' %}

@@ -2,6 +2,7 @@
 {% block title %}Sign in - {{ shop.name }}{% endblock %}
 {% block mainclass_solo %} has-footer{% endblock %}
 {% block body %}
+{% if auth_hero %}<div class="auth-photo" aria-hidden="true" style="--hero-img:url('{{ url_for('home_photo', v=auth_hero) }}')"></div>{% endif %}
 <div class="card auth">
   <h1>Sign in</h1>
   {% include '_loyalty_promo.html' %}

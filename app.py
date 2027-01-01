@@ -499,7 +499,8 @@ def inject_shop():
 def inject_loyalty_promo():
     """'Every 10th drink is free' for the sign-in and register pages (only those two, so other pages cost no query)."""
     if request.endpoint in ("login", "register") and not g.get("user"):
-        return {"loy_promo": loyalty.promo_target(get_db(), SHOP_SETTINGS)}
+        db = get_db()
+        return {"loy_promo": loyalty.promo_target(db, SHOP_SETTINGS), "auth_hero": home_photo_version(db)}      # the shop photo, if it has one, tops these two pages
     return {}
 
 
@@ -700,6 +701,31 @@ def get_ordering(db):
     return {"paused": paused, "closed": closed, "message": msg,
             "blocked": (paused or closed) and not (g.user and g.user["is_admin"]),   # blocked = this person cannot order right now
             "staff": bool(g.user and g.user["is_admin"])}
+
+
+def shop_status(db):
+    """One live line for the customer Home page: whether the shop is taking orders, how many are being made, and the usual wait.
+    It only ever counts orders (no names). {"state": "open" | "closed" | "paused", "text": ...}"""
+    o = get_ordering(db)
+    if o["paused"]:
+        return {"state": "paused", "text": "Ordering is paused right now"}
+    if o["closed"]:
+        nxt = next_open_phrase()
+        return {"state": "closed", "text": "Closed right now" + (f" \u00b7 we open {nxt}" if nxt else "")}
+    now = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S")
+    waiting = db.execute("SELECT COUNT(*) FROM orders o WHERE o.status='new' AND (" + start_sql("o") + ") <= ?", (now,)).fetchone()[0]     # booked-for-later orders are not due yet
+    parts = ["Open now", "No queue right now" if waiting == 0 else f"{waiting} order{'' if waiting == 1 else 's'} being made"]
+    est = estimated_wait_min(db)
+    if est:
+        parts.append(f"usually ready in about {est} min")
+    return {"state": "open", "text": " \u00b7 ".join(parts)}
+
+
+@app.route("/api/shop-status")
+@login_required
+def api_shop_status():
+    """The Home page status line, refreshed when someone comes back to the app (no timer, so it never keeps the service awake)."""
+    return shop_status(get_db())
 
 
 ORDER_MAX_WAITING = 3     # one customer's orders waiting to be made at once
@@ -1179,7 +1205,7 @@ def home():
     offer_reminder = bool(usual) and not g.user["is_admin"] and db.execute(
         "SELECT 1 FROM orders WHERE user_id=? AND status='done' LIMIT 1", (g.user["id"],)).fetchone() is not None
     return render_template("home.html", active="home", usual=usual, offer_reminder=offer_reminder, usual_text=usual_text, usual_total=usual_total,
-                           hours_line=hours_note(), shop_message=(msg["value"] if msg else ""),
+                           hours_line=hours_note(), shop_message=(msg["value"] if msg else ""), pulse=None if g.user["is_admin"] else shop_status(db),
                            loyalty=loyalty.status(db, SHOP_SETTINGS, g.user["id"]), hero=home_photo_version(db),
                            greeting_line=(friendly_greeting(g.user["name"].split()[0]) if SHOP_SETTINGS["welcome"]["greeting"] == STANDARD_GREETING
                                           and not g.user["is_admin"] else

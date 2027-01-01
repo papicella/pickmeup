@@ -30,7 +30,7 @@ When it works, you see a confirmation and can go straight to the Home page.
 
 ### 1.3 Sign in (next time)
 
-Enter your username and password and tap **Sign in**. Tap **Show** next to the password to check what you typed.
+Enter your username and password and tap **Sign in**. Tap **Show** next to the password to check what you typed. If the cafe has added a photo, it shows above the sign-in and register forms too.
 
 The box **Keep me signed in on this phone** is ticked for you. It keeps you signed in for **30 days** after your last visit, so you can open the app and order straight away. **Untick it on a shared or borrowed phone**: you are then signed out after 2 hours. You can always tap **Logout**. A new account is also signed in for 30 days.
 
@@ -39,6 +39,7 @@ The box **Keep me signed in on this phone** is ticked for you. It keeps you sign
 Home is your starting point. It shows:
 
 - A **greeting** that follows the time of day (*Good morning, Sam*) and the question *What are we having today?* If the cafe has added a photo, it shows behind the welcome.
+- A **status line** under the greeting, such as *Open now · 2 orders being made · usually ready in about 6 min*. It also says *No queue right now*, *Closed right now · we open tomorrow at 6:30 am* or *Ordering is paused right now*. It refreshes when you come back to the app, so it is up to date without you doing anything.
 - **Start an order** to begin a new order. It is a big button, so it is easy to tap.
 - **My Favourites** for your saved drinks, and a short tip to save one as your usual until you have.
 - Your **Loyalty card**, when the cafe uses one (see section 2.8).
