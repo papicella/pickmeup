@@ -1202,6 +1202,6 @@ h1{font-weight:800;font-size:1.5rem;font-size:clamp(1.45rem,1.25rem + 1vw,1.85re
 .su-text{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}.su-text .muted{font-size:13px}
 .su-done .su-text strong{color:var(--mocha);font-weight:600}
 .su-msg{min-height:1.2em}
-/* Menu & Prices: Remove / Remove section / Delete section show in a soft red so the buttons that lose work stand out. */
+/* Menu & Prices and Favourites: Remove / Remove section / Delete section / Delete show in a soft red so the buttons that lose work stand out. */
 .btn.px-danger{color:var(--bad-2,#b3261e);border-color:currentColor}
 .btn.px-danger .bi{color:inherit}

@@ -106,7 +106,7 @@
         }).catch(function () { ed.disabled = false; flash('No connection. Check your internet and try again.'); });
       });
       row.appendChild(ed);
-      var del = h('button', { type: 'button', class: 'btn btn-ghost' }); label(del, 'trash', 'Delete');
+      var del = h('button', { type: 'button', class: 'btn btn-ghost px-danger' }); label(del, 'trash', 'Delete');
       del.addEventListener('click', function () {
         if (!window.confirm('Delete “' + f.name + '”?')) return;
         api('DELETE', '/api/favorites/' + f.id).then(function (res) { if (res.ok) { flash('Deleted'); load(); } else flash(res.d.error || 'Could not delete'); });
@@ -129,7 +129,7 @@
       draftEl.appendChild(h('div', { class: 'line' }, [
         h('div', { class: 'line-txt oi-row' }, [window.PregoIcons ? window.PregoIcons.make(l.name, true, l.food, l.section) : null, h('div', { class: 'oi-txt' }, [h('strong', { text: l.qty + ' × ' + l.name }), h('div', { class: 'muted', text: l.food ? '' : (l._desc != null ? l._desc : B.describe(l)) })]),
           typeof l.cents === 'number' ? h('div', { class: 'oi-price', text: B.fmt(l.cents) }) : null]),
-        (function () { var rb = h('button', { type: 'button', class: 'btn btn-small btn-ghost', onclick: function () { draft.splice(i, 1); renderDraft(); } }); label(rb, 'x', 'Remove'); return rb; })()]));
+        (function () { var rb = h('button', { type: 'button', class: 'btn btn-small btn-ghost px-danger', onclick: function () { draft.splice(i, 1); renderDraft(); } }); label(rb, 'x', 'Remove'); return rb; })()]));
     });
     var sum = 0, all = draft.every(function (l) { if (typeof l.cents !== 'number') return false; sum += l.cents; return true; });
     if (all) draftEl.appendChild(h('div', { class: 'order-total', text: 'Total ' + B.fmt(sum) }));
