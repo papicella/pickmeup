@@ -24,6 +24,14 @@
     x: 'M6 6l12 12 M18 6L6 18',
     check: 'M5 12.5l4.5 4.5L19 7'
   };
+  // The small picture at the start of a line: the owner's photo when the item has one (Plus shops), otherwise the built-in icon.
+  function rowPic(it) {
+    var ic = function () { return window.PregoIcons ? window.PregoIcons.make(it.name, true, it.food, it.section) : null; };
+    if (!it.photo) return ic();
+    var im = h('img', { class: 'prod-photo sm', alt: '', width: '34', height: '34', loading: 'lazy', src: it.photo });
+    im.addEventListener('error', function () { var e = ic(); if (e && im.parentNode) im.parentNode.replaceChild(e, im); });
+    return im;
+  }
   function icon(name, filled) {
     var s = h('span', { class: 'bi', 'aria-hidden': 'true' });
     s.innerHTML = '<svg viewBox="0 0 24 24" fill="' + (filled ? 'currentColor' : 'none') + '" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="' + ICONS[name] + '"/></svg>';
@@ -55,7 +63,7 @@
         var ul = h('ul', { class: 'order-items' });
         f.items.forEach(function (it) {
           var li = h('li', { class: 'oi-row' });
-          if (window.PregoIcons) li.appendChild(window.PregoIcons.make(it.name, true, it.food, it.section));
+          li.appendChild(rowPic(it));
           var txt = h('div', { class: 'oi-txt' }, [h('strong', { text: it.qty + ' × ' + it.name })]);
           if (it.options.length) txt.appendChild(h('div', { class: 'opts', text: it.options.join(' · ') }));
           li.appendChild(txt);
@@ -127,7 +135,7 @@
     if (!draft.length) { draftEl.appendChild(h('div', { class: 'muted', text: 'Nothing added yet – pick a drink or some food below.' })); return; }
     draft.forEach(function (l, i) {
       draftEl.appendChild(h('div', { class: 'line' }, [
-        h('div', { class: 'line-txt oi-row' }, [window.PregoIcons ? window.PregoIcons.make(l.name, true, l.food, l.section) : null, h('div', { class: 'oi-txt' }, [h('strong', { text: l.qty + ' × ' + l.name }), h('div', { class: 'muted', text: l.food ? '' : (l._desc != null ? l._desc : B.describe(l)) })]),
+        h('div', { class: 'line-txt oi-row' }, [rowPic(l), h('div', { class: 'oi-txt' }, [h('strong', { text: l.qty + ' × ' + l.name }), h('div', { class: 'muted', text: l.food ? '' : (l._desc != null ? l._desc : B.describe(l)) })]),
           typeof l.cents === 'number' ? h('div', { class: 'oi-price', text: B.fmt(l.cents) }) : null]),
         (function () { var rb = h('button', { type: 'button', class: 'btn btn-small btn-ghost px-danger', onclick: function () { draft.splice(i, 1); renderDraft(); } }); label(rb, 'x', 'Remove'); return rb; })()]));
     });
@@ -139,7 +147,7 @@
     titleEl.textContent = pre ? 'Edit favourite' : 'New favourite';
     label(saveBtn, 'check', pre ? 'Save changes' : 'Save favourite');
     draft = pre ? pre.items.map(function (i) {
-      var line = { name: i.name, qty: i.qty, food: !!i.food, section: i.section || '', cents: typeof i.cents === 'number' ? i.cents : undefined, _desc: i.desc };
+      var line = { name: i.name, qty: i.qty, food: !!i.food, section: i.section || '', photo: i.photo || null, cents: typeof i.cents === 'number' ? i.cents : undefined, _desc: i.desc };
       if (i.food) {                      // a food line is rebuilt like a new one, so adding more of it merges and the quantity follows
         line.foodId = i.payload.food_id;
         if (typeof i.cents === 'number') line.unit = i.cents / i.qty;

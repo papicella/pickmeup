@@ -691,6 +691,16 @@ hides the section and its items (they return with it). On Place Order and the Ne
 stays greyed out while it has no items (`foodSwitch` in `drink_builder.js`). Prices follow the food rules (Plus only; needed
 once prices show). An item can't be ordered if its section is removed. Logic is in `prices.py`; tests in `tests/test_sections.py`.
 
+**Item photos (Plus).** A drink or food item can carry a photo. It is one row in `shop_images` named `item-drink-<id>` or
+`item-food-<id>` (the same table as the Home photo, so Litestream backs it up). The Menu & Prices page crops it square and
+shrinks it in the browser (about 400 px, 40 KB); the server keeps only a real JPEG between 200 and 1600 px and under 120 KB,
+at most `ITEM_PHOTO_LIMIT` (100) per shop. `POST/DELETE /admin/api/item-photo/<kind>/<id>` (admin, Plus only) answer with the
+whole Menu & Prices data. `item_photo_versions(db)` returns `{(kind, id): version}` (empty unless `loyalty.plan_is_plus`, so a
+shop that drops to standard never shows old photos); `/api/menu` and the snapshot add a `photo` version to those items, and
+`GET /item-photo/<kind>/<id>?v=` serves the picture (signed-in customers, cached for a year because the address changes with
+the photo). `pic()` in `drink_builder.js` shows it in place of the icon and falls back to the icon if it fails to load.
+Only the order/favourite builders use it; orders, counter and reports keep the icons. Tests: `tests/test_item_photos.py`.
+
 **Pill order.** The order of all the pills (`coffee`, `food` and `s<id>` for each active section) is one JSON list in the
 `pill_order` setting. `menu.pill_order(db)` applies it over the default (coffee, food, sections by `sort_order`), drops keys that no
 longer exist and puts anything missing at the end, so a pill can't vanish and a damaged value falls back to the default.

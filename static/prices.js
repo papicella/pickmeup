@@ -78,14 +78,16 @@
     snap.drinks.forEach(function (d, di) {
       var r = h('div', 'px-row px-drink');
       var head = h('div', 'px-drinkhead');
-      if (window.PregoIcons) head.appendChild(window.PregoIcons.make(d.name, true));
+      head.appendChild(thumb('drink', d, function () { return window.PregoIcons ? window.PregoIcons.make(d.name, true) : null; }));
       head.appendChild(h('div', 'px-name', d.name));
-      if (d.sold_out) head.appendChild(h('span', 'sold-tag', 'Sold out today'));
+      var mv = h('span', 'px-move');          // the up and down arrows sit at the start of the name row, before the picture and name, so the buttons below have more room
+      mv.appendChild(tool('\u25B2', 'Move ' + d.name + ' up', di === 0, function () { drinkAct(d.id, { move: 'up' }); }));
+      mv.appendChild(tool('\u25BC', 'Move ' + d.name + ' down', di === snap.drinks.length - 1, function () { drinkAct(d.id, { move: 'down' }); }));
+      mv.appendChild(soldTool('drink', d));     // Sold out sits beside the arrows too
+      head.insertBefore(mv, head.firstChild);
       r.appendChild(head);
       var tools = h('div', 'px-tools');
-      tools.appendChild(tool('\u25B2', 'Move ' + d.name + ' up', di === 0, function () { drinkAct(d.id, { move: 'up' }); }));
-      tools.appendChild(tool('\u25BC', 'Move ' + d.name + ' down', di === snap.drinks.length - 1, function () { drinkAct(d.id, { move: 'down' }); }));
-      tools.appendChild(soldTool('drink', d));
+      photoTools(tools, 'drink', d);
       tools.appendChild(tool('Edit', 'Edit ' + d.name, false, function () { openEdit(d, r); }));
       tools.appendChild(tool('Rename', 'Rename ' + d.name, false, function () {
         var n = window.prompt('New name for ' + d.name, d.name); if (n != null && n.trim()) drinkAct(d.id, { name: n });
@@ -275,6 +277,72 @@
     var b = h('button', 'btn btn-small btn-ghost', text); b.type = 'button'; b.setAttribute('aria-label', label); b.disabled = disabled;
     b.addEventListener('click', fn); return b;
   }
+  // ---- Photos on items (Plus only). The owner picks a picture; it is cropped square and shrunk here (about 400 pixels, 40 KB), so it
+  // uploads fast and the order page stays quick. An item without a photo keeps its built-in icon. ----
+  var PHOTO_SIDE = 400, PHOTO_BYTES = 40 * 1024, photoInput = null;
+  function thumb(kind, item, icon) {             // what the row shows: the photo the customers see, or the icon
+    if (snap.plus && item.photo) {
+      var im = h('img', 'px-photo'); im.alt = ''; im.width = 64; im.height = 64; im.loading = 'lazy';
+      im.src = '/item-photo/' + kind + '/' + item.id + '?v=' + item.photo;
+      im.addEventListener('error', function () { var ic = icon(); if (ic && im.parentNode) im.parentNode.replaceChild(ic, im); });
+      return im;
+    }
+    return icon() || document.createTextNode('');
+  }
+  function squareJpeg(file, done) {
+    var url = URL.createObjectURL(file), img = new Image();
+    img.onload = function () {
+      URL.revokeObjectURL(url);
+      var w = img.naturalWidth, hh = img.naturalHeight;
+      if (!w || !hh) return done(null);
+      var side = Math.min(w, hh), sx = Math.round((w - side) / 2), sy = Math.round((hh - side) / 2), out = Math.min(PHOTO_SIDE, side);
+      var cv = document.createElement('canvas'); cv.width = out; cv.height = out;
+      var cx = cv.getContext('2d'); cx.fillStyle = '#fff'; cx.fillRect(0, 0, out, out); cx.drawImage(img, sx, sy, side, side, 0, 0, out, out);
+      var q = 0.8;
+      (function tryQ() {
+        cv.toBlob(function (b) {
+          if (!b) return done(null);
+          if (b.size > PHOTO_BYTES && q > 0.4) { q -= 0.1; return tryQ(); }
+          done(b);
+        }, 'image/jpeg', q);
+      })();
+    };
+    img.onerror = function () { URL.revokeObjectURL(url); done(null); };
+    img.src = url;
+  }
+  function sendPhoto(kind, item, blob) {
+    say('Saving the photo\u2026');
+    fetch('/admin/api/item-photo/' + kind + '/' + item.id, { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'image/jpeg' }, body: blob })
+      .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, d: d }; }); })
+      .then(function (res) { done(res, 'Photo saved. Customers see it the next time the order page loads.'); })
+      .catch(function () { say('No connection. Check your internet and try again.', true); });
+  }
+  function pickPhoto(kind, item) {
+    if (guardDirty()) return;
+    if (!photoInput) {
+      photoInput = document.createElement('input'); photoInput.type = 'file'; photoInput.accept = 'image/*'; photoInput.hidden = true;
+      document.body.appendChild(photoInput);
+    }
+    photoInput.onchange = function () {
+      var f = photoInput.files && photoInput.files[0]; photoInput.value = '';
+      if (!f) return;
+      say('Preparing the photo\u2026');
+      squareJpeg(f, function (blob) {
+        if (!blob) return say('We could not read that photo. Please try a JPEG or PNG picture.', true);
+        sendPhoto(kind, item, blob);
+      });
+    };
+    photoInput.click();
+  }
+  function photoTools(tools, kind, item) {       // the Photo buttons, only on a Plus shop
+    if (!snap.plus) return;
+    var has = !!item.photo;
+    tools.appendChild(tool(has ? 'Change photo' : 'Photo', (has ? 'Change the photo for ' : 'Add a photo for ') + item.name, false, function () { pickPhoto(kind, item); }));
+    if (has) tools.appendChild(tool('Remove photo', 'Remove the photo for ' + item.name, false, function () {
+      if (guardDirty()) return;
+      api('DELETE', '/admin/api/item-photo/' + kind + '/' + item.id).then(function (res) { done(res, 'Photo removed. The icon is back.'); });
+    }));
+  }
   // "Sold out today": one tap stops customers ordering the item until midnight (Melbourne time), or until you put it back.
   function soldTool(kind, item) {
     var on = !!item.sold_out;
@@ -310,11 +378,12 @@
       var info = h('div', 'px-foodinfo'); info.appendChild(h('div', 'px-name', f.name));
       if (f.sold_out) info.appendChild(h('span', 'sold-tag', 'Sold out today'));
       if (f.description) info.appendChild(h('div', 'muted px-fooddesc', f.description));
-      if (window.PregoIcons) r.appendChild(window.PregoIcons.make(f.name, true, true, cfg.title));
+      r.appendChild(thumb('food', f, function () { return window.PregoIcons ? window.PregoIcons.make(f.name, true, true, cfg.title) : null; }));
       r.appendChild(info);
       if (snap.plus) r.appendChild(h('div', f.price_cents == null ? 'px-foodprice muted' : 'px-foodprice', f.price_cents == null ? 'No price set' : '$' + toDollars(f.price_cents)));
       var tools = h('div', 'px-tools');
       tools.appendChild(soldTool('food', f));
+      photoTools(tools, 'food', f);
       tools.appendChild(tool('Edit', 'Edit ' + f.name, false, function () { openFoodEdit(f, r); }));
       tools.appendChild(tool('Remove', 'Remove ' + f.name, false, function () {
         if (window.confirm('Remove ' + f.name + ' from the menu? You can bring it back later from Removed food.')) foodAct(f.id, { active: false });

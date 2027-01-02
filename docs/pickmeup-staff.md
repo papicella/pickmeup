@@ -41,6 +41,7 @@ Tap it. A panel opens with the steps for your phone.
 
 - **Open the app from its new icon on your Home screen**, not from the browser. This matters: on iPhone and iPad, notifications only work when you use the Home screen icon, and on Android it also keeps them more reliable.
 - Once the app is installed and opened from the icon, the **phone with + icon disappears** from the top bar. If you can't see it, you are already using the installed app.
+- Each time customers open the app from its icon it starts with your logo and colours for a moment, like a real app. (A phone that added the app earlier needs the icon removed and added again to see it.)
 - Then turn on alerts: open **Settings**, then the **Alerts** tab (see section 6).
 - On the **Orders** page, a **Get your shop ready** card lists five short steps: turn on alerts on this phone or tablet, check your opening hours, check your menu, print the counter poster and **Send a test order**. A step ticks itself when you do it (opening the page counts for hours, menu and poster). **Send test** puts a pretend order on your counter screen so you can hear the alert; tap **Done** on it and it disappears without being counted anywhere. The card goes away when all five are ticked, or tap **Hide this**. A shop that has already completed real orders never sees it.
 
@@ -222,6 +223,7 @@ A good photo makes the first screen feel like your cafe. Open **Settings**, then
 
 Open **Settings**, then **Shop Hours**. Tick the days you open and choose the **Open** and **Close** times (every 15 minutes) for **Weekdays** (Monday to Friday), **Saturday** and **Sunday**. Tap **Save hours**. It applies straight away.
 
+- Your hours, pickup times and reports all follow your shop's own time zone, which we set when we set you up, so it works anywhere in Australia.
 - Customers can only order inside these hours. Outside them they see *We're closed right now. We open tomorrow at 7:00 am* and can't send an order. **Staff can still place orders at any time.**
 - Untick a day to close it. Choose **Taking orders at any time** to switch the hours off.
 - A close time before the open time is refused, and you need at least one open day.
@@ -375,10 +377,19 @@ Each food item has these buttons:
 
 Run out of something? Open **Menu & Prices** and tap **Sold out** next to the drink or food item. Only admins can do this.
 
-- The item gets a **Sold out today** tag and the button turns green and says **Put back**. Tap **Put back** when it is in stock again.
+- The button turns green and says **Put back** (food items also get a **Sold out today** tag). Tap **Put back** when it is in stock again. On a drink, the **Sold out** button sits at the top of its row, next to the up and down arrows.
 - Customers see it greyed out on **Place Order** (and when saving a favourite) and can't add it. If they try to order it anyway, for example from an old page or their usual, they are told *Sorry, Latte is sold out today.*
 - It **clears by itself at midnight** (your shop's time), so you don't have to remember. Staff can't order a sold-out item either until you put it back.
 - It doesn't remove anything from your menu, change prices or touch past orders. Use **Remove** if the item is gone for good.
+
+### Photos on your menu (Plus)
+
+Want your own picture on a drink or a food item instead of the little icon? On **Menu & Prices**, tap **Photo** next to the item, then take a photo or choose one from your phone. Only admins can do this.
+
+- The photo is cropped square and made small for you, so it saves quickly and the order page stays fast. A photo taken close up in good light looks best.
+- Customers see it on **Place Order** where the icon was. Everywhere else (orders, favourites, the counter screen) keeps the icon.
+- Tap **Change photo** to swap it, or **Remove photo** to bring the icon back. An item with no photo keeps its icon, so you can add photos to just your best sellers.
+- Photos come with the Plus plan (every new shop starts on Plus for the free month). A shop can hold up to 100 photos. If a shop goes back to the standard plan its photos are hidden, and they come back if it returns to Plus.
 
 ### Your own menu sections (every cafe)
 

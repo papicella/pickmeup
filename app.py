@@ -795,7 +795,7 @@ def admin_set_ordering():
 
 @app.after_request
 def no_cache(resp):
-    if g.get("user") and request.endpoint not in ("home_photo", "splash"):     # the home photo and launch screens are cached (its address changes whenever it does)
+    if g.get("user") and request.endpoint not in ("home_photo", "item_photo", "splash"):     # the home photo and launch screens are cached (its address changes whenever it does)
         resp.headers["Cache-Control"] = "no-store"
     # browser safety headers: never shown inside another site's frame, no content-type guessing, HTTPS only
     resp.headers.setdefault("X-Content-Type-Options", "nosniff")
@@ -1270,7 +1270,7 @@ def home():
 @login_required
 def api_menu():
     db = get_db()
-    m = menu.get_menu(db, prices=prices.prices_visible(db, SHOP_SETTINGS), sold_out=sold_out_set(db))
+    m = menu.get_menu(db, prices=prices.prices_visible(db, SHOP_SETTINGS), sold_out=sold_out_set(db), photos=item_photo_versions(db))
     m["estimate_min"] = estimated_wait_min(db)      # "usually ready in about N min", or None when there is not enough history
     m["pickup"] = pickup_menu_config(db)            # {"on": False} unless the shop has switched pickup times on
     return m
@@ -1293,6 +1293,14 @@ def menu_snapshot(db):
     for sec in snap["sections"]:
         for f in sec["items"]:
             f["sold_out"] = ("food", f["id"]) in sold
+    photos = item_photo_versions(db)          # empty unless the shop has the Plus plan
+    for d in snap["drinks"]:
+        if ("drink", d["id"]) in photos:
+            d["photo"] = photos[("drink", d["id"])]
+    for f in snap["food"] + [f for sec in snap["sections"] for f in sec["items"]]:
+        if ("food", f["id"]) in photos:
+            f["photo"] = photos[("food", f["id"])]
+    snap["photo_count"], snap["photo_limit"] = len(photos), ITEM_PHOTO_LIMIT
     snap["sold_out_count"] = sum(1 for k in sold if (k[0] == "drink" and any(d["id"] == k[1] for d in snap["drinks"]))
                                  or (k[0] == "food" and (any(f["id"] == k[1] for f in snap["food"])
                                                          or any(f["id"] == k[1] for sec in snap["sections"] for f in sec["items"]))))
@@ -1617,12 +1625,13 @@ def favorites_old_address():
 def api_favorites_list():
     db = get_db()
     show_prices = prices.prices_visible(db, SHOP_SETTINGS)
+    photos = item_photo_versions(db)
     out = []
     for f in db.execute("SELECT * FROM favorites WHERE user_id=? ORDER BY is_usual DESC, name COLLATE NOCASE",
                         (g.user["id"],)):
         lines, err = build_order_lines(db, json.loads(f["items_json"]))
         item = {"id": f["id"], "name": f["name"], "usual": bool(f["is_usual"]), "available": err is None,
-                "items": [{"qty": l["qty"], "name": l["p"]["name"], "options": line_options(l), **({"food": True, "section": l["food"]["section_name"] or ""} if l.get("food") else {})}
+                "items": [{"qty": l["qty"], "name": l["p"]["name"], "options": line_options(l), "photo": line_photo(l, photos), **({"food": True, "section": l["food"]["section_name"] or ""} if l.get("food") else {})}
                           for l in lines] if lines else []}
         if show_prices and lines and err is None:       # priced on today's list; absent entirely while prices are off
             cents, total = priced_lines(db, lines)
@@ -1676,8 +1685,9 @@ def api_favorites_edit_view(fid):
         else:
             good.extend(lines)
     cents = priced_lines(db, good)[0] if good and prices.prices_visible(db, SHOP_SETTINGS) else [None] * len(good)
+    photos = item_photo_versions(db)
     items = [{"qty": l["qty"], "name": l["p"]["name"], "desc": ", ".join(line_options(l)), "cents": c,
-              "payload": line_payload(l),
+              "payload": line_payload(l), "photo": line_photo(l, photos),
               **({"food": True, "section": l["food"]["section_name"] or ""} if l.get("food") else {})}
              for l, c in zip(good, cents)]
     return {"id": f["id"], "name": f["name"], "usual": bool(f["is_usual"]), "items": items, "dropped": dropped}
@@ -2145,6 +2155,11 @@ def api_hours_special():
 # ---------- Home page photo (admin uploads it in Settings; with none the Home page looks as it always did) ----------
 HOME_PHOTO_MAX_BYTES = 600 * 1024          # the browser shrinks the photo first (about 1200 pixels wide, roughly 150 to 300 KB), so this is generous
 HOME_PHOTO_MIN_WIDTH, HOME_PHOTO_MAX_SIDE = 600, 4000
+# Photos on menu items (Plus plan only). The Menu & Prices page crops each one square, about 400 pixels and roughly 40 KB, before
+# sending it, so these limits are only a safety net against a huge or odd file. One shop can hold at most ITEM_PHOTO_LIMIT of them.
+ITEM_PHOTO_MAX_BYTES = 120 * 1024
+ITEM_PHOTO_MIN_SIDE, ITEM_PHOTO_MAX_SIDE = 200, 1600
+ITEM_PHOTO_LIMIT = 100
 
 
 def jpeg_size(data):
@@ -2187,6 +2202,81 @@ def home_photo():
     resp = app.response_class(bytes(row["data"]), mimetype=row["mime"])
     resp.headers["Cache-Control"] = "public, max-age=31536000, immutable"
     return resp
+
+
+def item_photo_versions(db):
+    """{("drink"|"food", id): version} for every menu item that has a photo, or {} when the shop is not on the Plus plan (photos are
+    a Plus feature, so on any other plan they are never sent to customers, even if some were uploaded earlier)."""
+    if not loyalty.plan_is_plus(SHOP_SETTINGS):
+        return {}
+    out = {}
+    for r in db.execute("SELECT name, updated_at FROM shop_images WHERE name LIKE 'item-%'"):
+        _, kind, item_id = r["name"].split("-", 2)
+        if item_id.isdigit():
+            out[(kind, int(item_id))] = "".join(ch for ch in r["updated_at"] if ch.isdigit())
+    return out
+
+
+def line_photo(l, photos):
+    """The picture address for one order line (a drink or a food item), or None when it has no photo."""
+    kind, item_id = ("food", l["food"]["id"]) if l.get("food") else ("drink", l["p"]["id"])
+    v = photos.get((kind, item_id))
+    return f"/item-photo/{kind}/{item_id}?v={v}" if v else None
+
+
+@app.route("/item-photo/<kind>/<int:item_id>")
+@login_required
+def item_photo(kind, item_id):
+    if kind not in ("drink", "food") or not loyalty.plan_is_plus(SHOP_SETTINGS):
+        abort(404)
+    row = get_db().execute("SELECT mime, data FROM shop_images WHERE name=?", (f"item-{kind}-{item_id}",)).fetchone()
+    if not row:
+        abort(404)
+    resp = app.response_class(bytes(row["data"]), mimetype=row["mime"])
+    resp.headers["Cache-Control"] = "private, max-age=31536000, immutable"       # its address (?v=) changes whenever the photo does
+    return resp
+
+
+@app.route("/admin/api/item-photo/<kind>/<int:item_id>", methods=["POST", "DELETE"])
+@admin_required
+def api_item_photo(kind, item_id):
+    """Admins only, Plus plan only. POST: the raw bytes of a small square JPEG for one drink or food item (the Menu & Prices page
+    shrinks and crops it first). DELETE: back to the built-in icon. Both answer with the whole Menu & Prices data, like the other routes."""
+    db = get_db()
+    if kind not in ("drink", "food"):
+        return {"error": "Unknown item."}, 404
+    if not loyalty.plan_is_plus(SHOP_SETTINGS):
+        return {"error": "Photos on your menu are part of the Plus plan."}, 403
+    table = "products" if kind == "drink" else "food_items"
+    item = db.execute(f"SELECT id, name FROM {table} WHERE id=?", (item_id,)).fetchone()
+    if not item:
+        return {"error": "That item no longer exists. Please refresh the page."}, 404
+    name = f"item-{kind}-{item_id}"
+    if request.method == "DELETE":
+        db.execute("DELETE FROM shop_images WHERE name=?", (name,))
+        db.commit()
+        log_activity("item photo removed", g.user["username"], item["name"])
+        return menu_snapshot(db)
+    too_big = {"error": "That photo is too big. Please try a smaller one."}, 413
+    if request.content_length is not None and request.content_length > ITEM_PHOTO_MAX_BYTES:
+        return too_big
+    data = request.stream.read(ITEM_PHOTO_MAX_BYTES + 1)
+    if len(data) > ITEM_PHOTO_MAX_BYTES:
+        return too_big
+    size = jpeg_size(data)
+    if not size:
+        return {"error": "Please choose a photo (a JPEG or PNG picture)."}, 400
+    w, h = size
+    if min(w, h) < ITEM_PHOTO_MIN_SIDE or max(w, h) > ITEM_PHOTO_MAX_SIDE:
+        return {"error": "Please choose a larger photo, at least %d pixels wide." % ITEM_PHOTO_MIN_SIDE}, 400
+    have = db.execute("SELECT COUNT(*) FROM shop_images WHERE name LIKE 'item-%'").fetchone()[0]
+    replacing = db.execute("SELECT 1 FROM shop_images WHERE name=?", (name,)).fetchone()
+    if have >= ITEM_PHOTO_LIMIT and not replacing:
+        return {"error": "You have reached the limit of %d photos. Remove one to add another." % ITEM_PHOTO_LIMIT}, 400
+    db.execute("INSERT OR REPLACE INTO shop_images (name, mime, data, updated_at) VALUES (?, 'image/jpeg', ?, strftime('%Y%m%d%H%M%f','now'))", (name, data))
+    db.commit()
+    log_activity("item photo set", g.user["username"], f"{item['name']}, {w}x{h}, {len(data) // 1024} KB")
+    return menu_snapshot(db)
 
 
 @app.route("/admin/api/home-photo", methods=["POST", "DELETE"])

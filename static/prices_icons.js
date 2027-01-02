@@ -12,6 +12,7 @@
     check: 'M5 12.5l4.5 4.5L19 7',
     undo: 'M9 14L4 9l5-5 M4 9h10a6 6 0 0 1 0 12h-3',
     ban: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M5.6 5.6l12.8 12.8',
+    camera: 'M4 8h3l1.6-2.5h6.8L17 8h3v11H4z M12 16.2a3.2 3.2 0 1 0 0-6.4 3.2 3.2 0 0 0 0 6.4z',
     sparkle: 'M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z M19 16l.7 2 2 .7-2 .7-.7 2-.7-2-2-.7 2-.7z'
   };
   var BY_TEXT = {
@@ -22,9 +23,10 @@
     'Cancel': 'x',
     'Bring back': 'undo', 'Put back': 'undo',
     'Sold out': 'ban',
-    'Fill empty': 'sparkle'
+    'Fill empty': 'sparkle',
+    'Photo': 'camera', 'Change photo': 'camera', 'Remove photo': 'trash'
   };
-  var DANGER = { 'Remove': 1, 'Remove section': 1, 'Delete section': 1 };
+  var DANGER = { 'Remove': 1, 'Remove section': 1, 'Delete section': 1, 'Remove photo': 1 };
   function icon(name) {
     var s = document.createElement('span');
     s.className = 'bi'; s.setAttribute('aria-hidden', 'true');

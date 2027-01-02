@@ -14,29 +14,29 @@
   .page { width: 210mm; height: 297mm; margin: 0 auto; background: var(--cream); overflow: hidden; display: flex; flex-direction: column; }
   @media print { html, body { background: none; } .page { margin: 0; } }
 
-  header { background: var(--esp); color: #fff; padding: 9mm 14mm 7mm; position: relative; }
+  header { background: var(--esp); color: #fff; padding: 7mm 14mm 5mm; position: relative; }
   .brand { color: var(--amber); font-weight: 800; letter-spacing: .08em; text-transform: uppercase; font-size: 10pt; }
-  h1 { margin: 3mm 0 2mm; font-size: 30pt; line-height: 1.05; }
+  h1 { margin: 2mm 0 1.5mm; font-size: 28pt; line-height: 1.05; }
   h1 span { color: var(--orange); }
   header p { margin: 0; font-size: 12pt; max-width: 160mm; color: #f1e3d2; line-height: 1.4; }
 
-  .body { padding: 6mm 14mm 0; display: grid; grid-template-columns: 1fr 62mm; gap: 10mm; flex: 1; }
+  .body { padding: 4.5mm 14mm 0; display: grid; grid-template-columns: 1fr 62mm; gap: 10mm; flex: 1; }
   h2 { margin: 0 0 3mm; font-size: 14pt; color: var(--brown); }
-  .steps { display: grid; gap: 2.2mm; margin-bottom: 5mm; }
+  .steps { display: grid; gap: 1.6mm; margin-bottom: 3.5mm; }
   .step { display: flex; gap: 3.5mm; align-items: flex-start; }
   .num { flex: none; width: 8mm; height: 8mm; border-radius: 50%; background: var(--orange); color: #fff; font-weight: 800; text-align: center; line-height: 8mm; font-size: 11pt; }
   .step b { display: block; font-size: 11.5pt; }
   .step span { font-size: 10.5pt; color: var(--mute); line-height: 1.35; }
 
-  .tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 3mm; margin-bottom: 6mm; }
-  .tile { background: #fff; border: 0.4mm solid #e7d3b8; border-radius: 3.5mm; padding: 3.2mm 3.5mm; font-size: 10.5pt; font-weight: 600; line-height: 1.25; display: flex; align-items: center; gap: 2.5mm; }
-  .tile .ic { font-size: 16pt; flex: none; }
+  .tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 2.2mm; margin-bottom: 4mm; }
+  .tile { background: #fff; border: 0.4mm solid #e7d3b8; border-radius: 3.2mm; padding: 2.2mm 3mm; font-size: 9.8pt; font-weight: 600; line-height: 1.2; display: flex; align-items: center; gap: 2.2mm; }
+  .tile .ic { font-size: 14pt; flex: none; }
   ul.ticks { list-style: none; margin: 0 0 5mm; padding: 0; display: grid; gap: 1.4mm; }
   ul.ticks li { font-size: 10.8pt; padding-left: 6mm; position: relative; line-height: 1.35; }
   ul.ticks li::before { content: "\2713"; position: absolute; left: 0; color: #2f8f4b; font-weight: 800; }
 
   .plans { display: grid; grid-template-columns: 1fr 1fr; gap: 4mm; }
-  .plan { background: #fff; border: 0.4mm solid #e7d3b8; border-radius: 4mm; padding: 4mm 4.5mm; }
+  .plan { background: #fff; border: 0.4mm solid #e7d3b8; border-radius: 4mm; padding: 3mm 4mm; }
   .plan.plus { border-color: var(--orange); }
   .plan h3 { margin: 0 0 1.5mm; font-size: 12.5pt; color: var(--brown); }
   .plan h3 em { font-style: normal; font-size: 8pt; background: var(--orange); color: #fff; padding: .6mm 2mm; border-radius: 3mm; margin-left: 1.5mm; vertical-align: 1pt; }
@@ -49,7 +49,7 @@
   .phone.crop1 { height: 92mm; } .phone.crop2 { height: 70mm; } .phone.crop1 img, .phone.crop2 img { object-fit: cover; object-position: top; height: 100%; }
   .cap { font-size: 9pt; color: var(--mute); text-align: center; margin-top: -2mm; }
 
-  footer { margin-top: 4mm; background: var(--esp); color: #fff; padding: 6mm 14mm; display: flex; align-items: center; gap: 8mm; }
+  footer { margin-top: 2mm; background: var(--esp); color: #fff; padding: 5mm 14mm; display: flex; align-items: center; gap: 8mm; }
   footer img { width: 27mm; height: 27mm; background: #fff; padding: 1.8mm; border-radius: 2mm; flex: none; }
   footer h2 { color: var(--amber); margin-bottom: 1.5mm; }
   footer p { margin: 0; font-size: 10.5pt; line-height: 1.45; color: #f1e3d2; }
@@ -81,19 +81,23 @@
         <div class="tile"><span class="ic">&#128203;</span>Every drink, size, milk and note on one card</div>
         <div class="tile"><span class="ic">&#127856;</span>Coffee, food and snacks in one order</div>
         <div class="tile"><span class="ic">&#9208;</span>Pause when slammed</div>
+        <div class="tile"><span class="ic">&#9201;</span>Book a pickup time, with your own limit</div>
+        <div class="tile"><span class="ic">&#128683;</span>Sold out in one tap</div>
+        <div class="tile"><span class="ic">&#127912;</span>Your logo, photo and 16 looks</div>
+        <div class="tile"><span class="ic">&#9989;</span>Live in minutes, with a test order</div>
       </div>
 
       <div class="plans">
         <div class="plan"><h3>Starter &middot; TBC</h3>
           <ul><li>Everything above</li><li>Email support</li></ul></div>
         <div class="plan plus"><h3>Plus &middot; TBC <em>PLUS</em></h3>
-          <ul><li>Everything in Starter</li><li>Show prices</li><li>Loyalty card: free coffee</li><li>Priority support</li></ul></div>
+          <ul><li>Everything in Starter</li><li>Show prices</li><li>Loyalty card: free coffee</li><li>Photos on your drinks and food</li><li>Priority support</li></ul></div>
       </div>
       <div class="note">Pricing to be confirmed. QR poster included. First month free.</div>
     </div>
 
     <div class="side">
-      <div class="phone crop1"><img src="place-order.png" alt="The ordering screen on a phone"></div>
+      <div class="phone crop1"><img src="place-order.png" alt="The ordering screen on a phone, with a photo on one drink"></div>
       <div class="cap">What your customers see</div>
       <div class="phone crop2"><img src="counter-orders.png" alt="The Counter screen with big order cards"></div>
       <div class="cap">The Counter screen your team sees</div>

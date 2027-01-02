@@ -88,6 +88,7 @@ When you open the app from its Home Screen icon, your cafe's logo shows on a pla
 
 - **Open the app from its new icon on your Home screen**, not from the browser. This matters: on iPhone and iPad, notifications only work when you use the Home screen icon, and on Android it also keeps them more reliable.
 - Once the app is installed and opened from the icon, the **phone with + icon disappears** from the top bar. If you can't see it, you are already using the installed app.
+- Each time you open the app from its icon it starts with the cafe's logo and colours for a moment, like a real app. (If you added it before this was available, remove the icon and add it again to see it.)
 - Then turn on alerts: open **Alerts** from the menu (see section 5).
 
 ---
@@ -96,7 +97,7 @@ When you open the app from its Home Screen icon, your cafe's logo shows on a pla
 
 ### 2.1 Choose your drink
 
-Tap **Start an order** (or **Menu** in the top-left menu). Drinks are grouped by type. Each drink has a small picture icon beside its name. Use the search box to find a drink fast.
+Tap **Start an order** (or **Menu** in the top-left menu). Drinks are grouped by type. Each drink has a small picture beside its name: a simple icon, or the cafe's own photo if it has added one. Tap a drink to open it, and a photo shows bigger at the top. Use the search box to find a drink fast.
 
 If the cafe also sells food or snacks, you will see more pills next to the drinks, such as **Food**, **Cakes** or **Sandwiches**. Tap one to see what is in it and add it to the same order as your coffee. A pill that is greyed out has nothing in it right now.
 

@@ -436,10 +436,12 @@ def move_pill(db, key, direction):
     return None
 
 
-def get_menu(db, prices=False, sold_out=frozenset()):
+def get_menu(db, prices=False, sold_out=frozenset(), photos=None):
     """Everything the Place Order page needs, as plain JSON-able data.
     Prices are left OUT unless prices=True (the shop switched them on AND has the Plus plan), so with
-    prices off nothing price-related ever reaches a customer's phone."""
+    prices off nothing price-related ever reaches a customer's phone.
+    photos is {("drink"|"food", id): version} for items the owner has put a picture on (Plus only; the caller passes
+    nothing otherwise). Such an item carries a "photo" version; the picture itself is fetched separately."""
     rows = lambda q, *a: [dict(r) for r in db.execute(q, a).fetchall()]
     add_on = ", add_on_cents" if prices else ""
     menu = {
@@ -458,7 +460,9 @@ def get_menu(db, prices=False, sold_out=frozenset()):
         "prices_on": bool(prices),
         "pill_order": pill_order(db),
     }
-    flag = lambda items, kind: [dict(i, sold_out=True) if (kind, i["id"]) in sold_out else i for i in items]   # only sold-out items carry the flag
+    photos = photos or {}
+    flag = lambda items, kind: [dict(i, **({"sold_out": True} if (kind, i["id"]) in sold_out else {}),
+                                    **({"photo": photos[(kind, i["id"])]} if (kind, i["id"]) in photos else {})) for i in items]   # only sold-out items carry the flag, only items with a picture carry "photo"
     for sec in rows("SELECT id, name FROM menu_sections WHERE active=1 ORDER BY sort_order, id"):
         sec["items"] = rows("SELECT id, name, description" + (", price_cents" if prices else "") +
                             " FROM food_items WHERE active=1 AND section_id=? ORDER BY sort_order, id", sec["id"])

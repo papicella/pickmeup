@@ -42,3 +42,11 @@ Nothing about the pitch itself needs to change ("Coffee ordered. Queue skipped."
 - **"Usually ready in…" is not a promise:** it only shows once a shop has at least 5 finished orders in the last 30 days, so a brand-new shop shows nothing at first.
 - **Pickup times are today only:** up to 3 hours ahead, inside opening hours.
 - **No payment in the app:** unchanged. Pay at pick up.
+
+## 5. Applied on 2027-01-02 (in the landingpage-pickmeup repo, ready to push)
+
+- Cards reworded: **Your menu, your way** (put the buttons in the order you like), **Your cafe's own look** (16 colour themes), **Favourites and "my usual"** (change a favourite any time), **Pickup times** (you set how many orders can be booked for each time).
+- New cards: **Photos of your drinks and food** (Plus) with a new picture, and **Ready to go live in minutes** (setup checklist, test order, Add to Home Screen picture guide, the app opening with your logo) with a new picture.
+- FAQ: "Can I change the colours" now says 16 themes; new "Does it work outside Melbourne?" and "Can I put photos on my drinks and food?".
+- Pricing plans: Starter lists 16 themes and pickup times, sold out and opening hours; Plus lists photos on your drinks and food.
+- Not mentioned on purpose: owner-only tidy-ups (plainer wording, button icons, red Remove) and things that are not selling points.

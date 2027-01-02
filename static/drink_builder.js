@@ -37,6 +37,7 @@
     };
     var money = !!menu.prices_on;
     var body = h('div', { class: 'opt-body', hidden: '' });
+    if (p.photo) body.appendChild(bigPic(p, 'drink'));
     var root = h('div', { class: 'prod' });
     var from = null;
     if (money) {          // "from $4.00" on the card, or just the price when every size costs the same
@@ -47,7 +48,7 @@
       }
     }
     var head = h('button', { class: 'prod-head', type: 'button', 'aria-expanded': 'false' }, [
-      window.PregoIcons ? window.PregoIcons.make(p.name) : null,
+      pic(p, 'drink', function () { return window.PregoIcons ? window.PregoIcons.make(p.name) : null; }),
       h('span', { class: 'prod-name', text: p.name }), p.sold_out ? null : from,
       p.sold_out ? h('span', { class: 'sold-tag', text: 'Sold out today' }) : h('span', { class: 'chev', text: '▾' })]);
     if (p.sold_out) { head.disabled = true; head.classList.add('is-sold'); root.classList.add('is-sold'); }
@@ -169,6 +170,7 @@
     }
     add.addEventListener('click', function () {
       var line = {
+        photo: p.photo ? '/item-photo/drink/' + p.id + '?v=' + p.photo : null,
         productId: p.id, name: p.name, sizeId: st.size.id, sizeName: st.size.name,
         milkId: st.milk ? st.milk.id : null, milkName: st.milk ? st.milk.name : null,
         amountId: (st.milk && p.allow_milk_amount && st.amount) ? st.amount.id : null,
@@ -238,11 +240,27 @@
   }
   // A food item looks and behaves like a drink: a row with the icon, name and price that opens to show the
   // description, the quantity buttons and the Add button.
+  // The picture on a menu row: the owner's photo when the item has one (Plus shops), otherwise the built-in icon. If a photo ever
+  // fails to load, the icon takes its place, so a row never looks broken.
+  function pic(item, kind, icon) {
+    if (!item.photo) return icon();
+    var im = h('img', { class: 'prod-photo', alt: '', width: '44', height: '44', loading: 'lazy', src: '/item-photo/' + kind + '/' + item.id + '?v=' + item.photo });
+    im.addEventListener('error', function () { var ic = icon(); if (ic && im.parentNode) im.parentNode.replaceChild(ic, im); });
+    return im;
+  }
+  // The big picture at the top of an opened row, so the row can stay slim on a phone. It is the same file as the small one (already
+  // loaded), and it simply disappears if it fails to load.
+  function bigPic(item, kind) {
+    var im = h('img', { class: 'prod-photo-big', alt: '', width: '220', height: '220', loading: 'lazy', src: '/item-photo/' + kind + '/' + item.id + '?v=' + item.photo });
+    im.addEventListener('error', function () { if (im.parentNode) im.parentNode.removeChild(im); });
+    return im;
+  }
   function foodCard(f, pricesOn, onAdd, addText, hint) {
     var money = pricesOn && f.price_cents != null, n = 1;
     var body = h('div', { class: 'opt-body', hidden: '' }), root = h('div', { class: 'prod' });
+    if (f.photo) body.appendChild(bigPic(f, 'food'));
     var head = h('button', { class: 'prod-head', type: 'button', 'aria-expanded': 'false' }, [
-      window.PregoIcons ? window.PregoIcons.make(f.name, false, true, hint) : null,
+      pic(f, 'food', function () { return window.PregoIcons ? window.PregoIcons.make(f.name, false, true, hint) : null; }),
       h('span', { class: 'prod-name', text: f.name }),
       money && !f.sold_out ? h('span', { class: 'prod-from', text: fmt(f.price_cents) }) : null,
       f.sold_out ? h('span', { class: 'sold-tag', text: 'Sold out today' }) : h('span', { class: 'chev', text: '\u25be' })]);
@@ -263,7 +281,7 @@
       qtyN,
       h('button', { type: 'button', class: 'qty-b', text: '+', 'aria-label': 'More', onclick: function () { setQty(n + 1); } })]);
     add.addEventListener('click', function () {
-      onAdd({ food: true, foodId: f.id, name: f.name, section: hint || '', qty: n, unit: money ? f.price_cents : null });
+      onAdd({ food: true, foodId: f.id, photo: f.photo ? '/item-photo/food/' + f.id + '?v=' + f.photo : null, name: f.name, section: hint || '', qty: n, unit: money ? f.price_cents : null });
       body.setAttribute('hidden', ''); head.setAttribute('aria-expanded', 'false'); setQty(1);
     });
     body.appendChild(h('div', { class: 'add-row' }, [qty, add]));

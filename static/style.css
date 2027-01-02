@@ -1097,7 +1097,7 @@ h1{font-weight:800;font-size:1.5rem;font-size:clamp(1.45rem,1.25rem + 1vw,1.85re
 .prod.is-sold{opacity:.7;box-shadow:none}
 .prod.is-sold .prod-head{cursor:not-allowed}
 .prod.is-sold .prod-name,.prod.is-sold .prod-ico{opacity:.6}
-.px-tools .btn.is-on{background:var(--ok-4);border-color:var(--ok-1);color:var(--ok-1)}
+.px-tools .btn.is-on,.px-move .btn.is-on{background:var(--ok-4);border-color:var(--ok-1);color:var(--ok-1)}
 .px-foodinfo .sold-tag,.px-drinkhead .sold-tag{margin-left:8px}
 
 /* Pickup times: the admin card, the customer's choice on the review sheet, and the booked-order tags */
@@ -1205,3 +1205,11 @@ h1{font-weight:800;font-size:1.5rem;font-size:clamp(1.45rem,1.25rem + 1vw,1.85re
 /* Menu & Prices and Favourites: Remove / Remove section / Delete section / Delete show in a soft red so the buttons that lose work stand out. */
 .btn.px-danger{color:var(--bad-2,#b3261e);border-color:currentColor}
 .btn.px-danger .bi{color:inherit}
+/* Photos on menu items (Plus). The order page shows the photo where the icon was; Menu & Prices shows a small one in each row. */
+.prod-photo{flex:none;width:44px;height:44px;border-radius:50%;object-fit:cover;display:block;background:var(--ico-bg);border:1px solid var(--ico-line)}
+.prod.is-sold .prod-photo{opacity:.6}
+/* the bigger picture at the top of an opened row (the row itself stays slim, with a small round photo where the icon would be) */
+.prod-photo-big{display:block;align-self:center;width:min(100%,220px);height:auto;aspect-ratio:1/1;object-fit:cover;border-radius:14px;margin-top:12px;background:var(--ico-bg);border:1px solid var(--ico-line)}
+.px-photo{flex:none;width:64px;height:64px;border-radius:12px;object-fit:cover;display:block;background:var(--ico-bg);border:1px solid var(--ico-line)}
+.px-move{display:flex;gap:6px;flex:none}
+.prod-photo.sm{width:34px;height:34px}
