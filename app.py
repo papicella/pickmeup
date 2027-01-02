@@ -118,6 +118,9 @@ THEMES = {
     "terracotta":  {"browser_color": "#43210f", "label": "Terracotta",   "swatches": ["#43210f", "#b5502f", "#f6e9df"]},
     "forest":      {"browser_color": "#10301c", "label": "Forest",       "swatches": ["#10301c", "#1f6035", "#e6efe7"]},
     "charcoal":    {"browser_color": "#1b1b1f", "label": "Charcoal and gold", "swatches": ["#1b1b1f", "#d9a62e", "#ececee"]},
+    "deepmidnight": {"browser_color": "#0a1429", "label": "Deep midnight", "swatches": ["#0a1429", "#2b4a85", "#e1e7f3"]},
+    "black":       {"browser_color": "#050506", "label": "Black",        "swatches": ["#050506", "#ffb020", "#e8e8ea"]},
+    "tangerine":   {"browser_color": "#4a1d07", "label": "Tangerine",    "swatches": ["#4a1d07", "#c2410c", "#fbeee2"]},
 }
 
 

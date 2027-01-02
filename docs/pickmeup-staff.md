@@ -184,7 +184,7 @@ Opening hours and **Pickup times** are on their own tab, **Shop Hours**. See bel
 
 ### Change the look of your ordering app
 
-The **Look of your ordering app** card shows a small preview of each look. There are 13: Light coffee, Sage, Midnight, Teal, Gunmetal, Plum, Ocean, Dark roast, Royal blue, Ruby red, Terracotta, Forest, and Charcoal and gold. If your shop has a logo in strong colours, ask us to match a look to it.
+The **Look of your ordering app** card shows a small preview of each look. There are 16: Light coffee, Sage, Midnight, Teal, Gunmetal, Plum, Ocean, Dark roast, Royal blue, Ruby red, Terracotta, Forest, Charcoal and gold, Deep midnight, Black, and Tangerine. If your shop has a logo in strong colours, ask us to match a look to it.
 
 1. Open **Settings**, then the **General** tab.
 2. Find **Look of your ordering app** and tap the look you like. The page changes colour straight away and the one you picked shows **In use**.
