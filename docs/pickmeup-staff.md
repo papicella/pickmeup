@@ -375,7 +375,7 @@ Run out of something? Open **Menu & Prices** and tap **Sold out** next to the dr
 
 - The item gets a **Sold out today** tag and the button turns green and says **Put back**. Tap **Put back** when it is in stock again.
 - Customers see it greyed out on **Place Order** (and when saving a favourite) and can't add it. If they try to order it anyway, for example from an old page or their usual, they are told *Sorry, Latte is sold out today.*
-- It **clears by itself at midnight** (Melbourne time), so you don't have to remember. Staff can't order a sold-out item either until you put it back.
+- It **clears by itself at midnight** (your shop's time), so you don't have to remember. Staff can't order a sold-out item either until you put it back.
 - It doesn't remove anything from your menu, change prices or touch past orders. Use **Remove** if the item is gone for good.
 
 ### Your own menu sections (every cafe)

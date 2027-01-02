@@ -297,7 +297,7 @@
               empty: 'No food orders' });
     hours(d); heat(d); splits(d);
     bars(document.getElementById('yearChart'), d.by_year, { unit: 'year', noAvg: true });
-    document.getElementById('updated').textContent = 'Updated ' + d.updated + ' · completed orders only · times are Melbourne time · wait = order placed to staff tapping Ready' + (d.wait && d.wait.skipped ? ' (' + d.wait.skipped + ' left out: ready after more than 2 hours)' : '');
+    document.getElementById('updated').textContent = 'Updated ' + d.updated + ' · completed orders only · times are in the shop\'s local time · wait = order placed to staff tapping Ready' + (d.wait && d.wait.skipped ? ' (' + d.wait.skipped + ' left out: ready after more than 2 hours)' : '');
   }
 
   function load() {

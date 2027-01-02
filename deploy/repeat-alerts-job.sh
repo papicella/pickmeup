@@ -29,6 +29,8 @@ case "${1:-}" in
 esac
 
 # every minute, from the hour the shop opens to the hour it closes, on the days it is open (no "hours" = every minute, all day)
+# the shop's own time zone ("timezone" in its settings file; Melbourne if missing): the schedule below is in that zone
+SHOP_TZ="$(python3 -c 'import json,sys; print(json.load(open(f"shops/{sys.argv[1]}.json")).get("timezone") or "Australia/Melbourne")' "$SHOP")"
 CRON="$(python3 - "$SHOP" <<'PY'
 import json, sys
 h = json.load(open(f"shops/{sys.argv[1]}.json")).get("hours")
@@ -45,7 +47,7 @@ echo "About to set up the 'order still waiting' re-alert job (admin phones only)
 echo "  Project   : $PROJECT_ID"
 echo "  Service   : $SERVICE"
 echo "  Job       : $JOB  ($SCHED_REGION)"
-echo "  Schedule  : $CRON  (Australia/Melbourne), from the opening hours in shops/$SHOP.json"
+echo "  Schedule  : $CRON  ($SHOP_TZ), from the opening hours in shops/$SHOP.json"
 if [ "${2:-}" != "--yes" ]; then read -r -p "Continue? [y/N] " a; [ "$a" = "y" ] || [ "$a" = "Y" ] || { echo "Cancelled."; exit 0; }; fi
 
 echo "==> Turning on Cloud Scheduler"
@@ -54,7 +56,7 @@ URL="$(g run services describe "$SERVICE" --region "$REGION" --format='value(sta
 TOKEN="$(g secrets versions access latest --secret="$REMINDER_SECRET")"
 [ -n "$URL" ] && [ -n "$TOKEN" ] || { echo "Could not read the service address or the shared secret. Run deploy/deploy.sh first." >&2; exit 1; }
 
-ARGS=(--location "$SCHED_REGION" --schedule "$CRON" --time-zone "Australia/Melbourne"
+ARGS=(--location "$SCHED_REGION" --schedule "$CRON" --time-zone "$SHOP_TZ"
       --uri "$URL/internal/repeat-alerts" --http-method POST --headers "X-Reminder-Token=$TOKEN"
       --attempt-deadline 60s --max-retry-attempts 0)
 if g scheduler jobs describe "$JOB" --location "$SCHED_REGION" >/dev/null 2>&1; then

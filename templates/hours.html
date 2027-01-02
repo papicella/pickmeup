@@ -6,7 +6,7 @@
 {% include "_settings_tabs.html" %}
 <div class="card hours-card" id="hoursCard">
   <h2>Shop Hours</h2>
-  <p class="muted">Set when customers can order. Outside these hours they see when you open next, and can&rsquo;t send an order. Staff can still place orders at any time. Times are Melbourne time.</p>
+  <p class="muted">Set when customers can order. Outside these hours they see when you open next, and can&rsquo;t send an order. Staff can still place orders at any time. Times are in your shop's local time.</p>
   <label class="done-switch alert-toggle"><span class="done-label" id="hoursOnLabel">{{ 'Only take orders during these hours' if form.on else 'Taking orders at any time' }}</span><input type="checkbox" class="sw-input" id="hoursOn"{% if form.on %} checked{% endif %}><span class="sw-track"></span></label>
   <div class="hours-rows" id="hoursRows"{% if not form.on %} hidden{% endif %}>
     {% for key, label in groups %}

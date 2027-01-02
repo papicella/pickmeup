@@ -26,6 +26,8 @@ case "${1:-}" in
 esac
 
 # the time and days come from the shop settings file, so there is one place to change them
+# the shop's own time zone ("timezone" in its settings file; Melbourne if missing): the schedule below is in that zone
+SHOP_TZ="$(python3 -c 'import json,sys; print(json.load(open(f"shops/{sys.argv[1]}.json")).get("timezone") or "Australia/Melbourne")' "$SHOP")"
 CRON="$(python3 - "$SHOP" <<'PY'
 import json, sys
 r = json.load(open(f"shops/{sys.argv[1]}.json")).get("reminders", {})
@@ -39,7 +41,7 @@ echo "About to set up the morning reminder job"
 echo "  Project   : $PROJECT_ID"
 echo "  Service   : $SERVICE"
 echo "  Job       : $JOB  ($SCHED_REGION)"
-echo "  Schedule  : $CRON  (Australia/Melbourne), from shops/$SHOP.json"
+echo "  Schedule  : $CRON  ($SHOP_TZ), from shops/$SHOP.json"
 if [ "${2:-}" != "--yes" ]; then read -r -p "Continue? [y/N] " a; [ "$a" = "y" ] || [ "$a" = "Y" ] || { echo "Cancelled."; exit 0; }; fi
 
 echo "==> Turning on Cloud Scheduler"
@@ -48,7 +50,7 @@ URL="$(g run services describe "$SERVICE" --region "$REGION" --format='value(sta
 TOKEN="$(g secrets versions access latest --secret="$REMINDER_SECRET")"
 [ -n "$URL" ] && [ -n "$TOKEN" ] || { echo "Could not read the service address or the reminder secret. Run deploy/deploy.sh first." >&2; exit 1; }
 
-ARGS=(--location "$SCHED_REGION" --schedule "$CRON" --time-zone "Australia/Melbourne"
+ARGS=(--location "$SCHED_REGION" --schedule "$CRON" --time-zone "$SHOP_TZ"
       --uri "$URL/internal/send-reminders" --http-method POST --headers "X-Reminder-Token=$TOKEN"
       --attempt-deadline 180s --max-retry-attempts 0)
 if g scheduler jobs describe "$JOB" --location "$SCHED_REGION" >/dev/null 2>&1; then

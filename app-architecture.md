@@ -246,7 +246,8 @@ What the settings file holds:
 | `name`, `short_name`, `full_name`, `description` | Names used in headers, titles, the Home Screen label |
 | `static_dir`, `logo` | Folder under `static/` holding this shop's logo and `icons/` |
 | `welcome` | Greeting, title, question and the "pay at pick up" note on Home |
-| `hours` | Opening days and times (Melbourne time) used to close ordering and to say when the shop reopens. Admins can override these in Settings > Shop Hours (weekly, saved as the `shop_hours` setting) and for single dates (`hours_special`: `{"YYYY-MM-DD": [open_min, close_min] or null}`, set with `POST /admin/api/hours/special`). `day_hours()` picks the hours for a date: a one-day change first, then the weekday's hours |
+| `timezone` | The shop's clock, a name such as `Australia/Brisbane` (optional; missing = `Australia/Melbourne`). An unknown name stops the app at start |
+| `hours` | Opening days and times (the shop's time) used to close ordering and to say when the shop reopens. Admins can override these in Settings > Shop Hours (weekly, saved as the `shop_hours` setting) and for single dates (`hours_special`: `{"YYYY-MM-DD": [open_min, close_min] or null}`, set with `POST /admin/api/hours/special`). `day_hours()` picks the hours for a date: a one-day change first, then the weekday's hours |
 | `reminders` | Time and days for the optional morning reminder |
 | `footer` | Address lines and phone number |
 | `theme` | **Required.** The default colour look, one of the curated list in `THEMES` (`app.py`) and a file in `static/themes/`. The owner can pick another in Settings; that choice is stored in the `settings` table and wins |
@@ -908,9 +909,11 @@ All routes are in `app.py`. "C" = signed-in customer, "A" = admin only, "pub" = 
 ## 13. Time and dates
 
 - All timestamps are stored in the database as **UTC** text, `YYYY-MM-DD HH:MM:SS` (SQLite `CURRENT_TIMESTAMP`).
-- Everything shown to people is converted to **Melbourne time** (`LOCAL_TZ = ZoneInfo("Australia/Melbourne")`) by
-  `to_local()` / `fmt_local()`. This handles daylight saving automatically.
-- Anything defined by the local calendar uses Melbourne dates: opening hours, "today's" orders, the rule that an
+- Everything shown to people is converted to the **shop's own time** (`LOCAL_TZ = ZoneInfo(SHOP_SETTINGS["timezone"])`, set by
+  `timezone` in the shop file, for example `Australia/Brisbane`; a shop with none stays on `Australia/Melbourne`) by
+  `to_local()` / `fmt_local()`. This handles daylight saving automatically (and Queensland, Western Australia and the
+  Northern Territory, which have none). The two scheduler job scripts read the same `timezone`, so their schedule follows it.
+- Anything defined by the local calendar uses the shop's dates: opening hours, "today's" orders, the rule that an
   order can only be moved back to Pending on the day it was completed, the morning-reminder day, and analytics by day
   and month.
 - The browser is given UTC with a `Z` suffix (for example `placed_utc`) where it needs to compute "waiting 7 min".

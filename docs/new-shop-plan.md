@@ -18,6 +18,7 @@ month starts (set-up day or first order) is not decided yet.
 - Logo, highest quality, ideally a PNG with a transparent background: a wide version that reads on the dark brown
   header bar (light or coloured), and a square version (at least 512 x 512) for the Home Screen icon. If they have only
   one, Claude makes the three icons from it.
+- Time zone: which state are they in? Victoria, NSW, ACT and Tasmania keep the default or use `Australia/Sydney` / `Australia/Hobart`. Queensland is `Australia/Brisbane`, South Australia `Australia/Adelaide`, Northern Territory `Australia/Darwin`, Western Australia `Australia/Perth`. Put it in the shop file as `"timezone"` before the first deploy, then run both scheduler job scripts so they pick it up.
 - Opening hours: open and close times and days (customers can't order outside them, staff can).
   - Ask whether the weekday, Saturday and Sunday hours differ. Put the standard `04:30` to `16:30` in the shop's `hours` block and leave `days` out (so it covers all seven days). The owner then sets their real hours in Settings > Shop Hours (separate weekday, Saturday and Sunday times). The "order still waiting" re-alert job runs every minute from 4:00 am to 4:59 pm on every day, so any hours inside that window get re-alerts. Hours outside it (before 4 am or after 5 pm) would need the job changed. Until the owner saves hours in Shop Hours, the file's hours apply.
 - Admin contact: who runs the admin login, and an email or phone number.
@@ -134,7 +135,7 @@ Tip: one WhatsApp message with the logo attached and answers to the must-haves, 
    it never touches a live menu.
    - Menu changes later on a live shop: edit the tables (or add a small admin screen if it becomes a regular need).
 2. **Colours**: done, each shop names a `theme` (see `static/themes/`).
-3. **Time zone** (Melbourne): move into the shop file if a shop is outside Victoria.
+3. **Time zone**: done (2027-01-02). `timezone` in the shop file (default `Australia/Melbourne`); the two scheduler job scripts follow it.
 4. **deploy.sh names and a safety guard** (agreed 2026-12-09: fix this when the second shop starts, not before).
    Today `deploy/deploy.sh` defaults to Prego for project, service, bucket and `SHOP`, and the service account and secret
    names are fixed. Risk: running it for a new shop and forgetting `PROJECT_ID`/`SERVICE` would replace Prego's live site.

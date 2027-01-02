@@ -30,7 +30,7 @@ def status(shop_settings, today=None):
     ends = shop_settings.get("trial_ends")
     if not ends:
         return None
-    today = today or datetime.now(ZoneInfo("Australia/Melbourne")).date()      # the cafe's day, not the server's
+    today = today or datetime.now(ZoneInfo(shop_settings.get("timezone") or "Australia/Melbourne")).date()      # the cafe's day, not the server's
     end = date.fromisoformat(ends)
     grace_end = end + timedelta(days=GRACE_DAYS)
     state = "active" if today <= end else ("grace" if today <= grace_end else "over")

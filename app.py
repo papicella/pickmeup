@@ -49,11 +49,11 @@ WEEKDAY_NAMES = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturd
 
 
 def load_reminder_settings(path, r):
-    """Optional "reminders" block in the shop file: {"time": "08:00", "days": ["Mon", ...]} (Melbourne time)."""
+    """Optional "reminders" block in the shop file: {"time": "08:00", "days": ["Mon", ...]} (the shop's local time)."""
     r = r if isinstance(r, dict) else {}
     t = r.get("time", "08:00")
     if not isinstance(t, str) or not re.fullmatch(r"([01]\d|2[0-3]):[0-5]\d", t):
-        raise SystemExit(f"{path}: reminders.time must look like 08:00 (24-hour clock, Melbourne time)")
+        raise SystemExit(f"{path}: reminders.time must look like 08:00 (24-hour clock, the shop's local time)")
     days = r.get("days", ["Mon", "Tue", "Wed", "Thu", "Fri"])
     if not isinstance(days, list) or not days or any(d not in WEEKDAYS for d in days):
         raise SystemExit(f"{path}: reminders.days must be a list of {', '.join(WEEKDAYS)}")
@@ -74,7 +74,7 @@ def clock_text(h, m):
 
 
 def load_hours_settings(path, h):
-    """Optional "hours" block: {"open": "04:30", "close": "16:30", "days": [...]} (Melbourne time).
+    """Optional "hours" block: {"open": "04:30", "close": "16:30", "days": [...]} (the shop's local time).
     Leave it out and the shop can take orders at any time. Customers cannot order outside the hours (staff can)."""
     if h is None:
         return None
@@ -84,7 +84,7 @@ def load_hours_settings(path, h):
     for k in ("open", "close"):
         v = h.get(k)
         if not isinstance(v, str) or not re.fullmatch(r"([01]\d|2[0-3]):[0-5]\d", v):
-            raise SystemExit(f"{path}: hours.{k} must look like 04:30 (24-hour clock, Melbourne time)")
+            raise SystemExit(f"{path}: hours.{k} must look like 04:30 (24-hour clock, the shop's local time)")
         out[k + "_min"] = int(v[:2]) * 60 + int(v[3:])
     if out["open_min"] >= out["close_min"]:
         raise SystemExit(f"{path}: hours.open must be earlier than hours.close (same day)")
@@ -150,6 +150,13 @@ def load_shop(name):
         raise SystemExit(f"{path}: theme must be one of {', '.join(sorted(THEMES))}, not {theme!r}")
     s["theme"] = theme
     s["theme_color"] = THEMES[theme]["browser_color"]        # the phone's address-bar / app-switcher colour
+    tz_name = str(s.get("timezone") or "Australia/Melbourne").strip()      # the shop's own clock; a missing one means Melbourne
+    try:
+        ZoneInfo(tz_name)
+    except Exception:
+        raise SystemExit(f"{path}: timezone must be a time zone name such as Australia/Melbourne, Australia/Sydney, "
+                         f"Australia/Brisbane, Australia/Adelaide, Australia/Perth, Australia/Darwin or Australia/Hobart, not {tz_name!r}")
+    s["timezone"] = tz_name
     s["reminders"] = load_reminder_settings(path, s.get("reminders"))
     s["hours"] = load_hours_settings(path, s.get("hours"))
     s["icons_dir"] = f"{s['static_dir']}/icons"
@@ -257,7 +264,7 @@ CREATE TABLE IF NOT EXISTS shop_images (
 CREATE TABLE IF NOT EXISTS sold_out (
     kind TEXT NOT NULL,              -- 'drink' or 'food'
     item_id INTEGER NOT NULL,
-    day TEXT NOT NULL,               -- local date (Melbourne) it was marked, e.g. 2026-12-31
+    day TEXT NOT NULL,               -- local date (the shop's clock) it was marked, e.g. 2026-12-31
     PRIMARY KEY (kind, item_id)
 );
 -- Suggestion Box: short ideas from customers; only admins can mark one implemented or rejected (status).
@@ -348,7 +355,7 @@ def init_db():
             db.execute("ALTER TABLE users ADD COLUMN reminder_on INTEGER NOT NULL DEFAULT 0")
         if "ready_push_on" not in ucols:          # "your order is ready" phone notification: OFF until the customer turns it on
             db.execute("ALTER TABLE users ADD COLUMN ready_push_on INTEGER NOT NULL DEFAULT 0")
-        if "reminder_last" not in ucols:          # Melbourne date of the last reminder sent (never twice a day)
+        if "reminder_last" not in ucols:          # the shop's date of the last reminder sent (never twice a day)
             db.execute("ALTER TABLE users ADD COLUMN reminder_last TEXT")
         if "comments" not in cols:   # free-text note the customer adds when ordering
             db.execute("ALTER TABLE orders ADD COLUMN comments TEXT NOT NULL DEFAULT ''")
@@ -456,12 +463,12 @@ def force_password_change():
     return redirect(url_for("change_password"))
 
 
-# Database timestamps are stored in UTC; everything shown to people is Melbourne time.
-LOCAL_TZ = ZoneInfo("Australia/Melbourne")
+# Database timestamps are stored in UTC; everything shown to people is the shop's local time ("timezone" in the shop file, Melbourne if missing).
+LOCAL_TZ = ZoneInfo(SHOP_SETTINGS["timezone"])
 
 
 def to_local(ts):
-    """Convert a stored UTC 'YYYY-MM-DD HH:MM:SS' string to a Melbourne datetime."""
+    """Convert a stored UTC 'YYYY-MM-DD HH:MM:SS' string to a datetime on the shop's clock."""
     return datetime.strptime(ts, "%Y-%m-%d %H:%M:%S").replace(
         tzinfo=timezone.utc).astimezone(LOCAL_TZ)
 
@@ -637,7 +644,7 @@ def hours_summary(sched):
 
 
 def shop_closed(now=None):
-    """True when the shop's opening hours (Settings > Shop Hours, or the shop's settings file; Melbourne time) say it is closed right now."""
+    """True when the shop's opening hours (Settings > Shop Hours, or the shop's settings file; the shop's local time) say it is closed right now."""
     sched, special = hours_schedule(), hours_special()
     if not sched and not special:
         return False
@@ -1117,7 +1124,7 @@ def pickup_menu_config(db, now=None):
 
 
 def parse_pickup(db, raw, now=None):
-    """(pickup_at_utc or None, error). No pickup time (or "asap") = make it now. A time is "HH:MM" today, Melbourne time."""
+    """(pickup_at_utc or None, error). No pickup time (or "asap") = make it now. A time is "HH:MM" today, on the shop's clock."""
     if raw in (None, "", "asap", False):
         return None, None
     if not pickup_enabled(db):
@@ -1172,7 +1179,7 @@ def estimated_wait_min(db, now=None):
 
 
 def friendly_greeting(first_name, now=None):
-    """"Good morning, Sam" by Melbourne time (4am to noon morning, noon to 5pm afternoon, 5pm to 10pm evening), else "Hi Sam"."""
+    """"Good morning, Sam" by the shop's local time (4am to noon morning, noon to 5pm afternoon, 5pm to 10pm evening), else "Hi Sam"."""
     h = (now or datetime.now(LOCAL_TZ)).hour
     part = "Good morning" if 4 <= h < 12 else "Good afternoon" if 12 <= h < 17 else "Good evening" if 17 <= h < 22 else "Hi"
     return f"{part}, {first_name}"
@@ -2489,7 +2496,7 @@ def api_users():
               "orders_total": r["orders_total"], "pending": r["pending"],
               "delete_block": delete_block_reason(r["id"], r["username"], r["pending"]),
               "reset_block": reset_block_reason(r["id"], r["username"]),
-              "joined": fmt_local(r["created_at"]).rsplit(",", 1)[0],   # date only, Melbourne time
+              "joined": fmt_local(r["created_at"]).rsplit(",", 1)[0],   # date only, the shop's time
               "last_order": fmt_local(r["last_order"]).rsplit(",", 1)[0] if r["last_order"] else None}
              for r in rows]
     return {"users": users, "total": len(users), "admins": sum(u["is_admin"] for u in users)}
@@ -3169,13 +3176,13 @@ def api_admin_orders():
         **pickup_fields(r),
         **items_and_total(db, r),
     } for r in rows]
-    # "Completed today" = completed since midnight, Melbourne time
+    # "Completed today" = completed since midnight, the shop's time
     start = datetime.now(LOCAL_TZ).replace(hour=0, minute=0, second=0, microsecond=0)
     utc = lambda d: d.astimezone(timezone.utc).strftime("%Y-%m-%d %H:%M:%S")
     done_today = db.execute("SELECT COUNT(*) FROM orders WHERE status='done' AND completed_at >= ? AND completed_at < ?",
                             (utc(start), utc(start + timedelta(days=1)))).fetchone()[0]
     pending = db.execute("SELECT COUNT(*) FROM orders WHERE status='new'").fetchone()[0]
-    day = (utc(start), utc(start + timedelta(days=1)))      # today so far, Melbourne time
+    day = (utc(start), utc(start + timedelta(days=1)))      # today so far, the shop's time
     orders_today = db.execute("SELECT COUNT(*) FROM orders WHERE created_at >= ? AND created_at < ?", day).fetchone()[0]
     drinks_today = db.execute("SELECT COALESCE(SUM(oi.quantity), 0) FROM order_items oi JOIN orders o ON o.id = oi.order_id "
                               "WHERE oi.food_id IS NULL AND o.created_at >= ? AND o.created_at < ?", day).fetchone()[0]
@@ -3291,7 +3298,7 @@ def api_set_order_status(order_id):
     db = get_db()
     was = db.execute("SELECT status, completed_at FROM orders WHERE id=?", (order_id,)).fetchone()
     if status == "new" and was and was["status"] == "done" and was["completed_at"]:
-        # moving back to Pending is only for orders completed today (Melbourne time)
+        # moving back to Pending is only for orders completed today (the shop's time)
         if to_local(was["completed_at"]).date() != datetime.now(LOCAL_TZ).date():
             return {"error": "Only orders completed today can be moved back to Pending."}, 400
     if status == "done":
@@ -3378,7 +3385,7 @@ def analytics_extra(db, only_me, me, year, month, own_only):
 @app.route("/api/analytics")
 @login_required
 def api_analytics():
-    """Completed-order counts per month (whole year) or per day (one month), in Melbourne time.
+    """Completed-order counts per month (whole year) or per day (one month), in the shop's time.
     Admins see everyone's orders; any other customer sees ONLY their own. The scope comes from who is
     signed in - nothing in the request can widen it."""
     now = datetime.now(LOCAL_TZ)
