@@ -16,9 +16,9 @@ Drafted 2026-12-25. Short on purpose: no investors or lender, so this plan exist
 
 **Honest caveat (2026-12-29):** customer sign-ups at Prego have stalled, even after the cafe pushed them. The feedback is "why do I need to do that, I'd rather just turn up and queue or send a text". The form and privacy are not the issue; Prego's regulars simply do not feel the pain the app solves. So Prego proves the app works, not that customers will adopt it. Adoption needs a cafe with a real queue.
 
-**Price: to be confirmed (decided 2026-12-26).** The landing page and flyer show "TBC". The price will be set after a full month of real data from Prego Cafe (hosting cost per shop, support time, how orders and usage grow). Earlier working figures were Starter $50 and Plus $70, which are used below only to illustrate the numbers. Not registered for GST, so no GST is added. First month free. No setup fee, no contract.
+**Price: Starter $50 a month, Plus $70 a month (published 2027-01-02).** The landing page and flyer now show these prices. They were set after a full month of real data from Prego Cafe (December cost about $21 a shop, see section 11); the earlier plan of holding the price at TBC until about five visits was dropped because the Instagram ad sends cafes to the page and a missing price loses them. Not registered for GST, so no GST is added. First month free. No setup fee, no contract, no per-order fees. The price only affects new cafes, so it can still be changed if visits show hesitation.
 
-**Goal (proposed):** a small, steady recurring income that runs with a few hours a week of support, not a second full-time job. See section 11 for the numbers: at the illustrative $50 and $70 a month each shop leaves roughly $11 to $36 after hosting, so the income grows slowly with the number of shops. The real price is still to be decided.
+**Goal (proposed):** a small, steady recurring income that runs with a few hours a week of support, not a second full-time job. See section 11 for the numbers: at $50 and $70 a month each shop leaves roughly $11 to $36 after hosting, so the income grows slowly with the number of shops.
 
 ## 2. Problem and offer
 
@@ -71,7 +71,7 @@ Honest limits (say these before a shop finds them): no online payment (a deliber
 
 ## 5. Product and plans
 
-| | Starter (price TBC) | Plus (price TBC) |
+| | Starter ($50) | Plus ($70) |
 |---|---|---|
 | Customer ordering, your menu, logo and colours | Yes | Yes |
 | Staff alerts, Orders page, Counter screen | Yes | Yes |
@@ -117,7 +117,7 @@ On the roadmap, not sold yet: POS integration (Plus), estimated wait time. Do no
 5. **Local cafe and small-business Facebook groups and owner networks:** share the video and a plain offer, following each group's rules on promotion.
 6. **Referrals:** a cafe owner knows other owners. Ask every signed shop for two introductions.
 
-**If a cafe asks the price (decided 2026-12-26):** quote it out loud only: Starter $50 a month, Plus $70, first month free, confirmed in writing before anything is charged. The website and flyer stay at TBC and nothing is written down with a price yet. Note each owner's reaction after the visit. After about five visits: if most say it is fine, publish $50/$70 on the website and flyer; if there is hesitation, try $40 for the next five and compare. Optional: a founding price of $40 a month locked for the first year for the first two or three cafes, offered only if they hesitate, in return for a testimonial or introduction.
+**If a cafe asks the price (decided 2026-12-26):** the prices are now on the website and flyer (updated 2027-01-02): Starter $50 a month, Plus $70, first month free, confirmed in writing before anything is charged. Note each owner's reaction after the visit. After about five visits: if most say it is fine, leave the prices as they are; if there is hesitation, try $40 for the next five and compare. Optional: a founding price of $40 a month locked for the first year for the first two or three cafes, offered only if they hesitate, in return for a testimonial or introduction.
 
 **Offer:** first month free, no contract, set up with their menu. **Trial rule (decided and built 2026-12-26):** the free month starts at go-live (QR poster up and counter screen running), not at set-up. During it the cafe has every Plus feature. Staff see a countdown for the last 7 days, then there is a 14-day grace period where ordering keeps working, then customers are paused (staff can still sign in; the menu and orders are kept). To continue, the cafe emails you and you confirm the monthly price in writing; to extend, you change the date. **[YOU]** Still to decide: what happens if they stop (data export, how to cancel). Write the trial rule on the page and in the flyer.
 
@@ -171,7 +171,7 @@ Track each stage in the same sheet as the prospect list. If visits are not turni
 
 ## 11. Money
 
-**Price per shop: TBC.** The real price is decided after a full month of Prego data. For illustration only, the tables below use Starter $50 and Plus $70 (no GST, as you are not registered) and a 70/30 Starter/Plus mix, about **$56 per shop per month**. Treat every figure here as a worked example, not a decision.
+**Price per shop: Starter $50, Plus $70 (published 2027-01-02).** The tables below use these prices (no GST, as you are not registered) and a 70/30 Starter/Plus mix, about **$56 per shop per month**. The mix is still an assumption until real cafes sign up.
 
 **Cost per shop: about $21 a month measured, $25 used as the working figure (full December 2026, checked 1 Jan 2027).** Prego's Google Cloud cost for the whole of December comes to **A$21.24** (list prices, free tiers ignored; the 30 Dec check at day 29 of 31 had said A$19.60). Of that, Cloud Run is A$20.68 for 167.4 hours awake (about 5.4 hours a day), and the rest is A$0.56 (app images A$0.29, secrets A$0.27). The last days of December were busier than usual for Prego because of heavy testing and several deploys, so a quiet month will likely land nearer $15 to $20. The backup bucket, Cloud Build, logging, monitoring and Scheduler cost nothing at this size. Hosting follows the hours the service is awake, not the number of orders, and the service already sleeps when nobody is using it, so scale-to-zero is working.
 
@@ -197,7 +197,7 @@ The $25 working figure is kept as a buffer: it covers about 6 hours awake a day,
 (Before your time, income tax, payment fees and shared costs such as the domain.)
 
 **What this says, plainly:**
-- At the illustrative $50/$70 mix ($56 a shop) hosting at $25 leaves about $31 a shop, so 20 shops leave about $620 a month before your time. That is extra income, not a living, unless the shop count grows well beyond 20.
+- At the $50/$70 mix ($56 a shop) hosting at $25 leaves about $31 a shop, so 20 shops leave about $620 a month before your time. That is extra income, not a living, unless the shop count grows well beyond 20.
 - A lower price shrinks this fast: at $25 a shop for hosting, a $35 price would leave only $10.
 - So there are three levers to settle before you push hard on marketing:
   1. **Cost:** measured in December at about $21 a shop, and the service already scales to zero when idle, so there is little left to squeeze. Watch awake hours when the first non-Prego shop goes live.
@@ -209,9 +209,9 @@ The $25 working figure is kept as a buffer: it covers about 6 hours awake a day,
 | Price per shop | Left over per shop | Shops for $500/mo | Shops for $1,000/mo |
 |---|---|---|---|
 | $35 | $10 | 50 | 100 |
-| $50 (Starter, illustrative) | $25 | 20 | 40 |
-| $56 (70/30 mix, illustrative) | $31 | 17 | 33 |
-| $70 (Plus, illustrative) | $45 | 12 | 23 |
+| $50 (Starter) | $25 | 20 | 40 |
+| $56 (70/30 mix, assumed) | $31 | 17 | 33 |
+| $70 (Plus) | $45 | 12 | 23 |
 
 The price matters far more than the hosting cost now: hosting is now measured (about $21, with $25 kept as a buffer), so the margin is decided by what you charge. That is why the price decision (after a full month of Prego data) comes before any push on volume.
 
