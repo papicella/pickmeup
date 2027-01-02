@@ -110,7 +110,10 @@
       }, function (el) { document.body.appendChild(el); });
     }).catch(function () {});
   }
-  document.addEventListener('prego:order-placed', function () { setTimeout(askReady, 1200); });
+  // Ask after the customer taps Done on the Order sent box, so the two never fight for the screen.
+  var placed = false;
+  document.addEventListener('prego:order-placed', function () { placed = true; });
+  document.addEventListener('prego:order-sheet-closed', function () { if (placed) { placed = false; setTimeout(askReady, 500); } });
 
   // ---- 2. on Home: the morning reminder, once they have had an order and have a usual ----
   var slot = document.getElementById('remAsk');

@@ -61,7 +61,7 @@
     popup.querySelector('.rp-title').textContent = orders.length > 1 ? orders.length + ' of your orders are ready!' : 'Your order is ready!';
     popup.querySelector('.rp-text').textContent = orders.slice(0, 3).map(function (o) { return '#' + o.id + ' – ' + summary(o); }).join('\n')
       + (orders.length > 3 ? '\n…and ' + (orders.length - 3) + ' more' : '');
-    popup.hidden = false;
+    popup.hidden = !!document.getElementById('homeStatus');      // Home shows its own green card with a Got it button
     if (!flashT) { var on = false; flashT = setInterval(function () { if (document.hidden) return; on = !on; document.title = on ? '✓ Order ready!' : TITLE; }, 1000); }
   }
   function hide() { if (popup) popup.hidden = true; clearInterval(flashT); flashT = null; document.title = TITLE; }

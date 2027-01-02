@@ -179,7 +179,7 @@
     sClose.textContent = 'Keep ordering'; renderSheet(); sheet.hidden = false; syncPause();
     loadLoyalty().then(function () { if (!sheet.hidden && !sSubmit.hidden) renderSheet(); });
   }
-  function closeSheet() { sheet.hidden = true; }
+  function closeSheet() { sheet.hidden = true; document.dispatchEvent(new CustomEvent('prego:order-sheet-closed')); }
   document.getElementById('cartOpen').addEventListener('click', openSheet);
   sClose.addEventListener('click', closeSheet);
   sheet.addEventListener('click', function (e) { if (e.target === sheet) closeSheet(); });
