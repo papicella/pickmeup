@@ -77,21 +77,35 @@
     for (var m = first; m <= last; m += st) out.push(m);
     return out;
   }
+  // A slot is full when the shop's cap of booked orders is reached (pickCfg.full lists the start minute of each full slot).
+  function isFull(m) { var st = (pickCfg && pickCfg.step) || 5; return !!(pickCfg && pickCfg.full) && pickCfg.full.indexOf(Math.floor(m / st) * st) >= 0; }
+  function refreshPickup() {       // the order was refused because someone just took the last place: reload which times are full
+    fetch('/api/menu', { credentials: 'same-origin', cache: 'no-store' }).then(function (r) { return r.json(); })
+      .then(function (menu) { pickCfg = menu.pickup || null; pickT0 = Date.now(); renderSheet(); }).catch(function () {});
+  }
   function pickupBox() {
     var slots = pickSlots();
     if (!slots.length) { pickChoice = ''; return null; }
     if (pickChoice && slots.map(hhmm).indexOf(pickChoice) < 0) pickChoice = '';      // that time has gone: back to as soon as possible
+    var allFull = slots.every(isFull);
+    if (pickChoice && isFull(parseInt(pickChoice.slice(0, 2), 10) * 60 + parseInt(pickChoice.slice(3), 10))) pickChoice = '';   // it filled up: back to as soon as possible
     var asap = h('input', { type: 'radio', name: 'pickWhen', id: 'pickAsap' }), at = h('input', { type: 'radio', name: 'pickWhen', id: 'pickAt' });
     var sel = h('select', { id: 'pickSel', 'aria-label': 'Pickup time' });
-    slots.forEach(function (m) { sel.appendChild(h('option', { value: hhmm(m), text: clockText(m) })); });
-    asap.checked = !pickChoice; at.checked = !!pickChoice; sel.hidden = !pickChoice; if (pickChoice) sel.value = pickChoice;
+    slots.forEach(function (m) {
+      var f = isFull(m), o = { value: hhmm(m), text: clockText(m) + (f ? ' (full)' : '') };
+      if (f) o.disabled = '';
+      sel.appendChild(h('option', o));
+    });
+    if (allFull) sel.hidden = true;
+    asap.checked = !pickChoice; at.checked = !!pickChoice; sel.hidden = !pickChoice || allFull; if (pickChoice) sel.value = pickChoice;
+    if (allFull) at.disabled = true;
     asap.addEventListener('change', function () { pickChoice = ''; renderSheet(); });
     at.addEventListener('change', function () { pickChoice = sel.value; renderSheet(); });
     sel.addEventListener('change', function () { pickChoice = sel.value; renderSheet(); });
     return h('div', { class: 'pickup-box', role: 'group', 'aria-label': 'When do you want it?' }, [
       h('div', { class: 'lbl', text: 'When do you want it?' }),
       h('label', { class: 'pickup-opt', for: 'pickAsap' }, [asap, h('span', { text: 'As soon as possible' })]),
-      h('label', { class: 'pickup-opt', for: 'pickAt' }, [at, h('span', { text: 'At a time today' })]),
+      h('label', { class: 'pickup-opt', for: 'pickAt' }, [at, h('span', { text: allFull ? 'At a time today (all full, please choose as soon as possible)' : 'At a time today' })]),
       sel]);
   }
   function waitText() { return waitMin ? 'Usually ready in about ' + waitMin + (waitMin === 1 ? ' minute.' : ' minutes.') : ''; }
@@ -180,7 +194,7 @@
       .then(function (res) {
         sSubmit.textContent = 'Submit order'; sending = false;
         if (Prego.handle(res)) { sSubmit.disabled = true; syncPause(); return; }    // paused: cart and note are kept
-        if (!res.ok) { sSubmit.disabled = false; flash(res.d.error || 'Could not send order'); return; }
+        if (!res.ok) { sSubmit.disabled = false; flash(res.d.error || 'Could not send order'); if (pickChoice && /full/i.test(res.d.error || '')) refreshPickup(); return; }
         cart = []; save(); renderCart(); note.value = ''; syncNote();
         document.dispatchEvent(new CustomEvent('prego:order-placed'));
         sTitle.textContent = 'Order sent!';

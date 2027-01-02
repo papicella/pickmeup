@@ -191,6 +191,7 @@ Some cafes let you book a time for your order, such as *ready for 8:30*. You onl
 
 1. Add your drinks and open your order. Under **When do you want it?** the choice is always **As soon as possible**. That means make it now, and it is what happens unless you change it.
 2. To book a time, tap **At a time today** and pick one. Times are **today only**, every 5 minutes, from about 10 minutes away up to 3 hours ahead, and only while the cafe is open.
+   A time marked **(full)** can't be picked, because the cafe already has as many orders booked for it as it can make. Choose the next one, or **As soon as possible**.
 3. Tap **Submit order**. The **Order sent!** page says **Booked for 8:30 am**.
 
 The cafe starts your order shortly before that time (about 10 minutes), so it is fresh when you arrive. You still pay at pick up. Please collect it around the time you chose. If you can't make it, tell the cafe.

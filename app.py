@@ -9,7 +9,7 @@ import secrets
 import sqlite3
 import threading
 import time
-from contextlib import closing
+from contextlib import closing, nullcontext
 from functools import lru_cache
 from datetime import date, datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
@@ -1064,6 +1064,10 @@ PICKUP_MENU_MIN_AHEAD = 10     # the order page offers times from this far ahead
 PICKUP_MIN_AHEAD_MIN = 5       # the server needs at least this much notice when the order arrives (a little slack for slow phones)
 PICKUP_MAX_AHEAD_MIN = 180     # and no more than this far ahead
 PICKUP_STEP_MIN = 5            # times are offered every 5 minutes
+# A pickup time is a 5-minute slot. The owner sets how many booked orders one slot may hold (Settings > Shop Hours, only once pickup
+# times are on); a full slot shows as Full and the server refuses it. Staff can still book a full slot. "As soon as possible" orders never count.
+PICKUP_SLOT_CAP_DEFAULT, PICKUP_SLOT_CAP_MAX = 30, 99
+PICKUP_LOCK = threading.Lock()   # "is that slot full?" and saving the order happen together (one worker, several threads)
 # SQL for an order's "start by" time (UTC text, comparable): the placed time, or the pickup time less the lead when it is booked
 START_SQL = ("CASE WHEN {a}.pickup_at IS NOT NULL AND {a}.pickup_at > datetime({a}.created_at, '+%d minutes') "
              "THEN datetime({a}.pickup_at, '-%d minutes') ELSE {a}.created_at END" % (PICKUP_PREP_LEAD_MIN, PICKUP_PREP_LEAD_MIN))
@@ -1107,6 +1111,40 @@ def orders_ahead(db, r):
                       (r["id"], now)).fetchone()[0]
 
 
+def pickup_slot_cap(db):
+    """How many booked orders one pickup slot may hold (the owner's number, or 30)."""
+    row = db.execute("SELECT value FROM settings WHERE key='pickup_slot_cap'").fetchone()
+    try:
+        n = int(row["value"]) if row else PICKUP_SLOT_CAP_DEFAULT
+    except (TypeError, ValueError):
+        n = PICKUP_SLOT_CAP_DEFAULT
+    return n if 1 <= n <= PICKUP_SLOT_CAP_MAX else PICKUP_SLOT_CAP_DEFAULT
+
+
+def _utc_text(local_dt):
+    return local_dt.astimezone(timezone.utc).strftime("%Y-%m-%d %H:%M:%S")
+
+
+def slot_booked(db, local_dt):
+    """Orders already booked for the 5-minute slot this shop-time falls in."""
+    a = local_dt.replace(minute=local_dt.minute // PICKUP_STEP_MIN * PICKUP_STEP_MIN, second=0, microsecond=0)
+    return db.execute("SELECT COUNT(*) FROM orders WHERE pickup_at >= ? AND pickup_at < ?",
+                      (_utc_text(a), _utc_text(a + timedelta(minutes=PICKUP_STEP_MIN)))).fetchone()[0]
+
+
+def full_slots_today(db, now):
+    """Start minute (since midnight, shop time) of every slot that is already full today."""
+    cap = pickup_slot_cap(db)
+    day0 = now.replace(hour=0, minute=0, second=0, microsecond=0)
+    counts = {}
+    for r in db.execute("SELECT pickup_at FROM orders WHERE pickup_at >= ? AND pickup_at < ?",
+                        (_utc_text(day0), _utc_text(day0 + timedelta(days=1)))):
+        lt = to_local(r["pickup_at"])
+        k = (lt.hour * 60 + lt.minute) // PICKUP_STEP_MIN * PICKUP_STEP_MIN
+        counts[k] = counts.get(k, 0) + 1
+    return sorted(k for k, n in counts.items() if n >= cap)
+
+
 def pickup_menu_config(db, now=None):
     """What the order page needs to offer pickup times: {"on": False}, or the window of today's times it may offer."""
     if not pickup_enabled(db):
@@ -1120,10 +1158,11 @@ def pickup_menu_config(db, now=None):
             return {"on": False}                       # closed all day today
         open_min, close_min = day[0], min(day[1], 1439)
     return {"on": True, "now_min": now.hour * 60 + now.minute + now.second / 60, "open_min": open_min, "close_min": close_min,
-            "min_ahead": PICKUP_MENU_MIN_AHEAD, "max_ahead": PICKUP_MAX_AHEAD_MIN, "step": PICKUP_STEP_MIN}
+            "min_ahead": PICKUP_MENU_MIN_AHEAD, "max_ahead": PICKUP_MAX_AHEAD_MIN, "step": PICKUP_STEP_MIN,
+            "full": full_slots_today(db, now), "cap": pickup_slot_cap(db)}
 
 
-def parse_pickup(db, raw, now=None):
+def parse_pickup(db, raw, now=None, staff=False):
     """(pickup_at_utc or None, error). No pickup time (or "asap") = make it now. A time is "HH:MM" today, on the shop's clock."""
     if raw in (None, "", "asap", False):
         return None, None
@@ -1145,6 +1184,8 @@ def parse_pickup(db, raw, now=None):
         tm = target.hour * 60 + target.minute
         if not day or not (day[0] <= tm <= day[1]):
             return None, "We're closed at that time. Please choose a time when we're open."
+    if not staff and slot_booked(db, target) >= pickup_slot_cap(db):
+        return None, "That pickup time is full. Please choose another time, or as soon as possible."
     return target.astimezone(timezone.utc).strftime("%Y-%m-%d %H:%M:%S"), None
 
 
@@ -1441,10 +1482,11 @@ def api_place_order():
     free, err = wants_free_drink(db, data, lines)
     if err:
         return {"error": err}, 400
-    pickup, err = parse_pickup(db, data.get("pickup"))
-    if err:
-        return {"error": err}, 400
-    order_id, summary = save_order(db, g.user["id"], lines, comments, free, pickup)
+    with (PICKUP_LOCK if data.get("pickup") not in (None, "", "asap", False) else nullcontext()):    # a booked time is checked and saved together
+        pickup, err = parse_pickup(db, data.get("pickup"), staff=bool(g.user["is_admin"]))
+        if err:
+            return {"error": err}, 400
+        order_id, summary = save_order(db, g.user["id"], lines, comments, free, pickup)
     return {"order_id": order_id, "summary": summary, "comments": comments, "free_drink": free,
             "pickup": fmt_local(pickup, with_date=False) if pickup else None, **placed_total(db, order_id)}, 201
 
@@ -1898,7 +1940,7 @@ def shop_hours():
     db = get_db()
     times = [(_hhmm(m), clock_text(*divmod(m, 60))) for m in range(0, 24 * 60, 15)]      # the choices in the dropdowns: every 15 minutes
     return render_template("hours.html", active="hours", form=hours_form(db), groups=[(k, label) for k, label, _d in HOURS_GROUPS],
-                           pickup_on=pickup_enabled(db), hours_text=hours_summary(hours_schedule(db)), times=times, time_values={v for v, _l in times},
+                           pickup_on=pickup_enabled(db), pickup_cap=pickup_slot_cap(db), pickup_cap_max=PICKUP_SLOT_CAP_MAX, hours_text=hours_summary(hours_schedule(db)), times=times, time_values={v for v, _l in times},
                            specials=special_list(db), today_iso=datetime.now(LOCAL_TZ).date().isoformat(),
                            max_iso=(datetime.now(LOCAL_TZ).date() + timedelta(days=SPECIAL_MAX_DAYS_AHEAD)).isoformat(),
                            week_defaults=[[_hhmm(h[0]), _hhmm(h[1])] if h else None for h in (hours_schedule(db) or [None] * 7)],
@@ -1908,16 +1950,29 @@ def shop_hours():
 @app.route("/admin/api/pickup", methods=["GET", "POST"])
 @admin_required
 def api_pickup():
-    """Admins only: switch pickup times on or off for this shop. Off by default; make-it-now stays the default either way."""
+    """Admins only: switch pickup times on or off for this shop (off by default; make-it-now stays the default either way), and
+    set how many booked orders one 5-minute pickup slot may hold. The number can only be set while pickup times are on."""
     db = get_db()
     if request.method == "POST":
-        on = (request.get_json(silent=True) or {}).get("enabled")
+        body = request.get_json(silent=True) or {}
+        on = body.get("enabled") if "enabled" in body or "cap" not in body else pickup_enabled(db)
         if not isinstance(on, bool):
             return {"error": "Choose on or off."}, 400
-        db.execute("INSERT OR REPLACE INTO settings (key, value) VALUES ('pickup_times', ?)", ("1" if on else "0",))
+        cap = None
+        if "cap" in body:
+            cap = body["cap"]
+            if not on:
+                return {"error": "Turn pickup times on first."}, 400
+            if isinstance(cap, bool) or not isinstance(cap, int) or not 1 <= cap <= PICKUP_SLOT_CAP_MAX:
+                return {"error": f"Choose a whole number from 1 to {PICKUP_SLOT_CAP_MAX}."}, 400
+        if "enabled" in body:
+            db.execute("INSERT OR REPLACE INTO settings (key, value) VALUES ('pickup_times', ?)", ("1" if on else "0",))
+            log_activity("pickup times " + ("on" if on else "off"), g.user["username"])
+        if cap is not None:
+            db.execute("INSERT OR REPLACE INTO settings (key, value) VALUES ('pickup_slot_cap', ?)", (str(cap),))
+            log_activity("pickup slot cap set", g.user["username"], f"{cap} orders a slot")
         db.commit()
-        log_activity("pickup times " + ("on" if on else "off"), g.user["username"])
-    return {"enabled": pickup_enabled(db)}
+    return {"enabled": pickup_enabled(db), "cap": pickup_slot_cap(db)}
 
 
 @app.route("/admin/api/hours", methods=["GET", "POST"])

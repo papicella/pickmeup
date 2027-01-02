@@ -175,13 +175,13 @@ def test_booked_orders_are_left_out_of_the_wait_numbers(customer, admin, db):
 
 # ---------- the admin switch ----------
 def test_only_admins_can_switch_it(admin, customer, anon):
-    assert admin[0].get("/admin/api/pickup").get_json() == {"enabled": False}
+    assert admin[0].get("/admin/api/pickup").get_json() == {"enabled": False, "cap": 30}      # off, and the default slot cap
     assert customer[0].post("/admin/api/pickup", json={"enabled": True}).status_code in (302, 401, 403)
     assert anon.post("/admin/api/pickup", json={"enabled": True}).status_code in (302, 401, 403)
     assert admin[0].post("/admin/api/pickup", json={"enabled": "yes"}).status_code == 400
-    assert admin[0].post("/admin/api/pickup", json={"enabled": True}).get_json() == {"enabled": True}
+    assert admin[0].post("/admin/api/pickup", json={"enabled": True}).get_json() == {"enabled": True, "cap": 30}
     assert customer[0].get("/api/menu").get_json()["pickup"]["on"] is True
-    assert admin[0].post("/admin/api/pickup", json={"enabled": False}).get_json() == {"enabled": False}
+    assert admin[0].post("/admin/api/pickup", json={"enabled": False}).get_json() == {"enabled": False, "cap": 30}
     assert customer[0].get("/api/menu").get_json()["pickup"] == {"on": False}
 
 

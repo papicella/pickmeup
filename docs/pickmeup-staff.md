@@ -250,6 +250,7 @@ On the **Shop Hours** tab, under your hours, the **Pickup times** card lets cust
 - Booked orders appear under a **BOOKED FOR LATER** line on the Orders page and Counter screen (see "Booked orders" in section 2). They move up and turn gold when it is time to start, 10 minutes before pickup.
 - You still get the new-order alert straight away, with the pickup time in it. The "still waiting" reminders begin at the start time, not hours early.
 - Customers still pay at the counter.
+- **Each time is a 5-minute slot with a limit.** Once pickup times are on, a box appears called **Most orders for one pickup time**. It starts at **30**. That is high on purpose, so it only steps in during a big rush. Lower it to the number your team can make comfortably in 5 minutes if you want a tighter limit, and tap **Save**. When that many orders are booked for a slot, customers see it marked **(full)** and pick another time. Only booked orders count, not "as soon as possible" ones, and you and your staff can still book a full slot. The box only shows while pickup times are on.
 
 **What to do so it doesn't disrupt service**
 
@@ -467,6 +468,7 @@ If your badge on Home says **Starter plan**, the price boxes and the switch are 
 | We ran out of an item. | **Menu & Prices**, then **Sold out** next to it. It clears at midnight, or tap **Put back**. |
 | A booked order shows under "BOOKED FOR LATER". Do I make it now? | No. Wait. It moves up and turns gold when it is time to start (10 minutes before pickup). |
 | I want customers to book a pickup time. | **Settings**, then **Shop Hours**, then switch **Pickup times** on. Keep the Counter screen on. Read the card first. |
+| Too many booked orders at the same time. | **Settings**, **Shop Hours**, lower **Most orders for one pickup time** and tap **Save**. Times already full stay full. |
 | It is too busy for booked orders. | **Settings**, **Shop Hours**, switch **Pickup times** off. Orders already booked stay on your list. |
 | I want a photo on the Home page. | **Settings**, **General**, **Home page photo**, then **Choose photo**. |
 | I want to see what customers see for the loyalty card. | **Settings**, **General**, **Loyalty card**: a preview shows under the switch when it is on. |

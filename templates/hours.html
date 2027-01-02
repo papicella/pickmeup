@@ -58,6 +58,13 @@
   <p class="muted">Let customers book a time to collect, such as &ldquo;ready for 8:30&rdquo;. It&rsquo;s <strong>off</strong> until you switch it on. Even when it&rsquo;s on, customers are always set to <strong>As soon as possible</strong> (make it now), so most people order exactly as they do today.</p>
   <label class="done-switch alert-toggle"><span class="done-label" id="pickupLabel">{{ 'Pickup times are on' if pickup_on else 'Pickup times are off' }}</span><input type="checkbox" class="sw-input" id="pickupToggle"{% if pickup_on %} checked{% endif %}><span class="sw-track"></span></label>
   <p class="muted" id="pickupStatus" role="status"></p>
+  <div class="cap-box" id="capBox"{% if not pickup_on %} hidden{% endif %}>
+    <label class="lbl-block" for="capInput">Most orders for one pickup time
+      <input id="capInput" type="number" inputmode="numeric" min="1" max="{{ pickup_cap_max }}" step="1" value="{{ pickup_cap }}"></label>
+    <button class="btn btn-small" type="button" id="capSave">Save</button>
+    <p class="muted">Each pickup time is a 5-minute slot, such as 8:30 to 8:34. When this many orders are booked for a slot, customers see it as <strong>Full</strong> and pick another time. Only booked orders count, not &ldquo;as soon as possible&rdquo; ones, and you and your staff can still book any time. It starts at a high 30, so it only steps in during a big rush. Lower it to the number your team can make comfortably in 5 minutes if you want a tighter limit.</p>
+    <p class="muted" id="capStatus" role="status"></p>
+  </div>
   <details class="pickup-help"{% if not pickup_on %} open{% endif %}>
     <summary>What happens when you turn it on</summary>
     <ul>

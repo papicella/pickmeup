@@ -386,8 +386,10 @@ Design points worth knowing:
   are used, so a drink that has since been removed makes the favourite show as unavailable rather than ordering
   something stale.
 - **`settings`** is a small key/value table: `ordering_paused`, `pause_message`, the shop message, `theme`,
-  `prices_enabled`, `loyalty_enabled`, `loyalty_target`, `loyalty_since`, and the generated VAPID push key pair
-  (`vapid_private_pem`).
+  `prices_enabled`, `loyalty_enabled`, `loyalty_target`, `loyalty_since`, `pickup_times` (on/off) and `pickup_slot_cap`
+  (most booked orders per 5-minute pickup slot, 30 by default, set by an admin only while pickup times are on; the server
+  refuses a full slot for customers, staff can still book it, and the check and the save run under `PICKUP_LOCK`), and the
+  generated VAPID push key pair (`vapid_private_pem`).
 - **Prices are stored but hidden by default.** `product_sizes.price_cents`, `food_items.price_cents` and the add-on
   `add_on_cents` on `milk_types`, `flavour_options` and `extras` hold whole cents (GST-inclusive; `NULL` = not set,
   `0` = free). `menu.get_menu()` includes them only when prices are visible (Plus plan and the owner's switch on), and
