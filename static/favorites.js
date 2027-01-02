@@ -4,7 +4,8 @@
       sheet = document.getElementById('favSheet'), nameIn = document.getElementById('favName'),
       draftEl = document.getElementById('favDraft'), menuEl = document.getElementById('favMenu'),
       saveBtn = document.getElementById('favSave'), newBtn = document.getElementById('newFav');
-  var draft = [], menuLoaded = false, max = 10, applySearch = null, showDrinks = function () {};
+  var draft = [], menuLoaded = false, max = 10, applySearch = null, showDrinks = function () {}, editId = null;
+  var titleEl = document.getElementById('favTitle');
 
   var toast = h('div', { class: 'toast', hidden: '' }); document.body.appendChild(toast);
   var tt; function flash(m) { toast.textContent = m; toast.hidden = false; clearTimeout(tt); tt = setTimeout(function () { toast.hidden = true; }, 2600); }
@@ -12,6 +13,24 @@
     return fetch(url, { method: method, credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: body ? JSON.stringify(body) : undefined })
       .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, d: d }; }); });
   }
+
+  // Small line icons for the buttons. They are drawn in the button's own text colour, so every theme (light or dark) suits them.
+  var ICONS = {
+    bag: 'M6 8h12l-1 12H7z M9 8V6a3 3 0 0 1 6 0v2',
+    star: 'M12 3.5l2.6 5.4 5.9.8-4.3 4.2 1 5.9L12 17l-5.2 2.8 1-5.9L3.5 9.7l5.9-.8z',
+    pencil: 'M4 20l1-4L16.5 4.5l3 3L8 19z M14 7l3 3',
+    trash: 'M5 7h14 M9 7V5h6v2 M7 7l1 13h8l1-13 M10 11v6 M14 11v6',
+    plus: 'M12 5v14 M5 12h14',
+    x: 'M6 6l12 12 M18 6L6 18',
+    check: 'M5 12.5l4.5 4.5L19 7'
+  };
+  function icon(name, filled) {
+    var s = h('span', { class: 'bi', 'aria-hidden': 'true' });
+    s.innerHTML = '<svg viewBox="0 0 24 24" fill="' + (filled ? 'currentColor' : 'none') + '" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="' + ICONS[name] + '"/></svg>';
+    return s;
+  }
+  function label(btn, name, text, filled) { btn.textContent = ''; btn.appendChild(icon(name, filled)); btn.appendChild(document.createTextNode(text)); }
+  label(newBtn, 'plus', 'New favourite'); label(document.getElementById('favCancel'), 'x', 'Cancel'); label(saveBtn, 'check', 'Save favourite');
 
   // ---------- list ----------
   function render(data) {
@@ -46,28 +65,28 @@
         c.appendChild(ul);
         if (f.total) c.appendChild(h('div', { class: 'order-total', text: 'Total ' + f.total + ' \u00b7 pay at pick up' }));
       } else {
-        c.appendChild(h('p', { class: 'fav-warn', text: 'An item in this favourite is no longer on the menu. Delete it and make a new one.' }));
+        c.appendChild(h('p', { class: 'fav-warn', text: 'An item in this favourite is no longer on the menu. Tap Edit to take it out or swap it for something else.' }));
       }
       var row = h('div', { class: 'fav-actions' });
       if (f.available) {
-        var go = h('button', { type: 'button', class: 'btn needs-ordering', text: 'Order now' });
+        var go = h('button', { type: 'button', class: 'btn needs-ordering' }); label(go, 'bag', 'Order now');
         go.addEventListener('click', function () {
           if (Prego.blocked) { Prego.say(Prego.message); return; }
           if (!window.confirm('Order “' + f.name + '” now?' + (f.total ? '\n\nTotal ' + f.total + ' (pay at pick up)' : ''))) return;
-          go.disabled = true; go.textContent = 'Sending…';
+          go.disabled = true; label(go, 'bag', 'Sending…');
           api('POST', '/api/favorites/' + f.id + '/order').then(function (res) {
-            go.disabled = false; go.textContent = 'Order now';
+            go.disabled = false; label(go, 'bag', 'Order now');
             if (Prego.handle(res)) return;
             flash(res.ok ? 'Order #' + res.d.order_id + ' sent! See it in View Orders.' : (res.d.error || 'Could not place order'));
             if (res.ok) document.dispatchEvent(new CustomEvent('prego:order-placed'));
-          }).catch(function () { go.disabled = false; go.textContent = 'Order now'; flash('Network error – please try again'); });
+          }).catch(function () { go.disabled = false; label(go, 'bag', 'Order now'); flash('Network error – please try again'); });
         });
         row.appendChild(go);
       }
       if (f.usual) {
         c.appendChild(h('div', { class: 'usual-note' }, [h('strong', { text: '\u2605 This is your usual.' }), document.createTextNode(' It shows as a one-tap \u201cOrder my usual\u201d button on your Home page.')]));
       }
-      var ub = h('button', { type: 'button', class: 'btn usual-btn' + (f.usual ? ' btn-ghost' : ' btn-usual'), text: f.usual ? 'Remove as my usual' : '\u2606 Set as my usual' });
+      var ub = h('button', { type: 'button', class: 'btn usual-btn' + (f.usual ? ' btn-ghost' : ' btn-usual') }); label(ub, 'star', f.usual ? 'Remove as my usual' : 'Set as my usual', !!f.usual);
       ub.addEventListener('click', function () {
         ub.disabled = true;
         api('POST', '/api/favorites/' + f.id + '/usual').then(function (res) {
@@ -76,7 +95,18 @@
         }).catch(function () { ub.disabled = false; flash('Network error \u2013 please try again'); });
       });
       c.appendChild(ub);
-      var del = h('button', { type: 'button', class: 'btn btn-ghost', text: 'Delete' });
+      var ed = h('button', { type: 'button', class: 'btn btn-ghost' }); label(ed, 'pencil', 'Edit');
+      ed.addEventListener('click', function () {
+        ed.disabled = true;
+        api('GET', '/api/favorites/' + f.id + '/edit').then(function (res) {
+          ed.disabled = false;
+          if (!res.ok) { flash(res.d.error || 'Could not open this favourite'); return; }
+          openSheet(res.d);
+          if (res.d.dropped) flash(res.d.dropped + (res.d.dropped === 1 ? ' item is' : ' items are') + ' no longer on the menu and left out. Add something else, then save.');
+        }).catch(function () { ed.disabled = false; flash('Network error \u2013 please try again'); });
+      });
+      row.appendChild(ed);
+      var del = h('button', { type: 'button', class: 'btn btn-ghost' }); label(del, 'trash', 'Delete');
       del.addEventListener('click', function () {
         if (!window.confirm('Delete “' + f.name + '”?')) return;
         api('DELETE', '/api/favorites/' + f.id).then(function (res) { if (res.ok) { flash('Deleted'); load(); } else flash(res.d.error || 'Could not delete'); });
@@ -97,15 +127,26 @@
     if (!draft.length) { draftEl.appendChild(h('div', { class: 'muted', text: 'Nothing added yet – pick a drink or some food below.' })); return; }
     draft.forEach(function (l, i) {
       draftEl.appendChild(h('div', { class: 'line' }, [
-        h('div', { class: 'line-txt oi-row' }, [window.PregoIcons ? window.PregoIcons.make(l.name, true, l.food, l.section) : null, h('div', { class: 'oi-txt' }, [h('strong', { text: l.qty + ' × ' + l.name }), h('div', { class: 'muted', text: l.food ? '' : B.describe(l) })]),
+        h('div', { class: 'line-txt oi-row' }, [window.PregoIcons ? window.PregoIcons.make(l.name, true, l.food, l.section) : null, h('div', { class: 'oi-txt' }, [h('strong', { text: l.qty + ' × ' + l.name }), h('div', { class: 'muted', text: l.food ? '' : (l._desc != null ? l._desc : B.describe(l)) })]),
           typeof l.cents === 'number' ? h('div', { class: 'oi-price', text: B.fmt(l.cents) }) : null]),
-        h('button', { type: 'button', class: 'btn btn-small btn-ghost', text: 'Remove', onclick: function () { draft.splice(i, 1); renderDraft(); } })]));
+        (function () { var rb = h('button', { type: 'button', class: 'btn btn-small btn-ghost', onclick: function () { draft.splice(i, 1); renderDraft(); } }); label(rb, 'x', 'Remove'); return rb; })()]));
     });
     var sum = 0, all = draft.every(function (l) { if (typeof l.cents !== 'number') return false; sum += l.cents; return true; });
     if (all) draftEl.appendChild(h('div', { class: 'order-total', text: 'Total ' + B.fmt(sum) }));
   }
-  function openSheet() {
-    draft = []; nameIn.value = ''; renderDraft(); sheet.hidden = false; saveBtn.disabled = false;
+  function openSheet(pre) {             // pre = a saved favourite to change (from the edit endpoint); none = a new one
+    editId = pre ? pre.id : null;
+    titleEl.textContent = pre ? 'Edit favourite' : 'New favourite';
+    label(saveBtn, 'check', pre ? 'Save changes' : 'Save favourite');
+    draft = pre ? pre.items.map(function (i) {
+      var line = { name: i.name, qty: i.qty, food: !!i.food, section: i.section || '', cents: typeof i.cents === 'number' ? i.cents : undefined, _desc: i.desc };
+      if (i.food) {                      // a food line is rebuilt like a new one, so adding more of it merges and the quantity follows
+        line.foodId = i.payload.food_id;
+        if (typeof i.cents === 'number') line.unit = i.cents / i.qty;
+      } else line._payload = i.payload;  // a drink keeps exactly the choices it was saved with
+      return line;
+    }) : [];
+    nameIn.value = pre ? pre.name : ''; renderDraft(); sheet.hidden = false; saveBtn.disabled = false;
     if (menuLoaded) { document.getElementById('favSearch').value = ''; if (applySearch) applySearch(); showDrinks(); return; }
     menuEl.textContent = 'Loading menu…';
     fetch('/api/menu', { credentials: 'same-origin' }).then(function (r) { return r.json(); }).then(function (menu) {
@@ -127,17 +168,18 @@
     }).catch(function () { menuEl.textContent = 'Could not load the menu.'; });
   }
   function closeSheet() { sheet.hidden = true; }
-  newBtn.addEventListener('click', openSheet);
+  newBtn.addEventListener('click', function () { openSheet(); });
   document.getElementById('favCancel').addEventListener('click', closeSheet);
   sheet.addEventListener('click', function (e) { if (e.target === sheet) closeSheet(); });
   saveBtn.addEventListener('click', function () {
     if (!nameIn.value.trim()) { flash('Please give your favourite a name'); nameIn.focus(); return; }
     if (!draft.length) { flash('Add at least one item'); return; }
     saveBtn.disabled = true;
-    api('POST', '/api/favorites', { name: nameIn.value, items: draft.map(B.payload) }).then(function (res) {
+    var items = draft.map(function (l) { return l._payload || B.payload(l); });
+    api(editId ? 'PUT' : 'POST', editId ? '/api/favorites/' + editId : '/api/favorites', { name: nameIn.value, items: items }).then(function (res) {
       saveBtn.disabled = false;
       if (!res.ok) { flash(res.d.error || 'Could not save'); return; }
-      closeSheet(); flash('Saved “' + res.d.name + '”'); load();
+      closeSheet(); flash((editId ? 'Updated “' : 'Saved “') + res.d.name + '”'); load();
     }).catch(function () { saveBtn.disabled = false; flash('Network error – please try again'); });
   });
   load();

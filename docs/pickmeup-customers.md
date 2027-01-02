@@ -209,6 +209,7 @@ Save the drinks you order often so they take one tap next time.
 
 - **Save one:** on the review screen, tap **★ Save these drinks as a favourite** and give it a name. If you don't have a usual yet, the app then asks **"Make it your usual?"**. Tap OK to put it on your Home page.
 - **Order one:** open **My Favourites** from Home or the menu and tap **Order now**.
+- **Change one:** open **My Favourites** and tap **Edit**. You can rename it, remove items and add others, then tap **Save changes**. It stays your usual if it was. If something on it has gone off the menu, Edit still opens it with the items that are left, so you can swap in something else instead of starting again.
 - **Delete one:** open **My Favourites** and tap **Delete**.
 
 ### Set your usual

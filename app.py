@@ -1246,11 +1246,12 @@ def menu_snapshot(db):
     return snap
 
 
-def build_order_lines(db, raw_items):
-    """Validate the cart against the menu tables; return (lines, error)."""
+def build_order_lines(db, raw_items, allow_sold_out=False):
+    """Validate the cart against the menu tables; return (lines, error). allow_sold_out is only for saving or editing a
+    favourite (a saved template: a drink that is sold out today is still a fine favourite; the order itself re-checks)."""
     if not isinstance(raw_items, list) or not raw_items or len(raw_items) > 30:
         return None, "Your order is empty."
-    sold = sold_out_set(db)
+    sold = set() if allow_sold_out else sold_out_set(db)
     lines = []
     for it in raw_items:
         if isinstance(it, dict) and it.get("food_id") is not None:     # a food line: just the item and how many
@@ -1601,6 +1602,57 @@ def api_favorites_create():
     db.commit()
     had_usual = db.execute("SELECT 1 FROM favorites WHERE user_id=? AND is_usual=1", (g.user["id"],)).fetchone() is not None
     return {"id": fid, "name": name, "has_usual": had_usual}, 201
+
+
+@app.route("/api/favorites/<int:fid>/edit")
+@login_required
+def api_favorites_edit_view(fid):
+    """What the Edit sheet starts with: the name and every saved line that is still on the menu. A line whose drink or food
+    has gone is left out and counted in "dropped", so a favourite with a removed item can be mended instead of deleted."""
+    db = get_db()
+    f = get_favorite(db, fid)
+    if not f:
+        return {"error": "Favourite not found."}, 404
+    raw = json.loads(f["items_json"])
+    good, dropped = [], 0
+    for r in raw if isinstance(raw, list) else []:
+        lines, err = build_order_lines(db, [r], allow_sold_out=True)
+        if err:
+            dropped += 1
+        else:
+            good.extend(lines)
+    cents = priced_lines(db, good)[0] if good and prices.prices_visible(db, SHOP_SETTINGS) else [None] * len(good)
+    items = [{"qty": l["qty"], "name": l["p"]["name"], "desc": ", ".join(line_options(l)), "cents": c,
+              "payload": line_payload(l),
+              **({"food": True, "section": l["food"]["section_name"] or ""} if l.get("food") else {})}
+             for l, c in zip(good, cents)]
+    return {"id": f["id"], "name": f["name"], "usual": bool(f["is_usual"]), "items": items, "dropped": dropped}
+
+
+@app.route("/api/favorites/<int:fid>", methods=["PUT"])
+@login_required
+def api_favorites_update(fid):
+    """Save changes to one of my favourites: a new name and/or a new list of items. It stays my usual if it was."""
+    db = get_db()
+    f = get_favorite(db, fid)
+    if not f:
+        return {"error": "Favourite not found."}, 404
+    data = request.get_json(silent=True) or {}
+    name = " ".join(str(data.get("name") or "").split())
+    if not name:
+        return {"error": "Please give your favourite a name."}, 400
+    if len(name) > FAV_NAME_MAX:
+        return {"error": f"The name is too long (maximum {FAV_NAME_MAX} characters)."}, 400
+    lines, err = build_order_lines(db, data.get("items"), allow_sold_out=True)
+    if err:
+        return {"error": err}, 400
+    try:
+        db.execute("UPDATE favorites SET name=?, items_json=? WHERE id=? AND user_id=?",
+                   (name, json.dumps([line_payload(l) for l in lines]), fid, g.user["id"]))
+    except sqlite3.IntegrityError:
+        return {"error": "You already have a favourite with that name."}, 400
+    db.commit()
+    return {"id": fid, "name": name, "usual": bool(f["is_usual"])}
 
 
 @app.route("/api/favorites/<int:fid>", methods=["DELETE"])
