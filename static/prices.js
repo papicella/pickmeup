@@ -295,7 +295,7 @@
     if (!res.ok) { say(res.d.error || 'That did not work.', true); return; }
     snap = res.d; dirty = false; render(); say(okMsg);
   }
-  function render() { renderSwitch(); renderDrinks(); renderLists(); renderFood(); secTabs(); showTab(); $('pxSave').disabled = true; $('pxSave').hidden = !snap.plus; }
+  function render() { renderSwitch(); renderDrinks(); renderLists(); renderFood(); secTabs(); renderOrder(); showTab(); $('pxSave').disabled = true; $('pxSave').hidden = !snap.plus; }
 
   // ---- Food: a name, a price and an optional description. Needs Plus, because the price is required. ----
   function renderFood() { renderItems($('pxFood'), { title: 'Food', items: snap.food, removed: snap.removed_food, sectionId: null }); }
@@ -414,6 +414,9 @@
       var li = h('li', 'px-sec'), b = h('button', 'crumb', sec.name); b.type = 'button'; b.dataset.tab = 'sec' + sec.id;
       li.appendChild(b); bar.appendChild(li);
     });
+    var byTab = {};                                    // put the tabs in the owner's order (the same order customers see)
+    bar.querySelectorAll('li').forEach(function (li) { var c = li.querySelector('.crumb'); if (c && c.dataset.tab) byTab[c.dataset.tab] = li; });
+    (snap.pills || []).forEach(function (p) { var li = byTab[p.key.charAt(0) === 's' ? 'sec' + p.key.slice(1) : p.key]; if (li) bar.appendChild(li); });
     // a "+" pill after the others opens a small box under the tabs: type a name and add it
     var plus = h('li', 'px-sec'), pb = h('button', 'crumb px-plus', '+'); pb.type = 'button';
     pb.setAttribute('aria-label', 'Add a section'); pb.setAttribute('aria-expanded', String(secOpen)); pb.classList.toggle('current', secOpen);
@@ -451,6 +454,26 @@
       });
       box.appendChild(det);
     }
+  }
+  // "Change the order of the buttons": move a pill one place left or right. Customers see the same order on Place Order.
+  function renderOrder() {
+    var box = $('pxOrder'), pills = snap.pills || [];
+    var wasOpen = box.open; box.textContent = '';
+    box.hidden = pills.length < 2;
+    if (box.hidden) return;
+    box.appendChild(h('summary', null, 'Change the order of the buttons'));
+    box.appendChild(h('p', 'muted', 'This is the order customers see on Place Order. The first button is the one the page opens on.'));
+    pills.forEach(function (p, i) {
+      var row = h('div', 'px-row'); row.appendChild(h('div', 'px-name', p.name));
+      [['left', '\u25c0 Left', i === 0], ['right', 'Right \u25b6', i === pills.length - 1]].forEach(function (d) {
+        row.appendChild(tool(d[1], 'Move ' + p.name + ' ' + d[0], d[2], function () {
+          if (guardDirty()) return;
+          api('POST', '/admin/api/pills/move', { key: p.key, move: d[0] }).then(function (res) { done(res, 'Order saved.'); });
+        }));
+      });
+      box.appendChild(row);
+    });
+    box.open = wasOpen;
   }
   function showTab() {
     var sec = null;

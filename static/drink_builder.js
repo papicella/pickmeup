@@ -276,15 +276,21 @@
   // empty, switched on once it has items. o: { foods, extra, pricesOn, tabC, tabF, list, drinkEls: [elements hidden on a
   // food list], onAdd(line), addText, onSwitch(foodOn) }
   function foodSwitch(o) {
-    var panes = [{ tab: o.tabF, list: o.list, items: o.foods }];
+    var panes = [{ tab: o.tabF, list: o.list, items: o.foods, key: 'food' }];
     (o.extra || []).forEach(function (sec) {
       var last = panes[panes.length - 1];
       var li = h('li', { class: 'soon', 'aria-disabled': 'true', text: sec.name });
       last.tab.parentNode.insertBefore(li, last.tab.nextSibling);
       var list = h('div', { class: 'menu-list', hidden: '' });
       last.list.parentNode.insertBefore(list, last.list.nextSibling);
-      panes.push({ tab: li, list: list, items: sec.items || [], name: sec.name });
+      panes.push({ tab: li, list: list, items: sec.items || [], name: sec.name, key: 's' + sec.id });
     });
+    if (o.order && o.order.length) {                      // the owner's order of the pills (Menu & Prices): move each tab into place
+      var tabs = { coffee: o.tabC };
+      panes.forEach(function (p) { tabs[p.key] = p.tab; });
+      var bar = o.tabC.parentNode;
+      o.order.forEach(function (k) { if (tabs[k]) bar.appendChild(tabs[k]); });
+    }
     var live = panes.filter(function (p) { return p.items.length; });
     if (!live.length) return;                             // nothing to show anywhere: every extra pill stays greyed out
     live.forEach(function (p) { p.items.forEach(function (f) { p.list.appendChild(foodCard(f, o.pricesOn, o.onAdd, o.addText, p.name)); }); });
@@ -305,7 +311,8 @@
       el.addEventListener('click', function () { show(t[0]); });
       el.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); show(t[0]); } });
     });
-    show('coffee');
+    var first = (o.order || ['coffee']).filter(function (k) { return k === 'coffee' || live.some(function (p) { return p.key === k; }); })[0];
+    show(first && first !== 'coffee' ? live.filter(function (p) { return p.key === first; })[0] : 'coffee');   // open on the first pill in the owner's order
   }
   window.PregoBuilder = { h: h, fmt: fmt, describe: describe, card: card, toPayload: toPayload, attachSearch: attachSearch,
                           payload: payload, addFoodLine: addFoodLine, foodSwitch: foodSwitch };

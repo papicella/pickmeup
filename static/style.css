@@ -287,6 +287,7 @@ body.has-cart .content{padding-bottom:90px}
 
 /* ---- search box above drink lists ---- */
 .search-box{margin:0 0 12px}
+.search-box[hidden],.user-search[hidden]{display:none}   /* the drinks search box is hidden on the Food and section pills; display:block above would otherwise keep it showing */
 .prod[hidden]{display:none}
 
 /* ---- delete user toggle ---- */
@@ -696,6 +697,9 @@ html.text-large .ts-sample.ts-lg{zoom:1}
 .px-locked{opacity:.75}
 .px-bad{color:var(--bad-5);font-weight:600}
 .px-removed{margin-top:10px}
+.px-order{margin:10px 0;padding:10px 14px;background:var(--card);border:1px solid var(--latte);border-radius:12px}
+.px-order summary{cursor:pointer;font-weight:600}
+.px-order .px-row:first-of-type{border-top:0}
 .px-savebar{position:sticky;bottom:0;padding:12px 0;background:linear-gradient(transparent,var(--cream,#fff) 40%)}
 
 /* Menu & Prices: option rows line up (name | price) with the buttons underneath; the add row matches */

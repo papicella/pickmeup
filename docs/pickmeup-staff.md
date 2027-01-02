@@ -389,6 +389,8 @@ Sell more than coffee and toasties? Add a section of your own, for example **Cak
 
 **What customers see:** the pill is greyed out until the section has at least one item, then it lights up.
 
+**Changing the order of the buttons:** under the tabs on **Menu & Prices**, open **Change the order of the buttons**. Tap **Left** or **Right** next to a button to move it one place. This works for every button, including **Espresso & Coffee** and **Food**. Customers see the same order on **Place Order** and when they save a favourite, and the page opens on the first button in the list. A new section goes to the end, and a section you remove and bring back keeps its place.
+
 **Changing or removing a section:**
 - **Rename** it any time.
 - **Remove** hides the section and its items from customers. Bring it back and the items return with it.

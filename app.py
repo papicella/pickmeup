@@ -2468,6 +2468,18 @@ def api_section_update(section_id):
     return menu_snapshot(get_db())
 
 
+@app.route("/admin/api/pills/move", methods=["POST"])
+@admin_required
+def api_pill_move():
+    """Move one pill of the order page a place to the left or right (admin only)."""
+    data = request.get_json(silent=True) or {}
+    err = menu.move_pill(get_db(), str(data.get("key") or ""), data.get("move"))
+    if err:
+        return {"error": err}, 400
+    log_activity("pill moved", g.user["username"], f"{data.get('key')} {data.get('move')}")
+    return menu_snapshot(get_db())
+
+
 @app.route("/admin/api/sections/<int:section_id>/delete", methods=["POST"])
 @admin_required
 def api_section_delete(section_id):

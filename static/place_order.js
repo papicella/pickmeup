@@ -245,10 +245,10 @@
   }
 
   // ---------- Food pill: greyed out until the shop has food, then it switches between drinks and food ----------
-  function foodTab(food, sections) {
+  function foodTab(food, sections, order) {
     var search = document.getElementById('drinkSearch'), recent = document.getElementById('recentDrinks');
     B.foodSwitch({
-      foods: food, extra: sections, pricesOn: pricesOn, tabC: document.getElementById('tabCoffee'), tabF: document.getElementById('tabFood'),
+      foods: food, extra: sections, order: order, pricesOn: pricesOn, tabC: document.getElementById('tabCoffee'), tabF: document.getElementById('tabFood'),
       list: document.getElementById('foodList'), drinkEls: [menuEl, search],
       onAdd: function (line) { B.addFoodLine(cart, line); save(); renderCart(); flash('Added ' + line.qty + ' \u00d7 ' + line.name); },
       onSwitch: function (foodOn) { onFood = foodOn; if (recent) recent.hidden = foodOn || !recent.childNodes.length;
@@ -292,7 +292,7 @@
     });
     var applySearch = B.attachSearch(document.getElementById('drinkSearch'), menuEl);
     kindPills(cat.products, applySearch);
-    foodTab(menu.food || [], menu.sections || []);
+    foodTab(menu.food || [], menu.sections || [], menu.pill_order);
     renderCart();
     recentDrinks();
     if (/[?&]review=1/.test(location.search) && cart.length) { openSheet(); history.replaceState(null, '', location.pathname); }   // from "Change and order"

@@ -18,6 +18,9 @@ Design (everything the Place Order page needs is data, not code):
 Prices are nullable cents (no payment at this stage) so they can be added later.
 """
 
+import json
+import sqlite3
+
 MENU_SCHEMA = """
 CREATE TABLE IF NOT EXISTS categories (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -397,6 +400,42 @@ def iced_medium_large_only(db):
     db.execute("INSERT INTO menu_migrations (name) VALUES ('iced-medium-large-v1')")
 
 
+def pill_order(db):
+    """The order of the pills on the order page, as keys: 'coffee', 'food' and 's<id>' for each of the owner's active
+    sections. It starts as coffee, food, then the sections; the owner's saved order is applied on top, and anything
+    new (or missing from the saved list) goes to the end, so a pill can never disappear."""
+    base = ["coffee", "food"] + [f"s{r['id']}" for r in
+                                 db.execute("SELECT id FROM menu_sections WHERE active=1 ORDER BY sort_order, id")]
+    try:
+        row = db.execute("SELECT value FROM settings WHERE key='pill_order'").fetchone()
+        saved = json.loads(row["value"]) if row else []
+    except (TypeError, ValueError, sqlite3.OperationalError):       # damaged value, or a database with no settings table yet
+        saved = []
+    if not isinstance(saved, list):
+        saved = []
+    out = []
+    for k in saved:
+        if k in base and k not in out:
+            out.append(k)
+    return out + [k for k in base if k not in out]
+
+
+def move_pill(db, key, direction):
+    """Swap one pill with its neighbour ('left' or 'right'). Returns an error text or None."""
+    order = pill_order(db)
+    if key not in order:
+        return "That button was not found."
+    if direction not in ("left", "right"):
+        return "Choose left or right."
+    i = order.index(key)
+    j = i - 1 if direction == "left" else i + 1
+    if 0 <= j < len(order):
+        order[i], order[j] = order[j], order[i]
+        db.execute("INSERT OR REPLACE INTO settings (key, value) VALUES ('pill_order', ?)", (json.dumps(order),))
+        db.commit()
+    return None
+
+
 def get_menu(db, prices=False, sold_out=frozenset()):
     """Everything the Place Order page needs, as plain JSON-able data.
     Prices are left OUT unless prices=True (the shop switched them on AND has the Plus plan), so with
@@ -417,6 +456,7 @@ def get_menu(db, prices=False, sold_out=frozenset()):
         # the owner's own sections: each is a pill, greyed out on the page while its items list is empty
         "sections": [],
         "prices_on": bool(prices),
+        "pill_order": pill_order(db),
     }
     flag = lambda items, kind: [dict(i, sold_out=True) if (kind, i["id"]) in sold_out else i for i in items]   # only sold-out items carry the flag
     for sec in rows("SELECT id, name FROM menu_sections WHERE active=1 ORDER BY sort_order, id"):

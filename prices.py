@@ -10,6 +10,7 @@
 Prices are whole cents, GST-inclusive. All checks live here and in the routes; the page is only a view.
 """
 
+import menu
 import trial
 
 MAX_CENTS = 100_000            # $1,000: far above any drink, so a typo like 40000 for $4 is refused
@@ -117,6 +118,8 @@ def snapshot(db, shop_settings):
     removed_sections = [dict(r) for r in db.execute("SELECT id, name FROM menu_sections WHERE active=0 ORDER BY name COLLATE NOCASE")]
     return {"plus": plan_is_plus(shop_settings), "enabled": prices_visible(db, shop_settings),
             "food": food, "removed_food": removed_food, "sections": sections, "removed_sections": removed_sections,
+            "pills": [{"key": k, "name": {"coffee": "Espresso & Coffee", "food": "Food"}.get(k) or
+                       next((s["name"] for s in sections if f"s{s['id']}" == k), k)} for k in menu.pill_order(db)],
             "max_sections": MAX_SECTIONS,
             "missing": missing_prices(db), "drinks": list(drinks.values()), "removed_drinks": removed,
             "size_choices": size_choices, "extra_choices": extra_choices, **lists}

@@ -386,7 +386,7 @@ Design points worth knowing:
   are used, so a drink that has since been removed makes the favourite show as unavailable rather than ordering
   something stale.
 - **`settings`** is a small key/value table: `ordering_paused`, `pause_message`, the shop message, `theme`,
-  `prices_enabled`, `loyalty_enabled`, `loyalty_target`, `loyalty_since`, `pickup_times` (on/off) and `pickup_slot_cap`
+  `prices_enabled`, `loyalty_enabled`, `loyalty_target`, `loyalty_since`, `pickup_times` (on/off), `pill_order` (JSON list of pill keys) and `pickup_slot_cap`
   (most booked orders per 5-minute pickup slot, 30 by default, set by an admin only while pickup times are on; the server
   refuses a full slot for customers, staff can still book it, and the check and the save run under `PICKUP_LOCK`), and the
   generated VAPID push key pair (`vapid_private_pem`).
@@ -690,6 +690,13 @@ work with no extra code. Up to 6 sections, names up to 20 characters, and a name
 hides the section and its items (they return with it). On Place Order and the New favourite sheet each section is a pill that
 stays greyed out while it has no items (`foodSwitch` in `drink_builder.js`). Prices follow the food rules (Plus only; needed
 once prices show). An item can't be ordered if its section is removed. Logic is in `prices.py`; tests in `tests/test_sections.py`.
+
+**Pill order.** The order of all the pills (`coffee`, `food` and `s<id>` for each active section) is one JSON list in the
+`pill_order` setting. `menu.pill_order(db)` applies it over the default (coffee, food, sections by `sort_order`), drops keys that no
+longer exist and puts anything missing at the end, so a pill can't vanish and a damaged value falls back to the default.
+`POST /admin/api/pills/move` (`{key, move: left|right}`, admin only) swaps a pill with its neighbour. `/api/menu` carries
+`pill_order`; `foodSwitch` moves the tabs into that order and opens on the first one; the Menu & Prices screen shows the same
+order (`snapshot().pills`) with Left/Right buttons. Tests: `tests/test_pill_order.py`.
 
 ### 9.8b Loading a new shop's menu from a file
 
