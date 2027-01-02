@@ -48,7 +48,7 @@
     fetch('/admin/api/hours/special', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
       .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, d: d }; }); })
       .then(function (res) { save.disabled = false; if (!res.ok) { status.textContent = res.d.error || 'Could not save. Please try again.'; return; } render(res.d.specials); done(res.d.specials); })
-      .catch(function () { save.disabled = false; status.textContent = 'Network error – please try again.'; });
+      .catch(function () { save.disabled = false; status.textContent = 'No connection. Check your internet and try again.'; });
   }
   function find(items, iso) { for (var i = 0; i < items.length; i++) if (items[i].date === iso) return items[i]; return null; }
 

@@ -73,7 +73,7 @@
             flash('Order #' + res.d.order_id + ' sent!'); page = 1; load();
             document.dispatchEvent(new CustomEvent('prego:order-placed'));
           })
-          .catch(function () { rb.disabled = false; rb.textContent = 'Re-order'; flash('Network error \u2013 please try again'); });
+          .catch(function () { rb.disabled = false; rb.textContent = 'Re-order'; flash('No connection. Check your internet and try again.'); });
       });
       c.appendChild(rb);
       var cb = h('button', 'btn btn-ghost reorder-change needs-ordering', 'Change and order');

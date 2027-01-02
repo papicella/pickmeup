@@ -31,7 +31,7 @@
         else { text.textContent = 'No set hours. Customers can order at any time (unless you pause ordering).'; }
         status.textContent = 'Saved. It applies straight away.';
       })
-      .catch(function () { save.disabled = false; status.textContent = 'Network error – please try again.'; });
+      .catch(function () { save.disabled = false; status.textContent = 'No connection. Check your internet and try again.'; });
   });
   sync();
 })();

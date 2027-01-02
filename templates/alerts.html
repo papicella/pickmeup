@@ -18,13 +18,12 @@
 </div>
 <div class="card push-card" id="pushCard">
   <h2>Phone notifications</h2>
+  <label class="done-switch alert-toggle"><span class="done-label" id="pushToggleLabel">Phone notifications</span><input type="checkbox" class="sw-input" id="pushToggle" disabled><span class="sw-track"></span></label>
   <p class="muted">Get a notification on your phone for every new order &ndash; with the phone&rsquo;s normal alert sound, like a text message &ndash; even when the screen is locked or this page is closed.</p>
   <div id="pushStatus" class="muted" data-shop="{{ shop.name }}">Checking&hellip;</div>
   <div class="alert-btns">
-    <button class="btn btn-small" id="pushEnable" type="button" hidden>Turn on phone notifications</button>
     <button class="btn btn-small btn-ghost" id="pushTest" type="button" hidden>Send a test</button>
     <button class="btn btn-small btn-ghost" id="pushTestLater" type="button" hidden>Send a test in 20 seconds (then lock the phone)</button>
-    <button class="btn btn-small btn-ghost" id="pushOff" type="button" hidden>Turn off on this phone</button>
   </div>
 </div>
 {% include '_reminders_card.html' %}
@@ -33,8 +32,8 @@
   <ul>
     <li>Every pending order you have not yet tapped <strong>Got it</strong> on shows a pop-up on whichever page you are on, flashes the browser tab, and plays a chime. This includes orders that were already waiting when you opened the site.</li>
     <li>The chime plays three times for each new order. The pop-up and the flashing tab stay until you tap <strong>Got it</strong>, but it stays quiet after the third chime.</li>
-    <li>New orders are checked for every 15 seconds while the site is open. <strong>Got it</strong> is remembered on this device only, so another phone or computer will still alert for the same order.</li>
-    <li>Browsers need one tap on the page before they will play sound, and some (iPads and iPhones) forget it each time you open a new page. If the pop-up says to tap, tap anywhere once. For an always-on screen, use the counter screen: it stays on one page, so you only tap once.</li>
+    <li>This page looks for new orders every 15 seconds while it is open. <strong>Got it</strong> is remembered on this device only, so another phone or computer will still alert for the same order.</li>
+    <li>Phones and tablets only play a sound after you have tapped the page once, and iPhones and iPads forget this each time you open a new page. If the pop-up asks you to tap, tap anywhere once. For an always-on screen, use the counter screen: it stays on one page, so you only tap once.</li>
     <li>Alerts only work while the site is open in a browser. If the phone locks or the browser is in the background, checking can pause and you may miss the chime. Keep the screen on, turn the device volume up and silent mode off.</li>
   </ul>
 </div>

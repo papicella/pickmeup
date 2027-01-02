@@ -1822,7 +1822,8 @@ def api_setup():
         return {"ok": True}
     steps = setup_steps(db)
     done = all(s["done"] for s in steps)
-    return {"steps": steps, "show": not done and not setup_state(db).get("hidden")}
+    running = db.execute("SELECT 1 FROM orders WHERE status='done' AND is_test=0 LIMIT 1").fetchone() is not None   # a shop that has already served customers is not new
+    return {"steps": steps, "show": not done and not running and not setup_state(db).get("hidden")}
 
 
 def remove_order(db, order_id):
@@ -2904,7 +2905,7 @@ def api_push_test():
     db = get_db()
     subs = db.execute("SELECT * FROM push_subscriptions WHERE user_id=?", (g.user["id"],)).fetchall()
     if not subs:
-        return {"error": "No phone is set up yet. Tap \u201cTurn on phone notifications\u201d first."}, 400
+        return {"error": "No phone is set up yet. Switch on Phone notifications first."}, 400
     delay = (request.get_json(silent=True) or {}).get("delay")
     if isinstance(delay, int) and 1 <= delay <= 60:
         # "send it in N seconds" so the phone can be locked first: tests the real locked-phone path

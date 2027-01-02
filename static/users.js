@@ -110,7 +110,7 @@
           if (res.ok) { temps[u.id] = res.d.temp_password; render(); }
           else { b.disabled = false; b.textContent = 'Reset password'; flash(res.d.error || 'Could not reset'); }
         })
-        .catch(function () { b.disabled = false; b.textContent = 'Reset password'; flash('Network error \u2013 please try again'); });
+        .catch(function () { b.disabled = false; b.textContent = 'Reset password'; flash('No connection. Check your internet and try again.'); });
     });
     wrap.appendChild(b);
     return wrap;
@@ -136,7 +136,7 @@
           if (res.ok) { flash('Deleted @' + u.username); } else { flash(res.d.error || 'Could not delete'); }
           load();
         })
-        .catch(function () { cb.disabled = false; cb.checked = false; flash('Network error \u2013 please try again'); });
+        .catch(function () { cb.disabled = false; cb.checked = false; flash('No connection. Check your internet and try again.'); });
     });
     wrap.appendChild(lab);
     return wrap;

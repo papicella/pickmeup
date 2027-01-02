@@ -15,7 +15,7 @@
         if (!res.ok) { window.alert(res.d.error || 'Could not place order'); return; }
         window.location.reload();      // the card now shows the new count; the order is in View Orders
       })
-      .catch(function () { fb.disabled = false; fb.textContent = label; window.alert('Network error \u2013 please try again'); });
+      .catch(function () { fb.disabled = false; fb.textContent = label; window.alert('No connection. Check your internet and try again.'); });
   });
 })();
 (function () {
@@ -36,7 +36,7 @@
           flash(res.ok ? 'Order #' + res.d.order_id + ' sent! See it in View Orders.' : (res.d.error || 'Could not place order'));
           if (res.ok) document.dispatchEvent(new CustomEvent('prego:order-placed'));
         })
-        .catch(function () { ub.disabled = false; ub.innerHTML = label; flash('Network error \u2013 please try again'); });
+        .catch(function () { ub.disabled = false; ub.innerHTML = label; flash('No connection. Check your internet and try again.'); });
     });
   }
 })();

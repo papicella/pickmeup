@@ -36,7 +36,7 @@
               if (!res.ok) { flash(res.d.error || 'Could not update'); }
               else { c.className = 'fav sug sug-' + res.d.status; for (var k in btns) btns[k].setAttribute('aria-pressed', res.d.status === k); }
               seg.querySelectorAll('button').forEach(function (x) { x.disabled = false; });
-            }).catch(function () { flash('Network error \u2013 please try again'); seg.querySelectorAll('button').forEach(function (x) { x.disabled = false; }); });
+            }).catch(function () { flash('No connection. Check your internet and try again.'); seg.querySelectorAll('button').forEach(function (x) { x.disabled = false; }); });
           });
           btns[o[0]] = b; seg.appendChild(b);
         });
@@ -62,7 +62,7 @@
       send.disabled = false;
       if (res.ok) { input.value = ''; count.textContent = '0 / ' + max; flash('Thanks for your suggestion!'); load(); }
       else flash(res.d.error || 'Could not send');
-    }).catch(function () { send.disabled = false; flash('Network error – please try again'); });
+    }).catch(function () { send.disabled = false; flash('No connection. Check your internet and try again.'); });
   });
   load();
 })();

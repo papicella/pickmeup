@@ -92,14 +92,14 @@
       api('POST', o.url + '/test').then(function (res) {
         f.test.disabled = false; f.test.textContent = old;
         if (res.ok && res.d.gone && !retried) {     // dead address: renew it once and try again
-          f.say('This phone’s notification address had expired. Renewing it…');
+          f.say('Alerts on this phone needed refreshing. Doing that now…');
           return healPhone().then(function () { return api('POST', o.url, { on: true }); }).then(function () { runTest(true); })
-            .catch(function () { f.say('Could not renew the notification address. Switch this off and on again.'); });
+            .catch(function () { f.say('We could not refresh alerts on this phone. Switch this off and on again.'); });
         }
-        if (!res.ok) { f.say(res.d.error || 'The test failed.'); return; }
+        if (!res.ok) { f.say(res.d.error || 'The test did not work. Please try again.'); return; }
         f.say(res.d.sent ? 'Test sent. It should arrive in a few seconds (lock the phone to see it as a normal notification).'
                          : 'The test could not be delivered (' + (res.d.error || 'unknown') + '). Try switching it off and on again.');
-      }).catch(function () { f.test.disabled = false; f.test.textContent = old; f.say('Network error – please try again.'); });
+      }).catch(function () { f.test.disabled = false; f.test.textContent = old; f.say('No connection. Check your internet and try again.'); });
     }
     f.test.addEventListener('click', function () { runTest(false); });
     return f;

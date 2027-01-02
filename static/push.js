@@ -2,7 +2,7 @@
   /* Phone notifications for admins. Runs on every admin page: it registers the background script and
      quietly keeps this phone's address up to date. The buttons only exist on the Alerts page. */
   var $ = function (id) { return document.getElementById(id); };
-  var statusEl = $('pushStatus'), onBtn = $('pushEnable'), testBtn = $('pushTest'), laterBtn = $('pushTestLater'), offBtn = $('pushOff'), helpEl = $('pushHelp');
+  var statusEl = $('pushStatus'), toggle = $('pushToggle'), toggleLabel = $('pushToggleLabel'), testBtn = $('pushTest'), laterBtn = $('pushTestLater'), helpEl = $('pushHelp');
   var ua = navigator.userAgent || '';
   var ios = /iPhone|iPad|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   var standalone = (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true;
@@ -18,6 +18,12 @@
 
   function say(msg) { if (statusEl) statusEl.textContent = msg; }
   function show(el, on) { if (el) el.hidden = !on; }
+  // The on/off switch: green when this phone gets notifications, red when it does not (the same switch as Order alerts above)
+  function setSwitch(on, enabled) {
+    if (!toggle) return;
+    toggle.checked = !!on; toggle.disabled = !enabled;
+    if (toggleLabel) toggleLabel.textContent = 'Phone notifications are ' + (on ? 'ON' : 'OFF');
+  }
   function api(method, url, body) {
     return fetch(url, { method: method, credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: body ? JSON.stringify(body) : undefined })
       .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, d: d }; }); });
@@ -48,7 +54,7 @@
     } else {
       say('This browser cannot show phone notifications. On an iPhone use Safari and add the site to the Home Screen (iOS 16.4 or newer).');
     }
-    show(onBtn, false); show(testBtn, false); show(laterBtn, false); show(offBtn, false);
+    setSwitch(false, false); show(testBtn, false); show(laterBtn, false);
     return;
   }
 
@@ -60,20 +66,20 @@
       var perm = Notification.permission;
       if (perm === 'denied') {
         say(blockedHelp());
-        show(onBtn, false); show(testBtn, false); show(laterBtn, false); show(offBtn, false); return;
+        setSwitch(false, false); show(testBtn, false); show(laterBtn, false); return;
       }
       var on = perm === 'granted' && !!c.sub;
       say(on ? 'On – this phone will get a notification (with the phone’s alert sound) for every new order, even when the screen is locked.'
-             : 'Off – tap “Turn on phone notifications” to get an alert on this phone when an order comes in, even when it is locked.');
-      show(onBtn, !on); show(testBtn, on); show(laterBtn, on); show(offBtn, on);
+             : 'Off – switch this on to get an alert on this phone when an order comes in, even when it is locked.');
+      setSwitch(on, true); show(testBtn, on); show(laterBtn, on);
     });
   }
 
   function enable() {
-    onBtn.disabled = true; say('Setting up…');
+    if (toggle) toggle.disabled = true; say('Setting up…');
     // permission must be asked straight from the tap
     Notification.requestPermission().then(function (perm) {
-      if (perm !== 'granted') { onBtn.disabled = false; return paint(); }
+      if (perm !== 'granted') { if (toggle) toggle.disabled = false; return paint(); }
       return api('GET', '/admin/api/push/key').then(function (k) {
         if (!k.ok) throw new Error(k.d.error || 'Could not get the site key');
         return navigator.serviceWorker.ready.then(function (reg) {
@@ -82,11 +88,11 @@
           });
         });
       }).then(function (sub) { return send(sub); }).then(function (res) {
-        onBtn.disabled = false;
-        if (!res.ok) throw new Error(res.d.error || 'The site could not save this phone');
+        if (toggle) toggle.disabled = false;
+        if (!res.ok) throw new Error(res.d.error || 'Please try again');
         return paint();
       });
-    }).catch(function (e) { onBtn.disabled = false; paint().then(function () { say('Could not turn notifications on: ' + (e && e.message ? e.message : e)); }); });
+    }).catch(function (e) { if (toggle) toggle.disabled = false; paint().then(function () { say('Could not turn notifications on. ' + (e && e.message ? e.message : '')); }); });
   }
 
   // The push service says this phone's saved address is dead (410): drop it, subscribe afresh, save the new one.
@@ -107,22 +113,22 @@
     api('POST', '/admin/api/push/test').then(function (res) {
       testBtn.disabled = false; testBtn.textContent = old;
       if (res.ok && res.d.gone && !retried) {      // dead address: renew it once and try again
-        say('This phone’s notification address had expired. Renewing it…');
-        return healPhone().then(function () { test(true); }).catch(function () { say('Could not renew the notification address. Try “Turn off on this phone”, then turn it on again.'); });
+        say('Alerts on this phone needed refreshing. Doing that now…');
+        return healPhone().then(function () { test(true); }).catch(function () { say('We could not refresh alerts on this phone. Switch Phone notifications off, then on again.'); });
       }
-      if (!res.ok) { say(res.d.error || 'Test failed'); return; }
-      say(res.d.sent ? 'Test sent – lock the phone and it should arrive in a few seconds. If nothing shows, check the Focus / silent settings.'
-                     : 'The test could not be delivered (' + (res.d.error || 'unknown') + '). Try turning notifications off and on again.');
-    }).catch(function () { testBtn.disabled = false; testBtn.textContent = old; say('Network error – please try again.'); });
+      if (!res.ok) { say(res.d.error || 'The test did not work. Please try again.'); return; }
+      say(res.d.sent ? 'Test sent – lock the phone and it should arrive in a few seconds. If nothing shows, check the phone is not on silent or Do Not Disturb.'
+                     : 'The test did not arrive. Switch Phone notifications off, then on again.');
+    }).catch(function () { testBtn.disabled = false; testBtn.textContent = old; say('No connection. Check your internet and try again.'); });
   }
 
   function testLater() {
     laterBtn.disabled = true;
     api('POST', '/admin/api/push/test', { delay: 20 }).then(function (res) {
-      if (!res.ok) { laterBtn.disabled = false; say(res.d.error || 'Test failed'); return; }
+      if (!res.ok) { laterBtn.disabled = false; say(res.d.error || 'The test did not work. Please try again.'); return; }
       say('Lock the phone now. A test notification will be sent in 20 seconds. If it appears on the locked screen, order notifications will too.');
       setTimeout(function () { laterBtn.disabled = false; }, 25000);
-    }).catch(function () { laterBtn.disabled = false; say('Network error – please try again.'); });
+    }).catch(function () { laterBtn.disabled = false; say('No connection. Check your internet and try again.'); });
   }
 
   function disable() {
@@ -134,10 +140,9 @@
     });
   }
 
-  if (onBtn) onBtn.addEventListener('click', enable);
+  if (toggle) toggle.addEventListener('change', function () { if (toggle.checked) enable(); else disable(); });
   if (testBtn) testBtn.addEventListener('click', function () { test(false); });
   if (laterBtn) laterBtn.addEventListener('click', testLater);
-  if (offBtn) offBtn.addEventListener('click', disable);
 
   // If this phone is already set up, tell the site its current address - once per app session, or when it changes.
   if (Notification.permission === 'granted') {

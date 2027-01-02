@@ -50,7 +50,7 @@
           if (!res.ok) return say(res.d.error || 'Could not save. Please try again.');
           show(res.d.photo); say('Saved. Customers see it on their Home page the next time it loads.');
         })
-        .catch(function () { choose.disabled = false; say('Network error – please try again.'); });
+        .catch(function () { choose.disabled = false; say('No connection. Check your internet and try again.'); });
     });
   });
   remove.addEventListener('click', function () {

@@ -17,6 +17,6 @@
         try { sessionStorage.setItem(KEY, JSON.stringify(res.d.lines)); sessionStorage.setItem(NOTE_KEY, res.d.comments || ''); } catch (e) {}
         window.location.href = '/place-order?review=1';
       })
-      .catch(function () { reset(); window.alert('Network error – please try again.'); });
+      .catch(function () { reset(); window.alert('No connection. Check your internet and try again.'); });
   };
 })();

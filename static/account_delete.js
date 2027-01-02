@@ -17,6 +17,6 @@
         if (res.ok) { window.location = res.d.redirect || '/login'; return; }
         go.disabled = false; msg.textContent = res.d.error || 'Could not delete your account. Please try again.';
       })
-      .catch(function () { go.disabled = false; msg.textContent = 'Network error \u2013 please try again.'; });
+      .catch(function () { go.disabled = false; msg.textContent = 'No connection. Check your internet and try again.'; });
   });
 })();

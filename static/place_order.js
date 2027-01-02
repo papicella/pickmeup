@@ -165,7 +165,7 @@
             .then(function (r) { if (r.ok) flash('\u201c' + res.d.name + '\u201d is now your usual \u2013 find it on your Home page'); });
         }
       })
-      .catch(function () { flash('Network error \u2013 please try again'); });
+      .catch(function () { flash('No connection. Check your internet and try again.'); });
   }
   var pauseNote = document.getElementById('pauseNote'), sending = false;
   function syncPause() {      // while ordering is paused: say why, keep the cart, and hold the Submit button
@@ -210,7 +210,7 @@
         useFree = false; loyalty = null; pickChoice = '';        // the next order starts on as soon as possible again
         sSubmit.hidden = true; sClose.textContent = 'Done';
       })
-      .catch(function () { sending = false; sSubmit.disabled = false; sSubmit.textContent = 'Submit order'; flash('Network error – please try again'); });
+      .catch(function () { sending = false; sSubmit.disabled = false; sSubmit.textContent = 'Submit order'; flash('No connection. Check your internet and try again.'); });
   });
 
   // ---------- "Your recent drinks": one tap to jump to a drink you have ordered before ----------

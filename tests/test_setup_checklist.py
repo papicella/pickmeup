@@ -87,3 +87,20 @@ def test_a_real_order_is_not_a_test_order(admin, customer, menu, db):
     assert db.execute("SELECT is_test FROM orders WHERE id=?", (oid,)).fetchone()["is_test"] == 0
     boss.post(f"/admin/api/orders/{oid}/status", json={"status": "done"})
     assert db.execute("SELECT status FROM orders WHERE id=?", (oid,)).fetchone()["status"] == "done"
+
+
+def test_a_shop_that_has_already_served_customers_never_sees_the_card(admin, customer, menu, db):
+    from conftest import place
+    boss, _ = admin
+    assert boss.get("/admin/api/setup").get_json()["show"] is True              # new shop: shown
+    oid = place(customer[0], menu).get_json()["order_id"]
+    assert boss.get("/admin/api/setup").get_json()["show"] is True              # an order waiting is not enough
+    boss.post(f"/admin/api/orders/{oid}/status", json={"status": "done"})
+    assert boss.get("/admin/api/setup").get_json()["show"] is False             # one real completed order: running
+
+
+def test_a_test_order_does_not_count_as_a_running_shop(admin, db):
+    boss, _ = admin
+    oid = boss.post("/admin/api/test-order").get_json()["order_id"]
+    db.execute("UPDATE orders SET status='done' WHERE id=?", (oid,)); db.commit()       # even if it were left done
+    assert boss.get("/admin/api/setup").get_json()["show"] is True

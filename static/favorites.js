@@ -79,7 +79,7 @@
             if (Prego.handle(res)) return;
             flash(res.ok ? 'Order #' + res.d.order_id + ' sent! See it in View Orders.' : (res.d.error || 'Could not place order'));
             if (res.ok) document.dispatchEvent(new CustomEvent('prego:order-placed'));
-          }).catch(function () { go.disabled = false; label(go, 'bag', 'Order now'); flash('Network error – please try again'); });
+          }).catch(function () { go.disabled = false; label(go, 'bag', 'Order now'); flash('No connection. Check your internet and try again.'); });
         });
         row.appendChild(go);
       }
@@ -92,7 +92,7 @@
         api('POST', '/api/favorites/' + f.id + '/usual').then(function (res) {
           if (res.ok) { flash(res.d.usual ? '\u201c' + res.d.name + '\u201d is now your usual \u2013 find it on your Home page' : 'Usual cleared'); load(); }
           else { ub.disabled = false; flash(res.d.error || 'Could not update'); }
-        }).catch(function () { ub.disabled = false; flash('Network error \u2013 please try again'); });
+        }).catch(function () { ub.disabled = false; flash('No connection. Check your internet and try again.'); });
       });
       c.appendChild(ub);
       var ed = h('button', { type: 'button', class: 'btn btn-ghost' }); label(ed, 'pencil', 'Edit');
@@ -103,7 +103,7 @@
           if (!res.ok) { flash(res.d.error || 'Could not open this favourite'); return; }
           openSheet(res.d);
           if (res.d.dropped) flash(res.d.dropped + (res.d.dropped === 1 ? ' item is' : ' items are') + ' no longer on the menu and left out. Add something else, then save.');
-        }).catch(function () { ed.disabled = false; flash('Network error \u2013 please try again'); });
+        }).catch(function () { ed.disabled = false; flash('No connection. Check your internet and try again.'); });
       });
       row.appendChild(ed);
       var del = h('button', { type: 'button', class: 'btn btn-ghost' }); label(del, 'trash', 'Delete');
@@ -180,7 +180,7 @@
       saveBtn.disabled = false;
       if (!res.ok) { flash(res.d.error || 'Could not save'); return; }
       closeSheet(); flash((editId ? 'Updated “' : 'Saved “') + res.d.name + '”'); load();
-    }).catch(function () { saveBtn.disabled = false; flash('Network error – please try again'); });
+    }).catch(function () { saveBtn.disabled = false; flash('No connection. Check your internet and try again.'); });
   });
   load();
 })();

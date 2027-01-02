@@ -20,7 +20,7 @@
           mark(res.d.theme);
           status.textContent = 'Saved. Your ordering app now uses the ' + res.d.label + ' look.';
         })
-        .catch(function () { status.textContent = 'Network error – please try again.'; });
+        .catch(function () { status.textContent = 'No connection. Check your internet and try again.'; });
     });
   });
 })();

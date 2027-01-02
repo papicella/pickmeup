@@ -42,7 +42,7 @@ Tap it. A panel opens with the steps for your phone.
 - **Open the app from its new icon on your Home screen**, not from the browser. This matters: on iPhone and iPad, notifications only work when you use the Home screen icon, and on Android it also keeps them more reliable.
 - Once the app is installed and opened from the icon, the **phone with + icon disappears** from the top bar. If you can't see it, you are already using the installed app.
 - Then turn on alerts: open **Settings**, then the **Alerts** tab (see section 6).
-- On the **Orders** page, a **Get your shop ready** card lists five short steps: turn on alerts on this phone or tablet, check your opening hours, check your menu, print the counter poster and **Send a test order**. A step ticks itself when you do it (opening the page counts for hours, menu and poster). **Send test** puts a pretend order on your counter screen so you can hear the alert; tap **Done** on it and it disappears without being counted anywhere. The card goes away when all five are ticked, or tap **Hide this**.
+- On the **Orders** page, a **Get your shop ready** card lists five short steps: turn on alerts on this phone or tablet, check your opening hours, check your menu, print the counter poster and **Send a test order**. A step ticks itself when you do it (opening the page counts for hours, menu and poster). **Send test** puts a pretend order on your counter screen so you can hear the alert; tap **Done** on it and it disappears without being counted anywhere. The card goes away when all five are ticked, or tap **Hide this**. A shop that has already completed real orders never sees it.
 
 ---
 
@@ -247,11 +247,11 @@ On the **Shop Hours** tab, under your hours, the **Pickup times** card lets cust
 
 **What happens when you turn it on**
 
-- On the review sheet customers can choose **As soon as possible** or **At a time today**. Times are today only, every 5 minutes, from about 10 minutes away up to 3 hours ahead, and always inside your Shop Hours.
+- On the **Review order** screen customers can choose **As soon as possible** or **At a time today**. Times are today only, every 5 minutes, from about 10 minutes away up to 3 hours ahead, and always inside your Shop Hours.
 - Booked orders appear under a **BOOKED FOR LATER** line on the Orders page and Counter screen (see "Booked orders" in section 2). They move up and turn gold when it is time to start, 10 minutes before pickup.
 - You still get the new-order alert straight away, with the pickup time in it. The "still waiting" reminders begin at the start time, not hours early.
 - Customers still pay at the counter.
-- **Each time is a 5-minute slot with a limit.** Once pickup times are on, a box appears called **Most orders for one pickup time**. It starts at **30**. That is high on purpose, so it only steps in during a big rush. Lower it to the number your team can make comfortably in 5 minutes if you want a tighter limit, and tap **Save**. When that many orders are booked for a slot, customers see it marked **(full)** and pick another time. Only booked orders count, not "as soon as possible" ones, and you and your staff can still book a full slot. The box only shows while pickup times are on.
+- **Each pickup time has a limit.** Once pickup times are on, a box appears called **Most orders for one pickup time**. It starts at **30**. That is high on purpose, so it only steps in during a big rush. Lower it to the number your team can make comfortably in 5 minutes if you want a tighter limit, and tap **Save**. When that many orders are booked for a slot, customers see it marked **(full)** and pick another time. Only booked orders count, not "as soon as possible" ones, and you and your staff can still book a full slot. The box only shows while pickup times are on.
 
 **What to do so it doesn't disrupt service**
 
@@ -420,7 +420,7 @@ If your badge on Home says **Starter plan**, the price boxes and the switch are 
 
 1. At the top of the page, look at **Show prices to customers**. While any price is missing it says how many are **still to set**, and tapping it lists them. The switch stays locked until nothing is missing.
 2. When every price is set, turn the switch **on**. It now says **Prices are ON**.
-3. Open **Place Order** to check. Each drink shows a price (or **from** price), sizes show their prices, milks, flavours and extras show what they add, and the running total shows on the button and in the review sheet.
+3. Open **Place Order** to check. Each drink shows a price (or **from** price), sizes show their prices, milks, flavours and extras show what they add, and the running total shows on the button and on the **Review order** screen.
 
 <img src="manual-images/40-prices-on.png" alt="Prices switched on" width="390">
 
@@ -430,7 +430,7 @@ If your badge on Home says **Starter plan**, the price boxes and the switch are 
 
 **What customers and staff see once prices are on:**
 
-- Menu cards, sizes and extras show prices. The review sheet shows each drink and a **Total**, with "pay at pick up".
+- Menu cards, sizes and extras show prices. The **Review order** screen shows each drink and a **Total**, with "pay at pick up".
 
 <img src="manual-images/43-review-order-total.png" alt="Review order with total" width="390">
 - **My Orders**, the Home page, saved **Favourites**, the **Order my usual** button and your **Orders** screen show prices and totals too.

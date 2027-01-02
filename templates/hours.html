@@ -62,13 +62,13 @@
     <label class="lbl-block" for="capInput">Most orders for one pickup time
       <input id="capInput" type="number" inputmode="numeric" min="1" max="{{ pickup_cap_max }}" step="1" value="{{ pickup_cap }}"></label>
     <button class="btn btn-small" type="button" id="capSave">Save</button>
-    <p class="muted">Each pickup time is a 5-minute slot, such as 8:30 to 8:34. When this many orders are booked for a slot, customers see it as <strong>Full</strong> and pick another time. Only booked orders count, not &ldquo;as soon as possible&rdquo; ones, and you and your staff can still book any time. It starts at a high 30, so it only steps in during a big rush. Lower it to the number your team can make comfortably in 5 minutes if you want a tighter limit.</p>
+    <p class="muted">Customers pick a time in 5-minute steps, such as 8:30 or 8:35. When this many orders are booked for the same time, customers see it as <strong>Full</strong> and pick another time. Only booked orders count, not &ldquo;as soon as possible&rdquo; ones, and you and your staff can still book any time. It starts at a high 30, so it only steps in during a big rush. Lower it to the number your team can make comfortably in 5 minutes if you want a tighter limit.</p>
     <p class="muted" id="capStatus" role="status"></p>
   </div>
   <details class="pickup-help"{% if not pickup_on %} open{% endif %}>
     <summary>What happens when you turn it on</summary>
     <ul>
-      <li>On the review sheet, customers see <strong>As soon as possible</strong> (always chosen first) or <strong>At a time</strong>. Times are for today only, every 5 minutes, from about 10 minutes away up to 3 hours ahead, and always inside your Shop Hours.</li>
+      <li>When customers check their order before sending it, they see <strong>As soon as possible</strong> (always chosen first) or <strong>At a time today</strong>. Times are for today only, every 5 minutes, from about 10 minutes away up to 3 hours ahead, and always inside your Shop Hours.</li>
       <li>Booked orders show on the Counter screen and the Orders page as <strong>For 8:30 am</strong>, in the order you should start them. They only turn amber or red once it&rsquo;s time to start, which is 10 minutes before the pickup time.</li>
       <li>You still get the new-order alert straight away, with the pickup time in it. The &ldquo;still waiting&rdquo; reminders begin at the start time, not hours early.</li>
       <li>Customers still pay at the counter. A booked order doesn&rsquo;t hold anything up for the people ordering as soon as possible.</li>

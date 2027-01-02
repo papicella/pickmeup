@@ -74,7 +74,7 @@
           flash('Order #' + res.d.order_id + ' sent!');
           document.dispatchEvent(new CustomEvent('prego:order-placed'));
         })
-        .catch(function () { b.disabled = false; b.textContent = 'Order again'; flash('Network error \u2013 please try again'); });
+        .catch(function () { b.disabled = false; b.textContent = 'Order again'; flash('No connection. Check your internet and try again.'); });
     });
     var ch = h('button', 'btn btn-ghost needs-ordering', 'Change and order'); ch.type = 'button';
     ch.addEventListener('click', function () { if (Prego.blocked) { Prego.say(Prego.message); return; } window.PregoChangeOrder(d.last.id, ch); });
