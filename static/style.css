@@ -700,7 +700,12 @@ html.text-large .ts-sample.ts-lg{zoom:1}
 .px-order{margin:10px 0;padding:10px 14px;background:var(--card);border:1px solid var(--latte);border-radius:12px}
 .px-order summary{cursor:pointer;font-weight:600}
 .px-order .px-row:first-of-type{border-top:0}
-.px-savebar{position:sticky;bottom:0;padding:12px 0;background:linear-gradient(transparent,var(--cream,#fff) 40%)}
+/* The Save prices bar is pinned with position:fixed (like the cart bar), not sticky: sticky bottom jumps up and down in iPad Safari as its toolbars move. */
+.px-savebar{position:fixed;left:0;right:0;bottom:0;z-index:25;padding:14px 16px;padding-bottom:max(12px,env(safe-area-inset-bottom));background:linear-gradient(transparent,var(--cream,#fff) 38%);pointer-events:none}
+.px-savebar .btn{display:block;max-width:760px;margin:0 auto;pointer-events:auto}
+.px-savebar:has(#pxSave[hidden]){display:none}
+#pxCoffee{padding-bottom:84px}                            /* room so the pinned bar never covers the last row */
+@media(min-width:768px){.px-savebar{left:270px}}           /* start after the side menu (16px page padding + 230px menu + 24px gap) */
 
 /* Menu & Prices: option rows line up (name | price) with the buttons underneath; the add row matches */
 .px-item{display:grid;grid-template-columns:1fr 96px;align-items:center}
