@@ -5,6 +5,7 @@
   "description": "Try the ordering app at Demo Cafe",
   "plan": "plus",
   "theme": "midnight",
+  "timezone": "Australia/Melbourne",
   "static_dir": "democafe",
   "logo": "democafe-header.png",
   "welcome": {

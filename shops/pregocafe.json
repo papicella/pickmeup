@@ -5,6 +5,7 @@
   "description": "Order your coffee from Prego Espresso Bar",
   "plan": "plus",
   "theme": "lightcoffee",
+  "timezone": "Australia/Melbourne",
   "static_dir": "pregocafe",
   "logo": "prego-cafe-header.png",
   "welcome": {
