@@ -42,6 +42,7 @@ Tap it. A panel opens with the steps for your phone.
 - **Open the app from its new icon on your Home screen**, not from the browser. This matters: on iPhone and iPad, notifications only work when you use the Home screen icon, and on Android it also keeps them more reliable.
 - Once the app is installed and opened from the icon, the **phone with + icon disappears** from the top bar. If you can't see it, you are already using the installed app.
 - Then turn on alerts: open **Settings**, then the **Alerts** tab (see section 6).
+- On the **Orders** page, a **Get your shop ready** card lists five short steps: turn on alerts on this phone or tablet, check your opening hours, check your menu, print the counter poster and **Send a test order**. A step ticks itself when you do it (opening the page counts for hours, menu and poster). **Send test** puts a pretend order on your counter screen so you can hear the alert; tap **Done** on it and it disappears without being counted anywhere. The card goes away when all five are ticked, or tap **Hide this**.
 
 ---
 

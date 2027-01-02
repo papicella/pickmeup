@@ -1156,3 +1156,45 @@ h1{font-weight:800;font-size:1.5rem;font-size:clamp(1.45rem,1.25rem + 1vw,1.85re
 /* Pickup times: the owner's "most orders for one pickup time" box (only shown while pickup times are on). */
 .cap-box{margin-top:14px;padding-top:12px;border-top:1px solid var(--mocha)}
 .cap-box input[type=number]{width:7rem;margin:6px 10px 6px 0}
+
+/* Add to Home Screen: a small looping picture of the three taps (one for iPhone/iPad, one for Android). Pure CSS, no image or video. */
+.ins-demo{position:relative;height:184px;margin:6px 0 12px;background:var(--cream,#f3ece4);border:1px solid var(--latte);border-radius:14px;overflow:hidden}
+.ins-fr{position:absolute;inset:0;opacity:0;animation:insFrame 9s infinite}
+.ins-fr:nth-child(2){animation-delay:3s}.ins-fr:nth-child(3){animation-delay:6s}
+@keyframes insFrame{0%{opacity:0}4%,30%{opacity:1}34%,100%{opacity:0}}
+.ins-cap{position:absolute;left:0;right:0;bottom:8px;text-align:center;font-weight:700;font-size:14px;color:var(--espresso)}
+.ins-page{position:absolute;left:18px;right:18px;top:14px;height:84px;background:var(--white);border-radius:10px;padding:10px}
+.ins-page b{display:block;height:10px;width:55%;background:var(--latte);border-radius:5px;margin-bottom:8px}
+.ins-page i{display:block;height:7px;background:var(--cream,#eee);border-radius:4px;margin-bottom:6px}
+.ins-bar{position:absolute;left:18px;right:18px;top:106px;height:34px;display:flex;justify-content:space-around;align-items:center;background:var(--white);border-radius:10px;color:var(--mocha)}
+.ins-bar span{display:flex;width:32px;height:28px;align-items:center;justify-content:center;border-radius:8px}
+.ins-chrome{position:absolute;left:18px;right:18px;top:12px;height:34px;display:flex;align-items:center;gap:8px;background:var(--white);border-radius:10px;padding:0 6px 0 10px}
+.ins-url{flex:1;height:12px;background:var(--cream,#eee);border-radius:6px}
+.ins-dots{width:30px;height:28px;display:flex;align-items:center;justify-content:center;border-radius:8px;font-size:22px;font-weight:700;color:var(--mocha)}
+.ins-chrome + .ins-page{top:56px;height:70px}
+.ins-list{position:absolute;left:40px;right:40px;top:12px;background:var(--white);border-radius:12px;overflow:hidden;font-size:14px}
+.ins-list div{padding:7px 12px;border-top:1px solid var(--latte);color:var(--mocha)}.ins-list div:first-child{border-top:0}
+.ins-list em{float:right;font-style:normal;font-weight:700}
+.ins-menu{left:auto;right:22px;width:62%}
+.ins-dialog{position:absolute;left:34px;right:34px;top:12px;background:var(--white);border-radius:14px;padding:10px 12px;font-size:13px}
+.ins-dtop{display:flex;justify-content:space-between;align-items:center;gap:6px;color:var(--mocha)}.ins-dtop strong{font-size:12px;color:var(--espresso)}
+.ins-add{font-weight:700;padding:3px 8px;border-radius:8px}
+.ins-dbody{display:flex;align-items:center;gap:10px;margin-top:12px;font-weight:700;color:var(--espresso)}
+.ins-dbody u{width:38px;height:38px;border-radius:9px;background:var(--accent);flex:none}
+.ins-adlg strong{display:block;font-size:14px}
+.ins-btns{display:flex;justify-content:flex-end;gap:10px;margin-top:10px;color:var(--mocha)}.ins-btns span{padding:4px 10px;border-radius:8px;font-weight:700}
+.ins-hi{outline:3px solid var(--accent);outline-offset:1px;border-radius:8px;animation:insPulse 1.1s ease-in-out infinite}
+@keyframes insPulse{50%{outline-color:transparent}}
+.ins-steps li{border-radius:8px;animation:insStep 9s infinite}
+.ins-steps li:nth-child(2){animation-delay:3s}.ins-steps li:nth-child(3){animation-delay:6s}
+@keyframes insStep{0%{background:transparent}4%,30%{background:var(--cream,#f3ece4)}34%,100%{background:transparent}}
+@media(prefers-reduced-motion:reduce){.ins-fr,.ins-steps li,.ins-hi{animation:none}.ins-fr:first-child{opacity:1}}
+
+/* "Get your shop ready" checklist on the admin Orders page */
+.setup-card{margin:0 0 14px}.setup-card h2{margin:0 0 2px}.setup-card p{margin:2px 0 8px}
+.su-row{display:flex;align-items:center;gap:10px;padding:9px 0;border-top:1px solid var(--latte)}
+.su-tick{flex:none;width:24px;height:24px;border-radius:50%;border:2px solid var(--latte);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:14px;color:var(--white)}
+.su-done .su-tick{background:var(--accent);border-color:var(--accent)}
+.su-text{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}.su-text .muted{font-size:13px}
+.su-done .su-text strong{color:var(--mocha);font-weight:600}
+.su-msg{min-height:1.2em}

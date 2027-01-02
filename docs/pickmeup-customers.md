@@ -63,7 +63,7 @@ Look at the **top bar**, on the right, just left of your name. There is a small 
 
 <img src="manual-images/35-install-icon-header.png" alt="The Add to Home Screen button in the top bar" width="390">
 
-Tap it. A panel opens with the steps for your phone.
+Tap it. A panel opens with the steps for your phone. A small looping picture above the steps shows the three taps, and it only shows the steps for your own phone (iPhone or iPad, or Android).
 
 #### iPhone or iPad (open the site in Safari)
 

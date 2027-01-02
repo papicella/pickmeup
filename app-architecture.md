@@ -698,6 +698,15 @@ longer exist and puts anything missing at the end, so a pill can't vanish and a 
 `pill_order`; `foodSwitch` moves the tabs into that order and opens on the first one; the Menu & Prices screen shows the same
 order (`snapshot().pills`) with Left/Right buttons. Tests: `tests/test_pill_order.py`.
 
+### 9.8c Setup checklist and the test order
+
+`GET /admin/api/setup` returns five steps for the admin Orders page card (`static/admin_setup.js`): alerts (a `push_subscriptions` row for
+this admin), hours, menu and poster (ticked when the admin opens that page: `mark_setup`, kept as JSON in the `setup` setting) and test.
+`POST /admin/api/setup {hide: true}` hides the card; it also hides itself when every step is ticked. `POST /admin/api/test-order`
+places a one-drink order for the signed-in admin through `save_order` (so the alerts fire as for a real order) and sets
+`orders.is_test=1`. Marking it Done (`api_set_order_status`) deletes it (`remove_order`), ticks the test step and tells no one, so it
+never reaches reports, loyalty or the customer list; sending another test removes any earlier one. Tests: `tests/test_setup_checklist.py`.
+
 ### 9.8b Loading a new shop's menu from a file
 
 `menu_loader.py` replaces a brand-new shop's starting drinks with its own list (a draft written from a POS export,

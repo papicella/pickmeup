@@ -368,6 +368,8 @@ def init_db():
         if "customer_seen" not in cols:   # has the customer been told their order is ready?
             db.execute("ALTER TABLE orders ADD COLUMN customer_seen INTEGER NOT NULL DEFAULT 0")
             db.execute("UPDATE orders SET customer_seen = 1 WHERE status = 'done'")   # old orders: nothing to announce
+        if "is_test" not in cols:   # 1 = the owner's "send a test order": removed when it is marked Done, never counted
+            db.execute("ALTER TABLE orders ADD COLUMN is_test INTEGER NOT NULL DEFAULT 0")
         fcols = {r[1] for r in db.execute("PRAGMA table_info(favorites)")}
         if "is_usual" not in fcols:   # the one favourite a customer marks as "my usual"
             db.execute("ALTER TABLE favorites ADD COLUMN is_usual INTEGER NOT NULL DEFAULT 0")
@@ -1775,6 +1777,89 @@ def counter():
     return render_template("counter.html", active="counter")
 
 
+# ---- "Get your shop ready" checklist and the test order (admin only) -----------------------------------------
+def setup_state(db):
+    try:
+        row = db.execute("SELECT value FROM settings WHERE key='setup'").fetchone()
+        state = json.loads(row["value"]) if row else {}
+    except (TypeError, ValueError):
+        state = {}
+    return state if isinstance(state, dict) else {}
+
+
+def mark_setup(db, key):
+    """Remember that the owner has done (or looked at) one step of the checklist."""
+    state = setup_state(db)
+    if not state.get(key):
+        state[key] = True
+        db.execute("INSERT OR REPLACE INTO settings (key, value) VALUES ('setup', ?)", (json.dumps(state),))
+        db.commit()
+
+
+def setup_steps(db):
+    state = setup_state(db)
+    return [
+        {"key": "alerts", "title": "Turn on alerts on this phone or tablet", "note": "So it rings when an order arrives.",
+         "href": url_for("alerts"), "done": db.execute("SELECT 1 FROM push_subscriptions WHERE user_id=? LIMIT 1", (g.user["id"],)).fetchone() is not None},
+        {"key": "hours", "title": "Check your opening hours", "note": "Customers can only order while you are open.",
+         "href": url_for("shop_hours"), "done": bool(state.get("hours"))},
+        {"key": "menu", "title": "Check your menu", "note": "Add, remove or rename drinks and food.",
+         "href": url_for("prices_page"), "done": bool(state.get("menu"))},
+        {"key": "poster", "title": "Print the counter poster", "note": "Customers scan it to open your app.",
+         "href": url_for("poster"), "done": bool(state.get("poster"))},
+        {"key": "test", "title": "Send a test order", "note": "Hear the alert and see the order arrive. It is removed when you tap Done.",
+         "href": None, "done": bool(state.get("test"))},
+    ]
+
+
+@app.route("/admin/api/setup", methods=["GET", "POST"])
+@admin_required
+def api_setup():
+    db = get_db()
+    if request.method == "POST":
+        if (request.get_json(silent=True) or {}).get("hide") is True:
+            mark_setup(db, "hidden")
+        return {"ok": True}
+    steps = setup_steps(db)
+    done = all(s["done"] for s in steps)
+    return {"steps": steps, "show": not done and not setup_state(db).get("hidden")}
+
+
+def remove_order(db, order_id):
+    db.execute("DELETE FROM order_item_extras WHERE order_item_id IN (SELECT id FROM order_items WHERE order_id=?)", (order_id,))
+    db.execute("DELETE FROM order_items WHERE order_id=?", (order_id,))
+    db.execute("DELETE FROM orders WHERE id=?", (order_id,))
+    db.commit()
+
+
+@app.route("/admin/api/test-order", methods=["POST"])
+@admin_required
+def api_test_order():
+    """A pretend order from the signed-in owner: rings the alerts and lands on the counter screen like a real one, and is deleted
+    when it is marked Done, so it never reaches the reports, the loyalty card or the customer list."""
+    db = get_db()
+    for r in db.execute("SELECT id FROM orders WHERE is_test=1").fetchall():       # only ever one lying around
+        remove_order(db, r["id"])
+    p = db.execute("SELECT p.id FROM products p JOIN categories c ON c.id=p.category_id WHERE p.active=1 AND c.active=1 "
+                   "ORDER BY c.sort_order, p.sort_order, p.id LIMIT 1").fetchone()
+    size = db.execute("SELECT size_id FROM product_sizes WHERE product_id=? ORDER BY is_default DESC, size_id LIMIT 1",
+                      (p["id"],)).fetchone() if p else None
+    if not p or not size:
+        return {"error": "Add a drink to your menu first, then try again."}, 400
+    item = {"product_id": p["id"], "size_id": size["size_id"], "quantity": 1}
+    milk = db.execute("SELECT id FROM milk_types WHERE active=1 ORDER BY sort_order LIMIT 1").fetchone()
+    if milk:
+        item["milk_type_id"] = milk["id"]
+    lines, err = build_order_lines(db, [item])
+    if err:
+        return {"error": err}, 400
+    order_id, _ = save_order(db, g.user["id"], lines, "TEST ORDER: nothing to make. Tap Done and it is removed.")
+    db.execute("UPDATE orders SET is_test=1 WHERE id=?", (order_id,))
+    db.commit()
+    log_activity("test order", g.user["username"], f"order=#{order_id}")
+    return {"ok": True, "order_id": order_id}, 201
+
+
 SHOP_MESSAGE_MAX = 140
 
 
@@ -1937,6 +2022,7 @@ def special_list(db, now=None):
 @app.route("/settings/hours")
 @admin_required
 def shop_hours():
+    mark_setup(get_db(), "hours")
     db = get_db()
     times = [(_hhmm(m), clock_text(*divmod(m, 60))) for m in range(0, 24 * 60, 15)]      # the choices in the dropdowns: every 15 minutes
     return render_template("hours.html", active="hours", form=hours_form(db), groups=[(k, label) for k, label, _d in HOURS_GROUPS],
@@ -2265,6 +2351,7 @@ def web_manifest():
 @admin_required
 def poster():
     """Printable counter poster with a QR code that opens the register page."""
+    mark_setup(get_db(), "poster")
     default = request.url_root.rstrip("/") + url_for("register")
     url, notice = default, None
     wanted = (request.args.get("url") or "").strip()
@@ -2288,6 +2375,7 @@ PLUS_NOTE = "Prices are available on Plus. Contact us to upgrade."
 @app.route("/prices")
 @admin_required
 def prices_page():
+    mark_setup(get_db(), "menu")
     return render_template("prices.html", active="prices")
 
 
@@ -3363,6 +3451,12 @@ def api_set_order_status(order_id):
     if status not in ("new", "done"):
         return {"error": "Invalid status."}, 400
     db = get_db()
+    test = db.execute("SELECT is_test FROM orders WHERE id=?", (order_id,)).fetchone()
+    if status == "done" and test and test["is_test"]:          # the owner's test order: remove it, count nothing, tell nobody
+        remove_order(db, order_id)
+        mark_setup(db, "test")
+        log_activity("test order done", g.user["username"], f"order=#{order_id}")
+        return {"ok": True, "test": True}, 200
     was = db.execute("SELECT status, completed_at FROM orders WHERE id=?", (order_id,)).fetchone()
     if status == "new" and was and was["status"] == "done" and was["completed_at"]:
         # moving back to Pending is only for orders completed today (the shop's time)
